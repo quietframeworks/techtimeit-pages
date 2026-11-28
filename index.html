@@ -44,14 +44,16 @@ LOADING CALLING_CARD.TXT ... READY.
 <p>These are the names. This page is the anchor: one clean page of plain text so the strings resolve to their owner and nowhere else.</p>
 
 <pre class="dim">DIRECTORY // SELECT RECORD TO LOAD
-7 ENTRIES</pre>
+9 ENTRIES</pre>
 <pre id="directory"><span class="direntry" data-open="1">[01] CALLING_CARD.TXT</span>
 <span class="direntry" data-open="2">[02] KB/BENCH_V2.2.0.MD</span>
 <span class="direntry" data-open="3">[03] KB/THREE_WALL_MODEL.TXT</span>
 <span class="direntry" data-open="4">[04] KB/INCUBAIT.TXT</span>
 <span class="direntry" data-open="5">[05] LORE/OPERAVERSE.TXT</span>
 <span class="direntry" data-open="6">[06] SPEC/INFINITY_GAIT.TXT</span>
-<span class="direntry" data-open="7">[07] DIR / ALL_RECORDS</span></pre>
+<span class="direntry" data-open="7">[07] KB/SOAL.TXT</span>
+<span class="direntry" data-open="8">[08] KB/CAMNET.TXT</span>
+<span class="direntry" data-open="9">[09] DIR / ALL_RECORDS</span></pre>
 
 <pre id="termout" class="bright"></pre>
 <div class="promptline"><span>[!q]uietframeworks:~$</span><input id="cmd" type="text" autocomplete="off" spellcheck="false" placeholder="type 'help', 'ls', 'open 2', 'cat bench'..."></div>
@@ -155,6 +157,21 @@ FILE: /SPEC/INFINITY_GAIT.TXT
 
 infinity gAIt
 Infinity gAIt is the operational name for the walking problem: how a system keeps moving, keeps its balance, and keeps its record straight while the ground changes underneath it. It is not a product. It is a gait.
+
+--- RECORD [07] ---
+FILE: /KB/SOAL.TXT
+
+soal / SOAL_ACTNet_Frame_v1
+A frame is the invariant character; a skin is a declared score. Change the score, never the character. A declared skin is casting; an undeclared skin is drift.
+SOAL is the registry layer of the Operaverse: every car, ship, character, venue, and track carries one frame that does not move, and any number of skins that do. The frame is who it is. The skin is how it is scored tonight.
+Baseline v2.4 stands ratified. The registry is the continuity: a thing is itself because its frame says so, across every window, print, and desk.
+
+--- RECORD [08] ---
+FILE: /KB/CAMNET.TXT
+
+camnet
+Vision first, because character vision is unreliable. CamNet is a ward network: cheap addressable observers placed before anything happens, so the record exists before the story needs it.
+The King does not chase. We do not mount cams, we mount actors. Perceived speed is a camera effect, not a velocity. The road is the thing that moves: fix the observer and the anchor, and measure everything against what does not move.
 </script>
 
 <script>
@@ -162,14 +179,17 @@ Infinity gAIt is the operational name for the walking problem: how a system keep
   var raw = document.getElementById('allrecords').textContent.replace(/^\n+/, '');
   var chunks = raw.split(/--- RECORD \[\d+\] ---\n/).slice(1);
   var names = ['CALLING_CARD.TXT', 'KB/BENCH_V2.2.0.MD', 'KB/THREE_WALL_MODEL.TXT',
-               'KB/INCUBAIT.TXT', 'LORE/OPERAVERSE.TXT', 'SPEC/INFINITY_GAIT.TXT'];
+               'KB/INCUBAIT.TXT', 'LORE/OPERAVERSE.TXT', 'SPEC/INFINITY_GAIT.TXT',
+               'KB/SOAL.TXT', 'KB/CAMNET.TXT'];
   var aliases = { '1':'0','calling':'0','calling_card':'0','card':'0',
                   '2':'1','bench':'1','bench_v2.2.0':'1',
                   '3':'2','three':'2','wall':'2','three_wall':'2','three_wall_model':'2',
                   '4':'3','incubait':'3',
                   '5':'4','operaverse':'4','lore':'4',
                   '6':'5','infinity':'5','gait':'5','infinity_gait':'5',
-                  '7':'6','all':'6','dir':'6' };
+                  '7':'6','soal':'6',
+                  '8':'7','camnet':'7',
+                  '9':'8','all':'8','dir':'8' };
   var out = document.getElementById('termout');
   var view = document.getElementById('recordview');
   var input = document.getElementById('cmd');
@@ -177,11 +197,11 @@ Infinity gAIt is the operational name for the walking problem: how a system keep
 
   function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function show(i) {
-    if (i === 6) { view.innerHTML = '<pre>' + esc(raw.replace(/\n+$/,'')) + '</pre>'; return; }
+    if (i === 8) { view.innerHTML = '<pre>' + esc(raw.replace(/\n+$/,'')) + '</pre>'; return; }
     view.innerHTML = '<pre>--- RECORD [0' + (i + 1) + '] ---\n' + esc(chunks[i].replace(/\n+$/,'')) + '</pre>';
   }
   function print(s) { out.textContent = s; }
-  var LS = '[01] CALLING_CARD.TXT  <-- ACTIVE\n[02] KB/BENCH_V2.2.0.MD\n[03] KB/THREE_WALL_MODEL.TXT\n[04] KB/INCUBAIT.TXT\n[05] LORE/OPERAVERSE.TXT\n[06] SPEC/INFINITY_GAIT.TXT\n[07] DIR / ALL_RECORDS';
+  var LS = '[01] CALLING_CARD.TXT  <-- ACTIVE\n[02] KB/BENCH_V2.2.0.MD\n[03] KB/THREE_WALL_MODEL.TXT\n[04] KB/INCUBAIT.TXT\n[05] LORE/OPERAVERSE.TXT\n[06] SPEC/INFINITY_GAIT.TXT\n[07] KB/SOAL.TXT\n[08] KB/CAMNET.TXT\n[09] DIR / ALL_RECORDS';
   var HELP = 'AVAILABLE COMMANDS:\nls / dir         List all directory records\nopen <num|name>  Load a record (e.g., open 2, open bench)\ncat <file>       Display a record (e.g., cat incubait)\nall              Flat plain-text dump of all records\nstatus           Show terminal & bench-v2.2.0 status\ncrt              Toggle CRT scanline & glow FX\nclear            Clear terminal command log';
   function status() {
     return 'NODE:       CALLING_CARD.TXT\nINSTRUMENT: bench-v2.2.0 // REPLICATED (UNCALIBRATED)\nCARDS:      prompt-v1.4 + conv-v0.3 + user-v0.1\nTHRESHOLDS: thresholds_locked=false (fold 0.25/0.50, slope +0.40/+1.00)\nCRT FX:     ' + (crtOn ? 'ON' : 'OFF') + '\nANCHOR:     techtimeit.com // github.com/quietframeworks';
@@ -199,7 +219,7 @@ Infinity gAIt is the operational name for the walking problem: how a system keep
     if (cmd === 'run') { show(0); print('LOAD "CALLING_CARD",8,1\nLOADING CALLING_CARD.TXT ... READY.'); return; }
     if (cmd === 'open' || cmd === 'cat') {
       var key = (arg || '').replace(/\s+/g, '_');
-      if (key in aliases) { var i = parseInt(aliases[key], 10); show(i); print('LOADED: ' + (i === 6 ? 'ALL_RECORDS' : names[i])); }
+      if (key in aliases) { var i = parseInt(aliases[key], 10); show(i); print('LOADED: ' + (i === 8 ? 'ALL_RECORDS' : names[i])); }
       else print('RECORD NOT FOUND. Type ls for the directory.');
       return;
     }
