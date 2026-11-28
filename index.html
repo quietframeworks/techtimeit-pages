@@ -24,6 +24,12 @@
   .promptline { display:flex; gap:.5em; align-items:baseline; margin-top:1em; }
   #cmd { flex:1; background:#0a0f0a; color:#c9ffd0; border:none; border-bottom:1px solid #2c5a33;
          font:inherit; outline:none; }
+  .qbox { border:2px solid #2c5a33; margin:1em 0; padding:.6em .8em; }
+  .qbox .qhead { font-size:2.2rem; text-align:center; color:#c9ffd0; letter-spacing:.05em; margin:.1em 0 .3em; }
+  .anchor-scroll { height:15rem; overflow-y:auto; border-top:1px solid #2c5a33; border-bottom:1px solid #2c5a33; padding:.5em 0; }
+  .anchor-scroll pre { margin:0; text-align:center; }
+  .anchor-scroll::-webkit-scrollbar { width:8px; }
+  .anchor-scroll::-webkit-scrollbar-thumb { background:#2c5a33; }
   .cursor::after { content:"\2588"; animation:blink 1.1s steps(1) infinite; }
   @keyframes blink { 50% { opacity:0; } }
   body.crt main { text-shadow:0 0 6px rgba(125,255,138,.55); }
@@ -196,8 +202,35 @@ The King does not chase. We do not mount cams, we mount actors. Perceived speed 
   var crtOn = true;
 
   function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var scrollTimer = null;
+  function stopScroll() { if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; } }
+  function startScroll(el) {
+    stopScroll();
+    var dir = 1;
+    scrollTimer = setInterval(function () {
+      if (!document.body.contains(el)) { stopScroll(); return; }
+      el.scrollTop += dir;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) dir = -1;
+      if (el.scrollTop <= 0) dir = 1;
+    }, 40);
+    el.addEventListener('pointerdown', stopScroll, { once: true });
+    el.addEventListener('wheel', stopScroll, { once: true });
+  }
   function show(i) {
+    stopScroll();
     if (i === 8) { view.innerHTML = '<pre>' + esc(raw.replace(/\n+$/,'')) + '</pre>'; return; }
+    if (i === 0) {
+      var body = chunks[0].replace(/\n+$/,'').replace(/^\n+/, '').replace(/^FILE:.*\n+/, '');
+      var cut = body.indexOf('quietframeworks // techtimeit.com');
+      var art = body.slice(0, cut).replace(/\n+$/,'');
+      var rest = body.slice(cut);
+      view.innerHTML = '<pre>--- RECORD [01] ---\nFILE: /CALLING_CARD.TXT</pre>' +
+        '<div class="qbox" id="iq"><div class="qhead">[!q]</div>' +
+        '<div class="anchor-scroll" id="iq-scroll"><pre>' + esc(art) + '</pre></div></div>' +
+        '<pre>' + esc(rest) + '</pre>';
+      startScroll(document.getElementById('iq-scroll'));
+      return;
+    }
     view.innerHTML = '<pre>--- RECORD [0' + (i + 1) + '] ---\n' + esc(chunks[i].replace(/\n+$/,'')) + '</pre>';
   }
   function print(s) { out.textContent = s; }
