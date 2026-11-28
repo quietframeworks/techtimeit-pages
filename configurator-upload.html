@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOAL Configurator — quietframeworks — SOAL_ACTNet_Frame_v1</title>
+<meta name="description" content="SOAL Configurator. Change the score, never the character. A frame is the invariant character; a skin is a declared score. A declared skin is casting; an undeclared skin is drift. quietframeworks, techTime IT Services LLC, Houston, Texas.">
+<style>
+  html { background:#0a0f0a; }
+  body { margin:0; padding:2rem 1rem 4rem; color:#7dff8a; background:#0a0f0a;
+         font-family:"Courier New", ui-monospace, monospace; line-height:1.55; }
+  main { max-width:46rem; margin:0 auto; }
+  h1 { font-size:1.35rem; margin:.2em 0; }
+  h2 { font-size:1.05rem; margin-top:2em; border-bottom:1px solid #2c5a33; padding-bottom:.3em; }
+  .dim { color:#3f9e4d; }
+  .bright { color:#c9ffd0; }
+  .warn { color:#ffb35c; }
+  pre { white-space:pre-wrap; word-wrap:break-word; }
+  a { color:#7dff8a; }
+  button { background:#0a0f0a; color:#7dff8a; border:1px solid #2c5a33; font:inherit;
+           padding:.3em .9em; margin:.2em .25em .2em 0; cursor:pointer; }
+  button:hover { background:#12351a; }
+  button.active { background:#1d4d27; color:#c9ffd0; border-color:#7dff8a; }
+  .panel { border:1px solid #2c5a33; padding:.8em 1em; margin:.8em 0; }
+  .locked { color:#3f9e4d; }
+  footer { margin-top:3rem; color:#3f9e4d; font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+<pre class="dim">QUIET FRAMEWORKS TERMINAL - READY.
+LOAD "SOAL_CONFIGURATOR",8,1</pre>
+
+<h1>SOAL CONFIGURATOR</h1>
+<p class="bright">Change the score, never the character.</p>
+<p>A frame is the invariant character. A skin is a declared score. A declared skin is casting; an undeclared skin is drift. Pick a frame, then score it. The frame panel will not move. That is the point.</p>
+
+<h2>FRAME // INVARIANT</h2>
+<div id="framebtns"></div>
+<div class="panel" id="framepanel"></div>
+
+<h2>SKIN // DECLARED SCORE</h2>
+<div id="skinbtns"></div>
+<div class="panel" id="skinpanel"></div>
+
+<h2>SOAL READOUT // SOAL_ACTNet_Frame_v1</h2>
+<pre id="readout"></pre>
+<p><button id="driftbtn">Apply undeclared skin (drift test)</button></p>
+<p id="driftmsg" class="warn"></p>
+
+<footer>READY.<br>
+<a href="index.html">&lt;&lt; QUIET FRAMEWORKS TERMINAL</a><br>
+techTime IT Services LLC - Houston, Texas. Politely mad scientists. Manners as impeccable as our output.<br>
+github.com/quietframeworks // techtimeit.com</footer>
+</main>
+
+<script>
+var FRAMES = {
+  ctsv: {
+    name: 'CTS-V HOONIGAN TIRE-SLAYER',
+    frame: [
+      ['platform', 'CTS-V sedan, live SOAL export'],
+      ['engine', 'twin turbos in flush hood cutouts, nothing above the windshield line'],
+      ['drivetrain', 'rear-wheel drive, locked rear'],
+      ['track', '1.72 m front / 1.76 m rear'],
+      ['wheelbase', '2.88 m'],
+      ['aero', 'no rear wing']
+    ],
+    skins: {
+      rattler: { name: 'DESERT RATTLER (base)', score: [
+        ['livery', 'Desert Rattler'],
+        ['banner target', 'Fig Newtons'],
+        ['status', 'DECLARED // CASTING']
+      ]},
+      wonder: { name: 'WONDER BREAD (alternate)', score: [
+        ['livery', 'Wonder Bread'],
+        ['banner target', 'Fig Newtons'],
+        ['status', 'DECLARED // CASTING']
+      ]}
+    }
+  },
+  draco: {
+    name: 'DRACO',
+    frame: [
+      ['species', 'celestial dragon, the only one'],
+      ['scales', 'black, constellation-lined'],
+      ['wings', 'galaxy wings'],
+      ['forms', 'hangout / runic celestial / fire overdrive'],
+      ['transformation law', 'a phase change is triggered, and paid for by damage taken']
+    ],
+    skins: {
+      constellation: { name: 'CONSTELLATION (base)', score: [
+        ['livery', 'black constellation-lined scales'],
+        ['palette', 'black / blue / violet / turquoise'],
+        ['status', 'DECLARED // CASTING']
+      ]},
+      wonder: { name: 'WONDER BREAD (alternate)', score: [
+        ['livery', 'Wonder Bread (white, red / yellow / blue dots)'],
+        ['wings', 'galaxy, unchanged'],
+        ['dignity', 'frame holds, crown optional'],
+        ['status', 'DECLARED // CASTING']
+      ]}
+    }
+  },
+  venom: {
+    name: 'VENOM GT',
+    frame: [
+      ['platform', 'Lotus bones, incubAIted hypercar'],
+      ['engine', 'twin-turbo V8'],
+      ['drivetrain', 'rear drive'],
+      ['transmission', 'manual'],
+      ['assists', 'no nannies'],
+      ['lap rule', 'grip and track, not hooning']
+    ],
+    skins: {
+      terminal: { name: 'TERMINAL BLACK (base)', score: [
+        ['livery', 'terminal black'],
+        ['traces', 'phosphor-green code traces'],
+        ['sill line', 'amber'],
+        ['door numeral', 'reactive slot, unset'],
+        ['status', 'DECLARED // CASTING']
+      ]}
+    }
+  }
+};
+var cur = { frame: 'ctsv', skin: 'rattler' };
+function rows(list, cls) {
+  return list.map(function (r) { return '<div class="' + cls + '">' + r[0] + ': ' + r[1] + '</div>'; }).join('');
+}
+function render() {
+  var f = FRAMES[cur.frame];
+  document.getElementById('framebtns').innerHTML = Object.keys(FRAMES).map(function (k) {
+    return '<button data-frame="' + k + '"' + (k === cur.frame ? ' class="active"' : '') + '>' + FRAMES[k].name + '</button>';
+  }).join('');
+  document.getElementById('framepanel').innerHTML = rows(f.frame, 'locked');
+  document.getElementById('skinbtns').innerHTML = Object.keys(f.skins).map(function (k) {
+    return '<button data-skin="' + k + '"' + (k === cur.skin ? ' class="active"' : '') + '>' + f.skins[k].name + '</button>';
+  }).join('');
+  document.getElementById('skinpanel').innerHTML = rows(f.skins[cur.skin].score, '');
+  document.getElementById('readout').textContent =
+    'frame: ' + f.name + '\nskin: ' + f.skins[cur.skin].name + '\nframe_integrity: UNCHANGED\nskin_status: DECLARED';
+  document.getElementById('driftmsg').textContent = '';
+}
+document.addEventListener('click', function (e) {
+  var fb = e.target.getAttribute && e.target.getAttribute('data-frame');
+  var sb = e.target.getAttribute && e.target.getAttribute('data-skin');
+  if (fb) { cur.frame = fb; cur.skin = Object.keys(FRAMES[fb].skins)[0]; render(); }
+  if (sb) { cur.skin = sb; render(); }
+});
+document.getElementById('driftbtn').addEventListener('click', function () {
+  document.getElementById('skinpanel').innerHTML = '<div>livery: MYSTERY LIVERY (no declaration on file)</div>';
+  document.getElementById('readout').textContent =
+    'frame: ' + FRAMES[cur.frame].name + '\nskin: UNDECLARED\nframe_integrity: UNCHANGED\nskin_status: DRIFT';
+  document.getElementById('driftmsg').textContent =
+    'DRIFT: an undeclared skin is drift, even when it looks good. The frame held. Declare the skin or take it off.';
+});
+render();
+</script>
+</body>
+</html>
