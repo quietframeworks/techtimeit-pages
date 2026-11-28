@@ -228,6 +228,7 @@ The King does not chase. We do not mount cams, we mount actors. Perceived speed 
     if (cmd === 'help') { print(HELP); return; }
     if (cmd === 'status') { print(status()); return; }
     if (cmd === 'clear') { out.textContent = ''; view.innerHTML = ''; return; }
+    if (cmd === 'draco' || cmd === 'nursery' || cmd === 'satcam' || (cmd === 'incubait' && arg === '--egg')) { print('SAT-CAM FEED 07 // SIGNAL ACQUIRED.'); if (window.openSatCam07) window.openSatCam07(); return; }
     if (cmd === 'crt') { crtOn = !crtOn; document.body.classList.toggle('crt', crtOn); print('CRT FX: ' + (crtOn ? 'ON' : 'OFF')); return; }
     if (cmd === 'all') { show(6); print('ALL_RECORDS // FLAT DUMP LOADED.'); return; }
     if (cmd === 'run') { show(0); print('LOAD "CALLING_CARD",8,1\nLOADING CALLING_CARD.TXT ... READY.'); return; }
@@ -251,5 +252,6 @@ The King does not chase. We do not mount cams, we mount actors. Perceived speed 
   show(0);
 })();
 </script>
+<script src="satcam07.js" defer></script>
 </body>
 </html>
