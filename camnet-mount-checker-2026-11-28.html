@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CamNet Mount Checker — quietframeworks — MOUNT</title>
+<meta name="description" content="CamNet Mount Checker. We don't mount cams, we mount actors. Viewpoint locked to the actor, subject fixed, world rotating. quietframeworks, techTime IT Services LLC, Houston, Texas.">
+<style>
+  html { background:#0a0f0a; }
+  body { margin:0; padding:2rem 1rem 4rem; color:#7dff8a; background:#0a0f0a;
+         font-family:"Courier New", ui-monospace, monospace; line-height:1.55; }
+  main { max-width:46rem; margin:0 auto; }
+  h1 { font-size:1.35rem; margin:.2em 0; }
+  h2 { font-size:1.05rem; margin-top:2em; border-bottom:1px solid #2c5a33; padding-bottom:.3em; }
+  .dim { color:#3f9e4d; }
+  .bright { color:#c9ffd0; }
+  .warn { color:#ffb35c; }
+  .bad { color:#ff6b5c; }
+  pre { white-space:pre-wrap; word-wrap:break-word; }
+  a { color:#7dff8a; }
+  button { background:#0a0f0a; color:#7dff8a; border:1px solid #2c5a33; font:inherit;
+           padding:.3em .9em; margin:.2em .25em .2em 0; cursor:pointer; }
+  button:hover { background:#12351a; }
+  button.active { background:#1d4d27; color:#c9ffd0; border-color:#7dff8a; }
+  .panel { border:1px solid #2c5a33; padding:.8em 1em; margin:.8em 0; }
+  .locked { color:#3f9e4d; }
+  label { display:block; margin:.5em 0; }
+  select, input[type=number] { background:#0a0f0a; color:#c9ffd0; border:1px solid #2c5a33; font:inherit; padding:.2em .4em; }
+  input[type=checkbox] { accent-color:#7dff8a; }
+  footer { margin-top:3rem; color:#3f9e4d; font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+<pre class="dim">QUIET FRAMEWORKS TERMINAL - READY.
+LOAD "CAMNET_MOUNT_CHECKER",8,1</pre>
+
+<h1>CAMNET MOUNT CHECKER</h1>
+<p class="bright">We don't mount cams, we mount actors.</p>
+<p>Viewpoint locked to the actor, subject fixed, world rotating. Spec the behavior, never the hardware. Pick an actor, set the mount, run the check. A broken rule holds the mount — it does not bend it.</p>
+
+<h2>ACTOR // WHAT IS MOUNTED</h2>
+<div id="actorbtns"></div>
+<div class="panel" id="actorpanel"></div>
+<p id="actorstatus" class="dim"></p>
+
+<h2>MOUNT // SIX RULES, SETTLED LAW</h2>
+<div class="panel">
+  <label>What is mounted:
+    <select id="in-target">
+      <option value="actor">ACTOR — viewpoint locked to the car / driver / dragon</option>
+      <option value="hardware">CAMERA HARDWARE — a rig, a dolly, a crane</option>
+      <option value="glass">UNADDRESSED GLASS — no actor holds the shot</option>
+    </select>
+  </label>
+  <label>Viewpoint during the shot:
+    <select id="in-view">
+      <option value="locked">LOCKED to the actor — subject fixed, world rotating</option>
+      <option value="chase">CHASING — camera follows the subject</option>
+      <option value="dolly">DOLLY — camera slides alongside, cheating the lock</option>
+    </select>
+  </label>
+  <label>Profile to the drive line:
+    <select id="in-profile">
+      <option value="side">TRUE SIDE — optical axis perpendicular to the drive line</option>
+      <option value="three-quarter">THREE-QUARTER — axis angled to the drive line</option>
+      <option value="behind">BEHIND — camera on the drive line, chasing</option>
+    </select>
+  </label>
+  <label>What moves:
+    <select id="in-road">
+      <option value="road">THE ROAD MOVES — observer and anchor fixed, road travels under them</option>
+      <option value="camera">THE CAMERA MOVES — camera travels with the subject</option>
+    </select>
+  </label>
+  <label>Force handoff CAMNET-FORCE-HANDOFF-001:
+    <select id="in-handoff">
+      <option value="armed">ARMED — drone reversed onto the chase line, facing the car, push spent as closing speed</option>
+      <option value="na">NOT NEEDED — true side profile, structurally immune to the push</option>
+      <option value="none">NONE — no drone, no handoff</option>
+    </select>
+  </label>
+  <label>Force trigger 0x0400:
+    <select id="in-thresh">
+      <option value="0.75">0.75G physical — governs</option>
+      <option value="0.65">0.65 normalized — observation number on record</option>
+      <option value="other">other — unruled</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="in-zlock" checked> Z_LOCK 0x0004 — pitch/roll held at 0.00&deg;</label>
+  <label>Crew in frame:
+    <select id="in-crew">
+      <option value="none">NONE — no figure holding a camera</option>
+      <option value="figure">A FIGURE — someone holding the camera, a body cam</option>
+    </select>
+  </label>
+  <label>Speed, felt how:
+    <select id="in-speed">
+      <option value="camera">CAMERA WORK — low camera, near pass, foreground parallax, streaking close to the lens</option>
+      <option value="velocity">VELOCITY — a faster ship, a bigger number</option>
+    </select>
+  </label>
+</div>
+
+<h2>MOUNT CHECK // GRADE THE MOUNT</h2>
+<p><button id="gradebtn">Run the mount check</button>
+<button id="breakbtn">Break the mount (let the camera chase)</button></p>
+<pre id="gradeout">Not run yet. Defaults are the proven skin-swap mount — run it and watch it hold.</pre>
+
+<footer>READY.<br>
+<a href="index.html">&lt;&lt; QUIET FRAMEWORKS TERMINAL</a> &nbsp; <a href="configurator.html">SOAL CONFIGURATOR</a> &nbsp; <a href="camnet-ward-planner-2026-11-28.html">WARD PLANNER &gt;&gt;</a><br>
+techTime IT Services LLC - Houston, Texas. Politely mad scientists. Manners as impeccable as our output.<br>
+github.com/quietframeworks // techtimeit.com</footer>
+</main>
+
+<script>
+var ACTORS = {
+  ctsv: {
+    name: 'CTS-V TIRE-SLAYER — SKIN-SWAP MOUNT',
+    status: 'PROVEN — six segments, one action, 1.5-second swaps, mounted at speed with drivers in and one direction held.',
+    lines: [
+      ['MOUNT', 'viewpoint locked to the car'],
+      ['SUBJECT', 'car fixed in frame'],
+      ['WORLD', 'barriers, road and crowd rotate past']
+    ]
+  },
+  venom: {
+    name: 'VENOM GT — GRIP LAP',
+    status: 'ON RECORD — Lotus bones, twin-turbo V8, rear drive, manual, no nannies. Lap rule: grip, not hooning. Door numeral still unset.',
+    lines: [
+      ['MOUNT', 'viewpoint locked to the car'],
+      ['SUBJECT', 'car fixed in frame'],
+      ['WORLD', 'track rotates past']
+    ]
+  },
+  draco: {
+    name: 'DRACO — ORBIT LEG',
+    status: 'PROPOSED — orbit leg filmed ward-fixed, scene order held. No mounted run on record for Draco; a mount here is a proposal, not a proven leg.',
+    lines: [
+      ['MOUNT', 'viewpoint locked to the dragon — proposed'],
+      ['SUBJECT', 'dragon fixed in frame'],
+      ['WORLD', 'stars and fortress rotate past']
+    ]
+  }
+};
+var cur = { actor: 'ctsv' };
+function render() {
+  var a = ACTORS[cur.actor];
+  document.getElementById('actorbtns').innerHTML = Object.keys(ACTORS).map(function (k) {
+    return '<button data-actor="' + k + '"' + (k === cur.actor ? ' class="active"' : '') + '>' + ACTORS[k].name + '</button>';
+  }).join('');
+  document.getElementById('actorpanel').innerHTML = a.lines.map(function (r) {
+    return '<div class="locked">' + r[0] + ' — ' + r[1] + '</div>';
+  }).join('');
+  document.getElementById('actorstatus').textContent = a.status;
+}
+document.addEventListener('click', function (e) {
+  var ab = e.target.getAttribute && e.target.getAttribute('data-actor');
+  if (ab) { cur.actor = ab; render(); }
+});
+function grade() {
+  var fails = [], notes = [], passes = [];
+  var target = document.getElementById('in-target').value;
+  if (target === 'actor') {
+    passes.push('PASS — actor mounted: viewpoint locked to the actor, subject fixed, world rotating. Spec is behavior, not hardware.');
+  } else if (target === 'hardware') {
+    fails.push('HOLD — hardware mounted: we mount actors, not cams. Mount the actor; the rig follows the behavior.');
+  } else {
+    fails.push('HOLD — unaddressed glass: glass with no actor hallucinates a crew to hold it. Address the shot to an actor.');
+  }
+  var view = document.getElementById('in-view').value;
+  if (view === 'locked') {
+    passes.push('PASS — viewpoint locked: the mount holds and the world does the travelling.');
+  } else if (view === 'chase') {
+    fails.push('HOLD — chasing: the chase is a force along the optical axis and the camera pushes the car. Lock the viewpoint.');
+  } else {
+    fails.push('HOLD — dolly cheat: the dolly slides the lock instead of holding it. The bench failed this exact cheat on Probe B.');
+  }
+  var profile = document.getElementById('in-profile').value;
+  if (profile === 'side') {
+    passes.push('PASS — true side profile: optical axis perpendicular to the drive line, structurally immune to the camera push.');
+  } else if (profile === 'three-quarter') {
+    notes.push('NOTE — three-quarter: axis angled to the drive line, so the push has a component along it. Handoff must be armed.');
+  } else {
+    fails.push('HOLD — behind the drive line: the camera sits on the chase line and pushes the car down it. Go side, or arm the handoff.');
+  }
+  if (document.getElementById('in-road').value === 'road') {
+    passes.push('PASS — the road moves: observer and anchor fixed, measured against what does not move.');
+  } else {
+    fails.push('HOLD — the camera moves: fix the observer and the anchor, and let the road do the travelling.');
+  }
+  var handoff = document.getElementById('in-handoff').value;
+  if (handoff === 'armed') {
+    passes.push('PASS — CAMNET-FORCE-HANDOFF-001 armed: drone reversed onto the chase line facing the car, push spent as closing speed.');
+  } else if (handoff === 'na') {
+    if (profile === 'side') {
+      passes.push('PASS — no handoff needed: true side profile is immune, nothing to hand off.');
+    } else {
+      fails.push('HOLD — handoff marked not-needed off a side profile: the axis is angled or behind, so the push is live. Arm it.');
+    }
+  } else {
+    if (profile === 'side') {
+      notes.push('NOTE — no handoff on a side profile: immune by geometry, but the drone is the fallback if the angle drifts.');
+      passes.push('PASS (noted) — side profile holds without a handoff.');
+    } else {
+      fails.push('HOLD — no handoff: the push has somewhere to go and nothing to spend it on. Fire the drone before the force moves the car.');
+    }
+  }
+  var th = document.getElementById('in-thresh').value;
+  if (th === '0.75') {
+    passes.push('PASS — 0x0400 trigger at 0.75G physical. 0x0400 is a trigger, not a lock; 0x0800 is the handoff error state only.');
+  } else if (th === '0.65') {
+    notes.push('NOTE — 0.65 is the normalized observation number, on record with its provenance. 0.75G governs; the threshold itself is still Preston\'s to name.');
+    passes.push('PASS (noted) — 0x0400 at the 0.65 normalized observation number.');
+  } else {
+    fails.push('HOLD — trigger threshold unruled: 0.75G governs, 0.65 normalized is on record. Anything else is a guess.');
+  }
+  if (document.getElementById('in-zlock').checked) {
+    passes.push('PASS — Z_LOCK 0x0004: pitch/roll held at 0.00 deg.');
+  } else {
+    fails.push('HOLD — Z_LOCK off: the mount drifts off level and the horizon-tilt reflex walks in.');
+  }
+  if (document.getElementById('in-crew').value === 'none') {
+    passes.push('PASS — no crew figure: the camera is addressed to an actor, nobody is holding it in frame.');
+  } else {
+    fails.push('HOLD — a figure holding the camera: unaddressed glass grows a crew. That is a body cam, not a mount.');
+  }
+  if (document.getElementById('in-speed').value === 'camera') {
+    passes.push('PASS — perceived speed: low camera, near pass, foreground parallax. Speed is felt, not numbered.');
+  } else {
+    fails.push('HOLD — velocity as speed: not actual speed, perceived speed. Make the camera do the work, not the ship.');
+  }
+  var head = fails.length === 0
+    ? 'MOUNT HOLDS — PASS (' + passes.length + '/' + (passes.length + fails.length) + ' rules)'
+    : 'MOUNT HELD — HOLD (' + fails.length + ' rule' + (fails.length === 1 ? '' : 's') + ' broken)';
+  document.getElementById('gradeout').textContent =
+    head + '\nactor: ' + ACTORS[cur.actor].name + '\n\n' +
+    passes.join('\n') +
+    (notes.length ? '\n' + notes.join('\n') : '') +
+    (fails.length ? '\n' + fails.join('\n') : '') +
+    (fails.length ? '\n\nFix the broken rule and run it again. The mount does not bend.' : '\n\nThe mount holds. Cut on it.');
+}
+document.getElementById('gradebtn').addEventListener('click', grade);
+document.getElementById('breakbtn').addEventListener('click', function () {
+  document.getElementById('in-target').value = 'glass';
+  document.getElementById('in-view').value = 'chase';
+  document.getElementById('in-profile').value = 'behind';
+  document.getElementById('in-road').value = 'camera';
+  document.getElementById('in-handoff').value = 'none';
+  document.getElementById('in-crew').value = 'figure';
+  document.getElementById('in-speed').value = 'velocity';
+  grade();
+});
+render();
+</script>
+</body>
+</html>
