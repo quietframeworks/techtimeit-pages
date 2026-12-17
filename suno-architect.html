@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUNO ARCHITECT — Modular Style Prompt & Production Configurator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#090B10',
+              panel: '#11151E',
+              card: '#161B26',
+              border: '#242C3D',
+              hover: '#1E2534',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090B10;
+      color: #E2E8F0;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom subtle studio scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #090B10; }
+    ::-webkit-scrollbar-thumb { background: #242C3D; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #364159; }
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1E2534;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #F59E0B;
+      cursor: pointer;
+      border: 2px solid #090B10;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- TOP NAVIGATION & BRANDING -->
+  <header class="border-b border-studio-border bg-studio-panel/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 via-fuchsia-500 to-cyan-500 p-[1px] shadow-lg shadow-amber-500/10">
+          <div class="w-full h-full bg-studio-bg rounded-[7px] flex items-center justify-center font-mono font-bold text-amber-400 text-sm">
+            SA
+          </div>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-2">
+            SUNO ARCHITECT
+            <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">PATCHBAY v2.4</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Modular Style Prompt Configurator, Mix Auditor &amp; Production KB</p>
+        </div>
+      </div>
+
+      <!-- MAIN VIEW TABS -->
+      <nav class="flex items-center gap-1 bg-studio-bg p-1 rounded-xl border border-studio-border">
+        <button onclick="switchTab('patchbay')" id="tab-btn-patchbay" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500/20 text-amber-300 border border-amber-500/40">
+          Patchbay &amp; Genre
+        </button>
+        <button onclick="switchTab('arrangement')" id="tab-btn-arrangement" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent">
+          Arrangement Blueprint
+        </button>
+        <button onclick="switchTab('kb')" id="tab-btn-kb" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent">
+          Knowledge Base
+        </button>
+      </nav>
+    </div>
+
+    <!-- STICKY LIVE PROMPT CONSOLE -->
+    <div class="border-t border-studio-border bg-[#0C1018]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">Live Style Prompt Console</span>
+            <span id="manual-override-badge" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 cursor-pointer" onclick="resyncPrompt()" title="Click to re-sync from Patchbay">
+              Manual Override (Click to Re-Sync)
+            </span>
+          </div>
+
+          <!-- FORMAT MODE TOGGLE -->
+          <div class="flex items-center gap-2">
+            <div class="flex items-center bg-studio-bg rounded-lg p-0.5 border border-studio-border text-[11px] font-mono">
+              <button id="mode-semicolon" onclick="setPromptMode('semicolon')" class="px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 font-semibold transition">
+                Semicolon Chassis
+              </button>
+              <button id="mode-comma" onclick="setPromptMode('comma')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition">
+                Flat Comma
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- EDITABLE PROMPT OUTPUT -->
+        <div class="relative">
+          <textarea id="live-prompt-textarea" rows="2" spellcheck="false"
+            class="w-full bg-studio-bg border border-studio-border focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-xl px-3.5 py-2.5 font-mono text-xs sm:text-sm text-cyan-100 placeholder-slate-600 resize-y outline-none transition"
+            placeholder="Select a Genre Blueprint or toggle modular chunks below to assemble your Suno Style Prompt..."></textarea>
+        </div>
+
+        <!-- CHARACTER BUDGET BAR + AUDIT PILLS + ACTION BUTTONS -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Left: Char Budget & Audit Pills -->
+          <div class="flex flex-wrap items-center gap-2 flex-1">
+            <div class="flex items-center gap-2 bg-studio-panel border border-studio-border rounded-lg px-2.5 py-1">
+              <span class="text-[11px] font-mono text-slate-400">CHARS:</span>
+              <span id="char-count" class="text-xs font-mono font-bold text-emerald-400">0</span>
+              <span class="text-[10px] font-mono text-slate-500">/ 1000</span>
+              <div class="w-20 h-1.5 bg-studio-bg rounded-full overflow-hidden">
+                <div id="char-bar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
+              </div>
+              <span id="char-zone-label" class="text-[10px] font-mono text-emerald-400">Optimal Front-Load</span>
+            </div>
+
+            <!-- Live Synergy & Mix Audit Pills -->
+            <div id="audit-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <!-- Right: Action Buttons -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="copyStylePrompt()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-studio-bg font-semibold text-xs transition shadow-sm flex items-center gap-1.5">
+              <span>Copy Style Prompt</span>
+            </button>
+            <button onclick="copyMarkdownSheet()" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-hover text-slate-200 border border-studio-border text-xs font-medium transition">
+              Copy GDocs MD
+            </button>
+            <button onclick="synergyAutoFill()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition">
+              Synergy Auto-Fill
+            </button>
+            <button onclick="chaosMutate()" class="px-2.5 py-1.5 rounded-lg bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-medium transition">
+              Chaos Mutate
+            </button>
+            <button onclick="openPatchModal()" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-medium transition">
+              Save / Load
+            </button>
+            <button onclick="clearPatch()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-medium transition">
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== VIEW 1: PATCHBAY & GENRE CONSTRAINTS ==================== -->
+    <section id="view-patchbay" class="space-y-6">
+
+      <!-- GENRE BLUEPRINT SELECTOR & END-GOAL PANEL -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 sm:p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 font-mono">1. Genre Blueprint &amp; Production End-Goal</h2>
+            <p class="text-xs text-slate-400">Select a genre chassis to lock BPM sweet spots, Suno calibration sliders, and mix guardrails.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="applyGenreRecommended()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition">
+              Apply Recommended Chassis &amp; Instruments
+            </button>
+            <button onclick="openCurrentGenreKB()" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-hover text-cyan-300 border border-studio-border text-xs font-mono transition">
+              KB Info ⓘ
+            </button>
+          </div>
+        </div>
+
+        <!-- GENRE PILLS -->
+        <div id="genre-selector" class="flex flex-wrap gap-2"></div>
+
+        <!-- ACTIVE GENRE PRODUCTION END-GOAL CARD -->
+        <div id="genre-details-card" class="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-studio-bg border border-studio-border rounded-xl p-4">
+          <!-- Left Col: BPM + Calibration + End-Goal -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-studio-border">
+              <div>
+                <div class="text-xs font-mono text-slate-400 uppercase">Target Tempo</div>
+                <div class="flex items-baseline gap-2">
+                  <span id="bpm-display" class="text-2xl font-mono font-bold text-white">122</span>
+                  <span class="text-xs font-mono text-slate-400">BPM</span>
+                  <span id="bpm-status-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">In Sweet Spot (118–126)</span>
+                </div>
+              </div>
+              <div class="w-full sm:w-56">
+                <input id="bpm-slider" type="range" min="65" max="185" value="122" class="w-full" oninput="updateBPM(this.value)" />
+                <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                  <span>65</span>
+                  <span id="bpm-sweet-label" class="text-amber-400">Sweet: 118–126</span>
+                  <span>185</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- End-Goal Summary -->
+            <div>
+              <h3 class="text-xs font-mono uppercase text-amber-400 mb-1">Production End-Goal</h3>
+              <p id="genre-end-goal" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+
+            <!-- Suno Calibration Sliders -->
+            <div class="bg-studio-panel border border-studio-border rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-mono uppercase text-cyan-400 font-semibold">Recommended Suno Calibration</span>
+                <span id="calib-rationale" class="text-[11px] text-slate-400 italic"></span>
+              </div>
+              <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="bg-studio-bg rounded-lg p-2 border border-studio-border">
+                  <div class="text-[10px] font-mono text-slate-400">Style Influence</div>
+                  <div id="calib-style" class="text-sm font-mono font-bold text-amber-300">50%</div>
+                </div>
+                <div class="bg-studio-bg rounded-lg p-2 border border-studio-border">
+                  <div class="text-[10px] font-mono text-slate-400">Weirdness</div>
+                  <div id="calib-weirdness" class="text-sm font-mono font-bold text-fuchsia-300">50%</div>
+                </div>
+                <div class="bg-studio-bg rounded-lg p-2 border border-studio-border">
+                  <div class="text-[10px] font-mono text-slate-400">Audio Weight</div>
+                  <div id="calib-audio" class="text-sm font-mono font-bold text-cyan-300">45%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Col: Constraints & Pre-Render Checklist -->
+          <div class="lg:col-span-5 flex flex-col justify-between gap-4 border-t lg:border-t-0 lg:border-l border-studio-border pt-4 lg:pt-0 lg:pl-4">
+            <div>
+              <h3 class="text-xs font-mono uppercase text-rose-400 mb-1.5">Genre Constraints &amp; Mix Guardrails</h3>
+              <ul id="genre-constraints-list" class="space-y-1.5 text-xs text-slate-300"></ul>
+            </div>
+
+            <div class="bg-studio-panel border border-studio-border rounded-xl p-3">
+              <h3 class="text-[11px] font-mono uppercase text-emerald-400 font-semibold mb-2">Interactive Pre-Render Checklist</h3>
+              <div id="genre-checklist" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODULAR PATCHBAY BANKS (A - F) -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-400 font-mono">2. Segmented Synergistic Style Chunks</h2>
+            <p class="text-xs text-slate-400">Click any pill to toggle it into the prompt. Click its <span class="font-mono text-cyan-300">ⓘ</span> badge to inspect Suno parsing behavior &amp; synergies.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1 text-emerald-300"><span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-[9px]">SYNERGY</span> Pairs with active genre/chunks</span>
+            <span class="flex items-center gap-1 text-rose-300"><span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-[9px]">CLASH</span> Competing frequency band</span>
+          </div>
+        </div>
+
+        <div id="modular-banks-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ARRANGEMENT & LYRIC BLUEPRINT ==================== -->
+    <section id="view-arrangement" class="hidden space-y-5">
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-fuchsia-400 font-mono">Arrangement &amp; Lyric Blueprint Generator</h2>
+            <p class="text-xs text-slate-400">Dynamically built from your active Genre, Vocal Personas, Instruments, and Transitions/FX.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="regenerateArrangement()" class="px-3 py-1.5 rounded-lg bg-studio-card hover:bg-studio-hover text-slate-200 border border-studio-border text-xs font-medium transition">
+              Sync from Patchbay
+            </button>
+            <button onclick="copyArrangementBlueprint()" class="px-3 py-1.5 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-studio-bg font-semibold text-xs transition">
+              Copy Arrangement Blueprint
+            </button>
+          </div>
+        </div>
+
+        <!-- SYNTAX & INTERRUPT CONTROLS -->
+        <div class="flex flex-wrap items-center gap-4 bg-studio-bg border border-studio-border rounded-xl p-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono text-slate-400">Bracket Syntax:</span>
+            <div class="flex bg-studio-panel rounded-lg p-0.5 border border-studio-border text-xs font-mono">
+              <button id="arr-syntax-colon" onclick="setArrSyntax('colon')" class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold">
+                Safe Colon [Section: cue]
+              </button>
+              <button id="arr-syntax-hyphen" onclick="setArrSyntax('hyphen')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white">
+                Wild Hyphen [Section-cue]
+              </button>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 select-none">
+            <input id="arr-inline-interrupts" type="checkbox" checked onchange="renderArrangement()" class="accent-fuchsia-500 w-4 h-4 rounded" />
+            <span>Inject Inline <span class="font-mono text-fuchsia-300">[ADVERSARIAL INTERRUPT]</span> / <span class="font-mono text-amber-300">[FX HIT]</span> callouts</span>
+          </label>
+        </div>
+
+        <!-- EDITABLE SECTION CARDS + LIVE PREVIEW -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div id="arrangement-sections-editor" class="lg:col-span-7 space-y-3"></div>
+          <div class="lg:col-span-5">
+            <div class="sticky top-44 bg-studio-bg border border-studio-border rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono uppercase text-cyan-400 font-semibold">Assembled Lyric Sheet</span>
+                <span class="text-[10px] font-mono text-slate-500">Ready for Suno Lyrics Box</span>
+              </div>
+              <pre id="arrangement-preview" class="font-mono text-xs text-slate-200 whitespace-pre-wrap leading-relaxed max-h-[60vh] overflow-y-auto p-2 bg-studio-panel rounded-lg border border-studio-border"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: KNOWLEDGE BASE REFERENCE ==================== -->
+    <section id="view-kb" class="hidden space-y-5">
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400 font-mono">Suno Production Knowledge Base</h2>
+            <p class="text-xs text-slate-400">Complete interactive manual covering token parsing, frequency roles, mix rules, and Suno bracket syntax.</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input id="kb-search-input" type="text" oninput="renderKBTab()" placeholder="Search instruments, genres, mix rules..."
+              class="w-full bg-studio-bg border border-studio-border focus:border-emerald-500/60 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- CATEGORY FILTERS -->
+        <div id="kb-category-filters" class="flex flex-wrap gap-2"></div>
+
+        <!-- KB CARDS GRID -->
+        <div id="kb-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OVER KNOWLEDGE BASE DRAWER ==================== -->
+  <div id="kb-drawer-backdrop" onclick="closeKBDrawer()" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+  <aside id="kb-drawer" class="fixed top-0 right-0 h-full w-full sm:w-[440px] bg-studio-panel border-l border-studio-border z-50 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
+    <div class="p-4 border-b border-studio-border flex items-center justify-between bg-studio-bg">
+      <div>
+        <span id="drawer-category" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">CATEGORY</span>
+        <h3 id="drawer-title" class="text-base font-bold text-white mt-1">Component Name</h3>
+      </div>
+      <button onclick="closeKBDrawer()" class="p-2 rounded-lg bg-studio-card hover:bg-studio-hover text-slate-400 hover:text-white transition">✕</button>
+    </div>
+
+    <div class="p-4 space-y-4 overflow-y-auto flex-1 text-xs sm:text-sm">
+      <div class="bg-studio-bg border border-studio-border rounded-xl p-3">
+        <div class="text-[10px] font-mono uppercase text-slate-400 mb-1">Frequency / Functional Role</div>
+        <div id="drawer-role" class="text-slate-200 font-medium"></div>
+      </div>
+
+      <div class="space-y-1">
+        <h4 class="text-xs font-mono uppercase text-cyan-400 font-semibold">How Suno Parses This</h4>
+        <p id="drawer-parses" class="text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <div class="space-y-1.5">
+        <h4 class="text-xs font-mono uppercase text-emerald-400 font-semibold">Synergizes Best With (Click to Add)</h4>
+        <div id="drawer-synergies" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="space-y-1 bg-rose-500/5 border border-rose-500/20 rounded-xl p-3">
+        <h4 class="text-xs font-mono uppercase text-rose-400 font-semibold">Mix Guardrails &amp; Pitfalls</h4>
+        <p id="drawer-pitfalls" class="text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-mono uppercase text-amber-400 font-semibold">Copyable Prompt / Bracket Snippet</h4>
+          <button onclick="copyDrawerSnippet()" class="text-[11px] font-mono text-amber-300 hover:text-amber-200 underline">Copy Snippet</button>
+        </div>
+        <pre id="drawer-snippet" class="bg-studio-bg border border-studio-border rounded-xl p-3 font-mono text-xs text-amber-200 whitespace-pre-wrap"></pre>
+      </div>
+    </div>
+
+    <div id="drawer-footer" class="p-4 border-t border-studio-border bg-studio-bg flex items-center justify-between gap-2">
+      <button id="drawer-toggle-btn" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-studio-bg font-bold text-xs transition">
+        Toggle in Active Patch
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== SAVE / LOAD CUSTOM PATCH MODAL ==================== -->
+  <div id="patch-modal-backdrop" onclick="closePatchModal()" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-40 hidden"></div>
+  <div id="patch-modal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md bg-studio-panel border border-studio-border rounded-2xl p-5 z-50 hidden shadow-2xl space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-bold font-mono uppercase text-cyan-400">Save / Load Custom Patch</h3>
+      <button onclick="closePatchModal()" class="text-slate-400 hover:text-white">✕</button>
+    </div>
+
+    <div class="flex gap-2">
+      <input id="patch-name-input" type="text" placeholder="e.g., Token Eyes 122 BPM Tuba Rave"
+        class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-500" />
+      <button onclick="saveCurrentPatch()" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-studio-bg font-bold text-xs transition">
+        Save
+      </button>
+    </div>
+
+    <div class="space-y-2 max-h-60 overflow-y-auto" id="saved-patches-list"></div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. COMPREHENSIVE GENRE BLUEPRINTS (9 Genres + Blank Custom Patch)
+    // =========================================================================
+    const GENRES = [
+      {
+        id: 'electro-swing-moombah',
+        name: 'Electro-Swing / Moombahtrap',
+        bpmMin: 118, bpmMax: 126, bpmDefault: 122,
+        calibration: { style: '49%', weirdness: '53%', audio: '43%', rationale: '50/50 chaos line keeps dembow pocket locked while allowing surreal timbre swaps.' },
+        endGoal: 'A hyper-articulate, hip-swaying club weapon where crisp 1920s brass/swing syncopation collides with heavy moombahton low-end and surgical fader-cut silence trails.',
+        constraints: [
+          'Keep BPM between 118–126 so triplet stabs and sneezing breakbeats retain negative space.',
+          'Carve out sub-60Hz: if using Dueling Digital Tubas, replace or duck the 808.',
+          'Front-load compact genre tags before a semicolon before adding surreal narrative cues.'
+        ],
+        checklist: [
+          'BPM locked in 118–126 pocket',
+          'Low-end clash resolved (Tubas vs 808)',
+          'At least one negative-space transition active',
+          'Bracket syntax verified (Safe Colon vs Wild Hyphen)'
+        ],
+        recommendedChunks: ['a-electro-swing', 'a-moombahton', 'a-broken-token', 'b-2-on-floor', 'b-swung-pocket', 'b-dembow', 'c-twin-blade-bass', 'c-laser-harmonica', 'c-staccato-brass', 'd-sassy-snap', 'e-fader-silence', 'e-orch-stabs', 'f-surgical-mix'],
+        kb: {
+          role: 'Mid-tempo Swing / Dembow Hybrid Chassis',
+          parses: 'Suno latches onto the 122 BPM dembow syncopation immediately when "moombahton" and "electro-swing" sit at index 0, generating bouncy off-beat brass and tight swung snares.',
+          pitfalls: 'Pushing above 130 BPM causes the swung pocket and triplet orchestral stabs to smear into generic EDM noise.',
+          snippet: 'electro-swing, moombahton, broken token trap; 122 bpm, 2-on-the-floor disco kick, tight swung pocket snares, crisp wide surgical mix'
+        }
+      },
+      {
+        id: 'cinematic-trap-opera',
+        name: 'Cinematic Trap-Opera',
+        bpmMin: 120, bpmMax: 136, bpmDefault: 128,
+        calibration: { style: '58%', weirdness: '42%', audio: '48%', rationale: 'Higher style weight preserves lush orchestral harmony against rattling trap hi-hats.' },
+        endGoal: 'Grand, theatrical tragedy colliding with rattling 808 trap percussion—soaring operatic hooks dropping into ice-cold, sparse sub-bass verses.',
+        constraints: [
+          'Leave huge dynamic contrast between sparse verses and full-choir choruses.',
+          'Pair operatic vocals with crisp, dry trap hats so reverb tails do not wash out the groove.',
+          'Use hard stops before the final chorus to maximize orchestral impact.'
+        ],
+        checklist: [
+          'Dynamic contrast cue included (Hard stop / Breakdown)',
+          'Operatic or Synthetic Choir vocal selected',
+          'Sub-808 anchored cleanly under lush strings'
+        ],
+        recommendedChunks: ['a-trap-opera', 'b-2-on-floor', 'c-sub-808', 'c-lush-strings', 'c-staccato-brass', 'd-operatic', 'd-synthetic-choir', 'e-orch-stabs', 'e-hard-stop', 'f-surgical-mix'],
+        kb: {
+          role: 'High-Drama Orchestral Trap Chassis',
+          parses: 'Combining "trap-opera" with "lush cinematic strings" triggers dramatic minor-key progressions and soaring vibrato leads over rapid hi-hat rolls.',
+          pitfalls: 'Stacking too many experimental glitch FX can break the emotional sincerity of the operatic vocal.',
+          snippet: 'cinematic trap-opera; 128 bpm, sub-808 bass hits, lush cinematic strings, operatic dramatic soprano, hard stop into dead silence'
+        }
+      },
+      {
+        id: 'country-dubstep',
+        name: 'Country Dubstep',
+        bpmMin: 132, bpmMax: 142, bpmDefault: 136,
+        calibration: { style: '52%', weirdness: '55%', audio: '40%', rationale: 'Slight weirdness boost helps fuse acoustic twang with aggressive wobble bass.' },
+        endGoal: 'Porch-stomping acoustic banjo and overblown blues harmonica violently hijacked by half-time dubstep bass slams and metallic FM growls.',
+        constraints: [
+          'Keep the acoustic instruments bone-dry in the intro so the half-time bass drop hits like a truck.',
+          'Use half-time snare on beat 3 to make 136 BPM feel massive and swampy.',
+          'Avoid muddy reverb on the fiddle or banjo during the heavy drop.'
+        ],
+        checklist: [
+          'Half-time dubstep slam active',
+          'Acoustic lead (Banjo, Fiddle, or Blues Harmonica) paired with FM bass',
+          'Tempo inside 132–142 BPM sweet spot'
+        ],
+        recommendedChunks: ['a-country-dubstep', 'b-halftime-dubstep', 'c-banjo', 'c-blues-harmonica', 'c-twin-blade-bass', 'c-sub-808', 'd-gang-hype', 'e-vinyl-brake', 'f-club-compression'],
+        kb: {
+          role: 'Acoustic-Meets-Heavy-Bass Fusion Chassis',
+          parses: 'Suno excels at contrasting bright plucked banjo/fiddle transients in verses with heavy half-time sub-bass drops in the chorus.',
+          pitfalls: 'If you forget "half-time", 136 BPM can accidentally turn into upbeat bluegrass techno.',
+          snippet: 'country dubstep; 136 bpm, half-time dubstep slam, banjo fingerpicking, overblown blues harmonica, twin-blade FM bass slides'
+        }
+      },
+      {
+        id: 'industrial-office-idm',
+        name: 'Industrial-Office IDM',
+        bpmMin: 115, bpmMax: 132, bpmDefault: 124,
+        calibration: { style: '45%', weirdness: '65%', audio: '38%', rationale: 'Elevated weirdness unlocks percussive office foley and fractured micro-edits.' },
+        endGoal: 'Sterile fluorescent-lit bureaucracy mutated into hypnotic glitch-IDM—dot-matrix percussion, fax-machine melodies, and deadpan spoken-word audits.',
+        constraints: [
+          'Prioritize dry, close-mic foley and clinical stereo panning over lush pads.',
+          'Use deadpan spoken-word or auditor personas so prose-heavy lyrics land cleanly.',
+          'Inject elevator chimes or dial-up breakdowns for comedic whiplash.'
+        ],
+        checklist: [
+          'Dot-matrix or glitch percussion active',
+          'Dry close-mic intimacy enabled',
+          'Deadpan/Auditor vocal or Pure Instrumental selected'
+        ],
+        recommendedChunks: ['a-industrial-idm', 'a-broken-token', 'b-dot-matrix', 'b-chopped-breaks', 'c-60hz-hum', 'c-fax-dtmf', 'c-bleating-formant', 'd-irs-auditor', 'e-elevator-dialup', 'e-fader-silence', 'f-dry-close-mic'],
+        kb: {
+          role: 'Clinical Glitch & Foley IDM Chassis',
+          parses: 'Triggers crisp, metallic micro-percussion, sterile synth clicks, and quantized rhythmic stuttering.',
+          pitfalls: 'Adding "cavernous reverb" ruins the sterile office-cubicle aesthetic.',
+          snippet: 'industrial IDM, broken token trap; 124 bpm, dot-matrix glitch percussion, syncopated fax-machine & DTMF tones, deadpan stern auditor spoken-word'
+        }
+      },
+      {
+        id: 'warehouse-house-rave',
+        name: 'Warehouse House / AI Rave',
+        bpmMin: 124, bpmMax: 138, bpmDefault: 132,
+        calibration: { style: '50%', weirdness: '50%', audio: '45%', rationale: 'Balanced sliders deliver relentless 4/4 drive with euphoric rave synth lifts.' },
+        endGoal: 'Relentless club adrenaline—muffled tiled-bathroom low-pass fakeouts kicking open into full-spectrum laser arps, sassy snaps, and euphoric warehouse drops.',
+        constraints: [
+          'Anchor the low end with a punchy kick and club-ready compression.',
+          'Use the muffled bathroom breakdown right before the final drop for maximum contrast.',
+          'Keep vocal hooks short, chantable, and sassy.'
+        ],
+        checklist: [
+          'Muffled bathroom breakdown or hand-dryer riser active',
+          'Manic hyper-rave adrenaline or club compression enabled',
+          'BPM in 124–138 rave zone'
+        ],
+        recommendedChunks: ['a-nu-disco', 'a-synthwavin-jazzercize', 'b-2-on-floor', 'b-finger-snaps', 'c-rubbery-disco-bass', 'c-korg-arps', 'c-laser-flute', 'd-sassy-snap', 'e-bathroom-breakdown', 'e-hand-dryer', 'f-hyper-rave', 'f-club-compression'],
+        kb: {
+          role: 'High-Energy Club & Rave Chassis',
+          parses: 'Locks into a driving four-on-the-floor or 2-on-the-floor disco-house pulse with bright rave stabs and sweeping filter risers.',
+          pitfalls: 'Too many conflicting melodic leads at 132+ BPM will trigger harsh high-mid compression.',
+          snippet: 'nu-disco, synthwavin jazzercize; 132 bpm, crisp stereo finger snaps, Korg retro synth arps, muffled tiled club-bathroom low-pass breakdown, manic hyper-rave adrenaline'
+        }
+      },
+      {
+        id: 'roots-reggae-dub',
+        name: 'Roots Reggae / Dub Dancehall',
+        bpmMin: 78, bpmMax: 98, bpmDefault: 96,
+        calibration: { style: '60%', weirdness: '40%', audio: '50%', rationale: 'High style fidelity keeps the one-drop / dub-echo pocket authentic and heavy.' },
+        endGoal: 'Hypnotic, sub-heavy dub-space where rimshot echoes, warm Rhodes skanks, and cavernous reverb leave huge pockets for rhythmic patois toasting.',
+        constraints: [
+          'Never rush the tempo—stay under 98 BPM so delay tails breathe.',
+          'Keep the bass warm, round, and dominant; avoid shrill FM synth blades.',
+          'Use bass-only rimshot-echo drops to reset the groove.'
+        ],
+        checklist: [
+          'BPM under 98 BPM',
+          'Rimshot-echo dub pocket active',
+          'Warm Rhodes or cavernous reverb selected'
+        ],
+        recommendedChunks: ['a-dub-dancehall', 'b-rimshot-dub', 'b-dembow', 'c-sub-808', 'c-rhodes', 'c-whale-bends', 'd-patois-toasting', 'e-bass-rimshot-drop', 'f-tape-saturation', 'f-hydrophone-reverb'],
+        kb: {
+          role: 'Sub-Heavy Dub & Skank Pocket Chassis',
+          parses: 'Generates deep, rolling basslines with classic spring-reverb rimshots and off-beat organ/Rhodes skanks.',
+          pitfalls: 'Adding fast breakbeats or manic rave energy breaks the hypnotic dub pocket.',
+          snippet: 'dub dancehall; 96 bpm, rimshot-echo dub pocket, warm Rhodes piano chords, patois rhythmic toasting, warm vintage tape saturation'
+        }
+      },
+      {
+        id: 'liquid-dnb',
+        name: 'Liquid Drum & Bass',
+        bpmMin: 170, bpmMax: 176, bpmDefault: 174,
+        calibration: { style: '55%', weirdness: '38%', audio: '45%', rationale: 'Moderate weirdness keeps rapid 174 BPM Amen breaks tight and musical.' },
+        endGoal: 'Velvety, rolling 174 BPM breakbeats gliding effortlessly underneath lush Rhodes chords, atmospheric strings, and emotive floating vocals.',
+        constraints: [
+          'Lock BPM strictly between 170–176 BPM.',
+          'Avoid clunky low-mid instruments (like tubas) that muddy fast rolling sub-bass.',
+          'Keep vocals smooth and melodic rather than cluttered spoken word.'
+        ],
+        checklist: [
+          'BPM set to 170–176',
+          'Chopped breakbeats active',
+          'Lush pads (Rhodes or Strings) balancing the fast drums'
+        ],
+        recommendedChunks: ['a-liquid-dnb', 'b-chopped-breaks', 'c-sub-808', 'c-rhodes', 'c-lush-strings', 'c-laser-flute', 'd-spooky-female', 'e-fader-silence', 'f-surgical-mix'],
+        kb: {
+          role: 'High-Velocity Rolling Breakbeat Chassis',
+          parses: 'Immediately generates crisp, rolling 174 BPM breakbeats with smooth sub-bass glides and lush atmospheric pads.',
+          pitfalls: 'Dense lyric lines will be rushed by the vocal engine at 174 BPM—keep phrasing airy.',
+          snippet: 'liquid DnB; 174 bpm, chopped breakbeats, warm Rhodes piano chords, lush cinematic strings, crisp wide surgical mix'
+        }
+      },
+      {
+        id: 'progressive-trance',
+        name: 'Progressive Trance',
+        bpmMin: 126, bpmMax: 134, bpmDefault: 130,
+        calibration: { style: '55%', weirdness: '40%', audio: '50%', rationale: 'Clean style adherence builds long, hypnotic arpeggiated tension and release.' },
+        endGoal: 'Hypnotic, wide-screen euphoria driven by rolling 16th-note retro synth arps, soaring emotional breakdowns, and crystalline stereo panning.',
+        constraints: [
+          'Build long, patient risers before the main drop.',
+          'Keep the stereo field wide with call-and-response arps.',
+          'Avoid harsh comedic foley that breaks the trance immersion.'
+        ],
+        checklist: [
+          'Korg retro synth arps active',
+          'Wide stereo panning or surgical mix enabled',
+          'BPM in 126–134 zone'
+        ],
+        recommendedChunks: ['a-prog-trance', 'b-2-on-floor', 'c-korg-arps', 'c-lush-strings', 'c-rubbery-disco-bass', 'd-instrumental', 'e-hard-stop', 'f-stereo-panning', 'f-surgical-mix'],
+        kb: {
+          role: 'Hypnotic Arpeggiated Euphoria Chassis',
+          parses: 'Creates pulsing rolling basslines, shimmering 16th-note arps, and sweeping filter builds.',
+          pitfalls: 'Overloading with conflicting drum pockets (like dembow or half-time) breaks the trance momentum.',
+          snippet: 'progressive trance; 130 bpm, Korg retro synth arps, lush cinematic strings, call-and-response stereo panning, crisp wide surgical mix'
+        }
+      },
+      {
+        id: 'space-western-funk',
+        name: 'Space-Western Psych-Funk',
+        bpmMin: 96, bpmMax: 112, bpmDefault: 104,
+        calibration: { style: '48%', weirdness: '56%', audio: '42%', rationale: 'Elevated weirdness blends spaghetti-western twang with rubbery cosmic funk.' },
+        endGoal: 'A sun-baked cosmic saloon groove where rubbery funk bass, antagonist electromagnetic fiddle, and laser harmonicas duel over tape-saturated pocket drums.',
+        constraints: [
+          'Keep tempo in the 96–112 head-nod pocket.',
+          'Use warm vintage tape saturation to glue acoustic western tones with sci-fi lasers.',
+          'Let instruments trade bars via call-and-response stereo panning.'
+        ],
+        checklist: [
+          'BPM in 96–112 funk pocket',
+          'Rubbery bass + Western lead (Fiddle/Harmonica) paired',
+          'Tape saturation or stereo panning active'
+        ],
+        recommendedChunks: ['a-glitch-hop', 'a-boom-bap', 'b-swung-pocket', 'c-rubbery-disco-bass', 'c-em-fiddle', 'c-laser-harmonica', 'c-rhodes', 'd-instrumental', 'e-vinyl-brake', 'f-tape-saturation', 'f-stereo-panning'],
+        kb: {
+          role: 'Cosmic Saloon & Psych-Funk Groove Chassis',
+          parses: 'Fuses dusty boom-bap/funk drums with wailing pitch-bent leads and warm analog saturation.',
+          pitfalls: 'Going above 120 BPM loses the swaggering cowboy-funk strut.',
+          snippet: 'glitch-hop, boom-bap; 104 bpm, tight swung pocket snares, rubbery disco bassline, antagonist electromagnetic fiddle, warm vintage tape saturation'
+        }
+      },
+      {
+        id: 'blank-custom',
+        name: 'Blank Custom Patch',
+        bpmMin: 65, bpmMax: 185, bpmDefault: 120,
+        calibration: { style: '50%', weirdness: '50%', audio: '45%', rationale: 'Neutral starting point for completely unhinged custom experiments.' },
+        endGoal: 'Total blank canvas. Stack any modular banks below to invent your own hybrid genre chassis from scratch.',
+        constraints: [
+          'Always front-load at least 1–2 Genre Chassis chunks + BPM at index 0.',
+          'Watch the live Synergy & Mix Audit bar for low-end frequency clashes.'
+        ],
+        checklist: [
+          'Genre Chassis anchored at index 0',
+          'Low-end role defined',
+          'Mix & Space constraint selected'
+        ],
+        recommendedChunks: [],
+        kb: {
+          role: 'Unconstrained Custom Sandbox',
+          parses: 'Relies entirely on the order and density of your selected modular chunks.',
+          pitfalls: 'Skipping Bank A (Genre Chassis) can make Suno default to generic pop-rock.',
+          snippet: '[Custom Genre]; 120 bpm, [Pocket], [Instruments], [Mix]'
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. MODULAR BANKS (A - F) WITH FULL KB ENTRIES & SYNERGY/CLASH GRAPH
+    // =========================================================================
+    const BANK_META = {
+      A: { title: 'Bank A: Genre Chassis & Fusion', subtitle: 'Front-loaded before the semicolon', color: 'amber' },
+      B: { title: 'Bank B: Rhythm, Pocket & Drum Grid', subtitle: 'Groove architecture & subdivisions', color: 'cyan' },
+      C: { title: 'Bank C: Instrument Suggestions', subtitle: 'Smart Synergy Engine by frequency role', color: 'emerald' },
+      D: { title: 'Bank D: Vocal Persona & Cadence', subtitle: 'Delivery, attitude & phrasing', color: 'fuchsia' },
+      E: { title: 'Bank E: Transitions, FX & Interrupts', subtitle: 'Negative space & adversarial hits', color: 'violet' },
+      F: { title: 'Bank F: Mix, Space & Energy', subtitle: 'Acoustic environment & clash fixes', color: 'sky' }
+    };
+
+    const SUBCAT_LABELS = {
+      low: 'Low-End / Bass',
+      lead: 'Leads & Melodic',
+      harmony: 'Harmony & Pads',
+      wildcard: 'Wildcard / Experimental'
+    };
+
+    let CHUNKS = [
+      // --- BANK A: GENRE CHASSIS ---
+      { id: 'a-electro-swing', bank: 'A', label: 'Electro-Swing', promptText: 'electro-swing', role: 'Genre Chassis (Front-Load)', synergyGenres: ['electro-swing-moombah'], synergyChunks: ['b-swung-pocket', 'c-staccato-brass', 'c-accordion'], clashesWith: [], kb: { parses: 'Injects 1920s jazz syncopation, walking bass bounce, and punchy modern club kicks.', pitfalls: 'Needs a crisp pocket tag or it can drift into novelty cartoon jazz.', snippet: 'electro-swing' } },
+      { id: 'a-moombahton', bank: 'A', label: 'Moombahton', promptText: 'moombahton', role: 'Genre Chassis (Front-Load)', synergyGenres: ['electro-swing-moombah'], synergyChunks: ['b-dembow', 'c-twin-blade-bass'], clashesWith: [], kb: { parses: 'Locks a heavy, hip-swaying dembow groove around 108–124 BPM with thick Dutch-house synths.', pitfalls: 'Loses its sway above 128 BPM.', snippet: 'moombahton' } },
+      { id: 'a-broken-token', bank: 'A', label: 'Broken Token Trap', promptText: 'broken token trap', role: 'Experimental Genre Modifier', synergyGenres: ['electro-swing-moombah', 'industrial-office-idm'], synergyChunks: ['e-fader-silence', 'e-orch-stabs', 'd-glitched-chops'], clashesWith: [], kb: { parses: 'Neologism that primes Suno for fractured trap hi-hats, metallic glitch transients, and staccato vocal phrasing.', pitfalls: 'Pair with a real rhythmic anchor so it does not lose the downbeat.', snippet: 'broken token trap' } },
+      { id: 'a-nu-disco', bank: 'A', label: 'Nu-Disco', promptText: 'nu-disco', role: 'Genre Chassis (Front-Load)', synergyGenres: ['warehouse-house-rave', 'electro-swing-moombah'], synergyChunks: ['b-2-on-floor', 'c-rubbery-disco-bass'], clashesWith: [], kb: { parses: 'Delivers glossy modern disco sheen, funky basslines, and bright four-on-the-floor energy.', pitfalls: 'Can sound overly polite unless paired with sassy vocals or glitch FX.', snippet: 'nu-disco' } },
+      { id: 'a-trap-opera', bank: 'A', label: 'Trap-Opera', promptText: 'trap-opera', role: 'Genre Chassis (Front-Load)', synergyGenres: ['cinematic-trap-opera'], synergyChunks: ['c-lush-strings', 'd-operatic', 'c-sub-808'], clashesWith: [], kb: { parses: 'Fuses dramatic minor-key orchestral swells with rattling trap 808s and rapid hi-hat rolls.', pitfalls: 'Avoid comedic foley if you want genuine theatrical weight.', snippet: 'trap-opera' } },
+      { id: 'a-boom-bap', bank: 'A', label: 'Boom-Bap', promptText: 'boom-bap', role: 'Genre Chassis (Front-Load)', synergyGenres: ['space-western-funk'], synergyChunks: ['b-swung-pocket', 'f-tape-saturation'], clashesWith: [], kb: { parses: 'Brings dusty 90s hip-hop drum swing, punchy acoustic kicks, and sample-chopped warmth.', pitfalls: 'Clashes with 135+ BPM rave tempos.', snippet: 'boom-bap' } },
+      { id: 'a-synthwavin-jazzercize', bank: 'A', label: 'Synthwavin Jazzercize', promptText: 'synthwavin jazzercize', role: 'Camp/Energy Genre Modifier', synergyGenres: ['warehouse-house-rave', 'electro-swing-moombah'], synergyChunks: ['c-korg-arps', 'f-hyper-rave', 'b-finger-snaps'], clashesWith: [], kb: { parses: 'Pulls in bright 80s neon workout-tape synths, aerobic brass bounce, and unapologetic high-energy camp.', pitfalls: 'Will override dark/moody vibes immediately.', snippet: 'synthwavin jazzercize' } },
+      { id: 'a-dub-dancehall', bank: 'A', label: 'Dub Dancehall', promptText: 'dub dancehall', role: 'Genre Chassis (Front-Load)', synergyGenres: ['roots-reggae-dub'], synergyChunks: ['b-rimshot-dub', 'd-patois-toasting'], clashesWith: [], kb: { parses: 'Triggers deep rolling sub-bass, spring-reverb rimshots, and cavernous dub-siren space.', pitfalls: 'Keep BPM under 100.', snippet: 'dub dancehall' } },
+      { id: 'a-industrial-idm', bank: 'A', label: 'Industrial IDM', promptText: 'industrial IDM', role: 'Genre Chassis (Front-Load)', synergyGenres: ['industrial-office-idm'], synergyChunks: ['b-dot-matrix', 'c-fax-dtmf', 'c-60hz-hum'], clashesWith: [], kb: { parses: 'Generates jagged metallic percussion, clinical micro-edits, and cold mechanical grooves.', pitfalls: 'Needs a vocal persona or melodic hook if you want it danceable.', snippet: 'industrial IDM' } },
+      { id: 'a-country-dubstep', bank: 'A', label: 'Country Dubstep', promptText: 'country dubstep', role: 'Genre Chassis (Front-Load)', synergyGenres: ['country-dubstep'], synergyChunks: ['b-halftime-dubstep', 'c-banjo', 'c-blues-harmonica'], clashesWith: [], kb: { parses: 'Alternates between twangy acoustic country verses and massive wobble-bass drops.', pitfalls: 'Always pair with half-time drums.', snippet: 'country dubstep' } },
+      { id: 'a-liquid-dnb', bank: 'A', label: 'Liquid DnB', promptText: 'liquid DnB', role: 'Genre Chassis (Front-Load)', synergyGenres: ['liquid-dnb'], synergyChunks: ['b-chopped-breaks', 'c-rhodes', 'c-lush-strings'], clashesWith: [], kb: { parses: 'Locks in rolling 174 BPM breakbeats with lush emotional chords and smooth sub-bass.', pitfalls: 'Requires 170–176 BPM.', snippet: 'liquid DnB' } },
+      { id: 'a-prog-trance', bank: 'A', label: 'Progressive Trance', promptText: 'progressive trance', role: 'Genre Chassis (Front-Load)', synergyGenres: ['progressive-trance'], synergyChunks: ['c-korg-arps', 'f-stereo-panning'], clashesWith: [], kb: { parses: 'Builds hypnotic, soaring 16th-note arpeggiated grooves with long euphoric breakdowns.', pitfalls: 'Clashes with heavily swung or half-time pockets.', snippet: 'progressive trance' } },
+      { id: 'a-glitch-hop', bank: 'A', label: 'Glitch-Hop', promptText: 'glitch-hop', role: 'Genre Chassis (Front-Load)', synergyGenres: ['space-western-funk', 'electro-swing-moombah'], synergyChunks: ['b-swung-pocket', 'c-rubbery-disco-bass'], clashesWith: [], kb: { parses: 'Funky mid-tempo hip-hop pocket sliced up with crisp digital micro-glitches and neuro-bass.', pitfalls: 'Best between 95–115 BPM.', snippet: 'glitch-hop' } },
+
+      // --- BANK B: RHYTHM, POCKET & DRUM GRID ---
+      { id: 'b-2-on-floor', bank: 'B', label: '2-on-the-Floor Disco Kick', promptText: '2-on-the-floor punchy disco kick', role: 'Primary Kick Anchor', synergyGenres: ['electro-swing-moombah', 'warehouse-house-rave', 'progressive-trance'], synergyChunks: ['b-swung-pocket', 'c-rubbery-disco-bass'], clashesWith: ['b-halftime-dubstep'], kb: { parses: 'Anchors beats 1 and 3 with a heavy club kick while leaving beats 2 and 4 open for swung snares.', pitfalls: 'Clashes with half-time dubstep slam.', snippet: '2-on-the-floor punchy disco kick' } },
+      { id: 'b-3-on-floor-poly', bank: 'B', label: '3-on-Floor / 4-in-Pocket Polyrhythm', promptText: '3-on-the-floor with 4-in-the-pocket polyrhythmic stagger', role: 'Odd-Meter / Polyrhythm', synergyGenres: ['electro-swing-moombah', 'industrial-office-idm'], synergyChunks: ['a-broken-token', 'e-fader-silence'], clashesWith: [], kb: { parses: 'Forces Suno to bend the groove into a tense 3-against-4 polyrhythm or sneaky 7/4 stagger.', pitfalls: 'Keep Weirdness around 50–60% or Suno will flatten it back to 4/4.', snippet: '3-on-the-floor with 4-in-the-pocket polyrhythmic stagger' } },
+      { id: 'b-swung-pocket', bank: 'B', label: 'Tight Swung Pocket Snares', promptText: 'tight swung pocket snares', role: 'Snare & Groove Swing', synergyGenres: ['electro-swing-moombah', 'space-western-funk'], synergyChunks: ['b-2-on-floor', 'a-electro-swing'], clashesWith: [], kb: { parses: 'Pulls beats 2 and 4 slightly behind the grid with crisp ghost notes for maximum head-nod.', pitfalls: 'Softens if drowned in heavy reverb.', snippet: 'tight swung pocket snares' } },
+      { id: 'b-dembow', bank: 'B', label: 'Dembow Hip-Sway', promptText: 'dembow hip-sway drum grid', role: 'Syncopated Club Groove', synergyGenres: ['electro-swing-moombah', 'roots-reggae-dub'], synergyChunks: ['a-moombahton', 'a-dub-dancehall'], clashesWith: ['b-halftime-dubstep'], kb: { parses: 'Locks the classic reggaeton/moombahton boom-ch-boom-chick syncopation.', pitfalls: 'Sounds frantic above 128 BPM.', snippet: 'dembow hip-sway drum grid' } },
+      { id: 'b-chopped-breaks', bank: 'B', label: 'Chopped Breakbeats', promptText: 'frantic chopped breakbeats', role: 'High-Energy Drum Fills', synergyGenres: ['liquid-dnb', 'industrial-office-idm', 'electro-swing-moombah'], synergyChunks: ['a-liquid-dnb', 'e-sneeze-breaks'], clashesWith: [], kb: { parses: 'Injects classic Amen/jungle snare rolls and sliced percussive transitions.', pitfalls: 'Can overpower quiet spoken-word verses if not paired with a breakdown.', snippet: 'frantic chopped breakbeats' } },
+      { id: 'b-halftime-dubstep', bank: 'B', label: 'Half-Time Dubstep Slam', promptText: 'half-time dubstep snare slam on beat 3', role: 'Heavy Half-Time Pocket', synergyGenres: ['country-dubstep'], synergyChunks: ['a-country-dubstep', 'c-twin-blade-bass'], clashesWith: ['b-2-on-floor', 'b-dembow'], kb: { parses: 'Cuts the perceived tempo in half, slamming a massive snare on beat 3 for maximum bass weight.', pitfalls: 'Fights against 2-on-the-floor disco kicks.', snippet: 'half-time dubstep snare slam on beat 3' } },
+      { id: 'b-finger-snaps', bank: 'B', label: 'Crisp Stereo Finger Snaps & Claps', promptText: 'crisp stereo finger snaps and bouncy 2000s crunk claps', role: 'Snap-Music Percussion', synergyGenres: ['warehouse-house-rave', 'electro-swing-moombah'], synergyChunks: ['d-sassy-snap', 'a-synthwavin-jazzercize'], clashesWith: [], kb: { parses: 'Adds wide-panned, sassy 2000s snap-music bounce that cuts right through dense bass.', pitfalls: 'Pairs best with cocky or chant-driven vocals.', snippet: 'crisp stereo finger snaps and bouncy 2000s crunk claps' } },
+      { id: 'b-dot-matrix', bank: 'B', label: 'Dot-Matrix Glitch Percussion', promptText: 'dot-matrix printer glitch percussion', role: 'Foley / IDM Percussion', synergyGenres: ['industrial-office-idm'], synergyChunks: ['a-industrial-idm', 'c-fax-dtmf'], clashesWith: [], kb: { parses: 'Replaces standard hi-hats with crisp mechanical clicks, stepper-motor ticks, and paper-feed rhythms.', pitfalls: 'Pair with a real kick or sub so the track keeps physical weight.', snippet: 'dot-matrix printer glitch percussion' } },
+      { id: 'b-rimshot-dub', bank: 'B', label: 'Rimshot-Echo Dub Pocket', promptText: 'rimshot-echo dub pocket', role: 'Dub Percussion', synergyGenres: ['roots-reggae-dub'], synergyChunks: ['a-dub-dancehall', 'e-bass-rimshot-drop'], clashesWith: [], kb: { parses: 'Fires dry wood-block rimshots into rhythmic tape-delay trails.', pitfalls: 'Needs tempos under 105 BPM to let the echoes breathe.', snippet: 'rimshot-echo dub pocket' } },
+
+      // --- BANK C: INSTRUMENTS (LOW / LEAD / HARMONY / WILDCARD) ---
+      { id: 'c-sub-808', bank: 'C', subcat: 'low', label: 'Sub-808 Bass Hits', promptText: 'heavy sub-808 bass hits', role: 'Low-End / Sub-Bass (30–60Hz)', synergyGenres: ['cinematic-trap-opera', 'country-dubstep', 'roots-reggae-dub', 'liquid-dnb'], synergyChunks: ['a-trap-opera', 'a-country-dubstep'], clashesWith: ['c-dueling-tubas', 'c-60hz-hum'], kb: { parses: 'Delivers clean, chest-rattling sine/triangle sub-bass drops under the kick.', pitfalls: 'Clashes heavily in the sub-60Hz band with Dueling Digital Tubas unless you add "Replace 808 with melodic bass".', snippet: 'heavy sub-808 bass hits' } },
+      { id: 'c-dueling-tubas', bank: 'C', subcat: 'low', label: 'Dueling Melodic Digital Tubas', promptText: 'dueling left-and-right melodic digital tubas', role: 'Low-End / Brassy Bass Lead (40–180Hz)', synergyGenres: ['electro-swing-moombah', 'warehouse-house-rave'], synergyChunks: ['a-electro-swing', 'f-replace-808', 'f-stereo-panning'], clashesWith: ['c-sub-808'], kb: { parses: 'Generates snarling, stereo-panned brassy basslines that trade rhythmic phrases.', pitfalls: 'Fights with Sub-808s in the sub-60Hz range—click the Clash Fix in the Audit Bar to let the tubas own the low end.', snippet: 'dueling left-and-right melodic digital tubas' } },
+      { id: 'c-twin-blade-bass', bank: 'C', subcat: 'low', label: 'Twin-Blade FM Bass Slides', promptText: 'twin-blade FM bass slides slicing in 1-2 combinations', role: 'Low-Mid Reese / FM Bass (80–300Hz)', synergyGenres: ['electro-swing-moombah', 'country-dubstep'], synergyChunks: ['e-fader-silence', 'a-moombahton'], clashesWith: [], kb: { parses: 'Creates aggressive, pitch-gliding FM bass chops that sit cleanly above the sub without cluttering the high end.', pitfalls: 'Keep slides short so they do not smear the vocal pocket.', snippet: 'twin-blade FM bass slides slicing in 1-2 combinations' } },
+      { id: 'c-60hz-hum', bank: 'C', subcat: 'low', label: '60Hz Hum Sub-Bass', promptText: '60Hz fluorescent hum sub-bass drone', role: 'Low-End Drone (60Hz)', synergyGenres: ['industrial-office-idm'], synergyChunks: ['a-industrial-idm', 'b-dot-matrix'], clashesWith: ['c-sub-808'], kb: { parses: 'Creates an eerie, steady electrical hum that acts as a tense sub-bass foundation.', pitfalls: 'Clashes with pitched 808 melodies.', snippet: '60Hz fluorescent hum sub-bass drone' } },
+      { id: 'c-rubbery-disco-bass', bank: 'C', subcat: 'low', label: 'Rubbery Disco Bassline', promptText: 'rubbery funky disco bassline', role: 'Mid-Bass Groove (60–250Hz)', synergyGenres: ['warehouse-house-rave', 'space-western-funk', 'electro-swing-moombah'], synergyChunks: ['a-nu-disco', 'b-2-on-floor'], clashesWith: [], kb: { parses: 'Adds bouncy, octave-jumping slap/synth bass movement that glues the kick and snare together.', pitfalls: 'Needs crisp compression to stay punchy.', snippet: 'rubbery funky disco bassline' } },
+
+      { id: 'c-laser-flute', bank: 'C', subcat: 'lead', label: 'Syncopated Laser-Filtered Flute', promptText: 'syncopated laser-filtered flute lead', role: 'High-Mid Melodic Lead (1k–5kHz)', synergyGenres: ['electro-swing-moombah', 'warehouse-house-rave', 'liquid-dnb'], synergyChunks: ['c-bleating-formant', 'a-electro-swing'], clashesWith: [], kb: { parses: 'Blends breathy acoustic flute articulation with high-resonance sci-fi filter sweeps.', pitfalls: 'Keep it syncopated so it answers the vocalist instead of talking over them.', snippet: 'syncopated laser-filtered flute lead' } },
+      { id: 'c-blues-harmonica', bank: 'C', subcat: 'lead', label: 'Overblown Blues Harmonica', promptText: 'overblown blues harmonica with hand-cupped wah-wah bends', role: 'Midrange Expressive Lead (500Hz–3kHz)', synergyGenres: ['country-dubstep', 'space-western-funk'], synergyChunks: ['c-whale-bends', 'a-country-dubstep'], clashesWith: [], kb: { parses: 'Generates gritty, microtonal reed draw-bends with massive soulful attitude.', pitfalls: 'Pairs shockingly well with whale-call sub-bends.', snippet: 'overblown blues harmonica with hand-cupped wah-wah bends' } },
+      { id: 'c-laser-harmonica', bank: 'C', subcat: 'lead', label: 'Laser-Emitting Syncopated Harmonica', promptText: 'laser-emitting syncopated harmonicas', role: 'High-Energy Hybrid Lead (800Hz–4kHz)', synergyGenres: ['electro-swing-moombah', 'space-western-funk'], synergyChunks: ['c-bleating-formant', 'e-sneeze-breaks'], clashesWith: [], kb: { parses: 'Mutates reedy harmonica stabs into razor-sharp, pitch-zapping electronic lead bursts.', pitfalls: 'Can get piercing if paired with harsh hi-hats—keep the mix surgical.', snippet: 'laser-emitting syncopated harmonicas' } },
+      { id: 'c-em-fiddle', bank: 'C', subcat: 'lead', label: 'Antagonist Electromagnetic Fiddle', promptText: 'antagonist electromagnetic fiddle', role: 'Sharp Bowed Lead (600Hz–5kHz)', synergyGenres: ['space-western-funk', 'country-dubstep'], synergyChunks: ['a-country-dubstep', 'f-tape-saturation'], clashesWith: [], kb: { parses: 'Produces razor-sharp, slightly detuned electric violin phrases with aggressive bow attack.', pitfalls: 'Avoid heavy reverb so the bow scratch stays lethal.', snippet: 'antagonist electromagnetic fiddle' } },
+      { id: 'c-banjo', bank: 'C', subcat: 'lead', label: 'Banjo Fingerpicking', promptText: 'crisp banjo fingerpicking', role: 'Plucked Transient Lead (1k–6kHz)', synergyGenres: ['country-dubstep'], synergyChunks: ['a-country-dubstep', 'b-halftime-dubstep'], clashesWith: [], kb: { parses: 'Delivers bright, fast plucked transients that contrast brilliantly against heavy dubstep drops.', pitfalls: 'Keep it out of the chorus drop so it does not fight the bass.', snippet: 'crisp banjo fingerpicking' } },
+
+      { id: 'c-rhodes', bank: 'C', subcat: 'harmony', label: 'Warm Rhodes Piano Chords', promptText: 'warm Rhodes piano chords', role: 'Midrange Warm Harmony (200Hz–1.5kHz)', synergyGenres: ['roots-reggae-dub', 'liquid-dnb', 'space-western-funk'], synergyChunks: ['a-liquid-dnb', 'a-dub-dancehall'], clashesWith: [], kb: { parses: 'Adds velvety electric-piano warmth and lush jazz-seventh voicings.', pitfalls: 'Can soften aggressive industrial tracks if used too early.', snippet: 'warm Rhodes piano chords' } },
+      { id: 'c-lush-strings', bank: 'C', subcat: 'harmony', label: 'Lush Cinematic Strings', promptText: 'lush swelling cinematic strings', role: 'Wide Emotional Harmony (300Hz–6kHz)', synergyGenres: ['cinematic-trap-opera', 'liquid-dnb', 'progressive-trance'], synergyChunks: ['a-trap-opera', 'd-operatic'], clashesWith: [], kb: { parses: 'Creates sweeping, emotional orchestral pads that elevate choruses and ironic breakdowns.', pitfalls: 'Needs a hard stop or dry verse to feel earned.', snippet: 'lush swelling cinematic strings' } },
+      { id: 'c-korg-arps', bank: 'C', subcat: 'harmony', label: 'Korg Retro Synth Arps', promptText: 'shimmering Korg retro synth arpeggios', role: 'Rhythmic 16th-Note Harmony (500Hz–5kHz)', synergyGenres: ['progressive-trance', 'warehouse-house-rave'], synergyChunks: ['a-prog-trance', 'a-synthwavin-jazzercize'], clashesWith: [], kb: { parses: 'Drives relentless, sparkling 80s/90s arpeggiated movement across the stereo field.', pitfalls: 'Clashes with slow dub pockets.', snippet: 'shimmering Korg retro synth arpeggios' } },
+      { id: 'c-staccato-brass', bank: 'C', subcat: 'harmony', label: 'Staccato Brass Section', promptText: 'punchy staccato big-band brass section', role: 'Rhythmic Horn Stabs (400Hz–3kHz)', synergyGenres: ['electro-swing-moombah', 'cinematic-trap-opera'], synergyChunks: ['a-electro-swing', 'e-orch-stabs'], clashesWith: [], kb: { parses: 'Fires tight, jazzy horn fanfare and rhythmic hits that lock into swing pockets.', pitfalls: 'Keep them staccato so they do not muddy the vocal midrange.', snippet: 'punchy staccato big-band brass section' } },
+      { id: 'c-accordion', bank: 'C', subcat: 'harmony', label: 'Accordion Swing Stabs', promptText: 'syncopated accordion swing stabs', role: 'Reedy Midrange Chords (300Hz–2.5kHz)', synergyGenres: ['electro-swing-moombah'], synergyChunks: ['a-electro-swing', 'b-swung-pocket'], clashesWith: [], kb: { parses: 'Adds European café-swing flair and crisp bellows punctuation.', pitfalls: 'Use sparingly so it does not turn into polka.', snippet: 'syncopated accordion swing stabs' } },
+
+      { id: 'c-bleating-formant', bank: 'C', subcat: 'wildcard', label: 'Bleating Formant-Glitch Swells', promptText: 'digital sheep bleating formant-glitch swells', role: 'Surreal Transition / Formant FX', synergyGenres: ['electro-swing-moombah', 'industrial-office-idm'], synergyChunks: ['c-laser-flute', 'c-laser-harmonica'], clashesWith: [], kb: { parses: 'Peak generative alchemy: Suno translates "digital sheep bleating" into pitched, vibrato-heavy formant swells that morph cleanly into flutes or harmonicas.', pitfalls: 'Keep Weirdness around 50%+ so the engine actually leans into the weirdness.', snippet: 'digital sheep bleating formant-glitch swells' } },
+      { id: 'c-fax-dtmf', bank: 'C', subcat: 'wildcard', label: 'Syncopated Fax-Machine & DTMF Tones', promptText: 'syncopated fax-machine screeches and DTMF touch-tones', role: 'High-Mid Office Foley Melody', synergyGenres: ['industrial-office-idm'], synergyChunks: ['a-industrial-idm', 'b-dot-matrix', 'e-elevator-dialup'], clashesWith: [], kb: { parses: 'Turns telephone keypad beeps and modem handshakes into quantized, rhythmic synth hooks.', pitfalls: 'Best kept in intros, transitions, and IDM grooves.', snippet: 'syncopated fax-machine screeches and DTMF touch-tones' } },
+      { id: 'c-whale-bends', bank: 'C', subcat: 'wildcard', label: 'Whale-Call Hydrophone Sub-Bends', promptText: 'resonant whale-call hydrophone sub-bass pitch bends', role: 'Abyssal Sub-Mid Glissando', synergyGenres: ['roots-reggae-dub', 'country-dubstep'], synergyChunks: ['c-blues-harmonica', 'f-hydrophone-reverb'], clashesWith: [], kb: { parses: 'Generates haunting, long microtonal pitch glides that pair naturally with overblown blues harmonica draw-bends.', pitfalls: 'Needs slower tempos (78–105 BPM) to avoid turning into sub-mud.', snippet: 'resonant whale-call hydrophone sub-bass pitch bends' } },
+
+      // --- BANK D: VOCAL PERSONA & CADENCE ---
+      { id: 'd-instrumental', bank: 'D', label: 'Pure Instrumental', promptText: 'pure instrumental, no vocals', role: 'No Vocal Track', synergyGenres: ['progressive-trance', 'space-western-funk'], synergyChunks: ['c-korg-arps', 'c-laser-flute'], clashesWith: ['d-spooky-female', 'd-irs-auditor', 'd-sassy-snap', 'd-operatic'], kb: { parses: 'Instructs Suno to leave the center channel open for lead instruments.', pitfalls: 'Clashes if you also toggle vocal persona tags.', snippet: 'pure instrumental, no vocals' } },
+      { id: 'd-spooky-female', bank: 'D', label: 'Spooky Melodic Female Vocal', promptText: 'spooky melodic female vocal', role: 'Eerie Melodic Lead', synergyGenres: ['electro-swing-moombah', 'liquid-dnb'], synergyChunks: ['a-liquid-dnb', 'c-lush-strings'], clashesWith: ['d-instrumental'], kb: { parses: 'Produces airy, haunting minor-key phrasing with crisp articulation.', pitfalls: 'Avoid burying it under manic rave compression.', snippet: 'spooky melodic female vocal' } },
+      { id: 'd-irs-auditor', bank: 'D', label: 'Deadpan Stern Auditor Spoken-Word', promptText: 'stern female IRS auditor deadpan spoken-word cadence', role: 'Bureaucratic Spoken-Word', synergyGenres: ['industrial-office-idm', 'electro-swing-moombah'], synergyChunks: ['a-industrial-idm', 'f-dry-close-mic'], clashesWith: ['d-instrumental'], kb: { parses: 'Locks long, prose-heavy lyrics into clipped, deadpan rhythm so Suno does not choke trying to force a clunky melody.', pitfalls: 'Strip the drums back during auditor verses so every syllable lands.', snippet: 'stern female IRS auditor deadpan spoken-word cadence' } },
+      { id: 'd-sassy-snap', bank: 'D', label: 'Sassy 2000s Snap-Music Attitude', promptText: 'cocky sassy 2000s snap-music attitude vocals with hype chant ad-libs', role: 'High-Attitude Club Vocal', synergyGenres: ['electro-swing-moombah', 'warehouse-house-rave'], synergyChunks: ['b-finger-snaps', 'f-hyper-rave'], clashesWith: ['d-instrumental'], kb: { parses: 'Injects rhythmic swagger, call-and-response ad-libs ("Hey! Drop it!"), and crisp percussive delivery.', pitfalls: 'Best paired with stereo finger snaps and bouncy claps.', snippet: 'cocky sassy 2000s snap-music attitude vocals with hype chant ad-libs' } },
+      { id: 'd-patronizing', bank: 'D', label: 'Patronizing Rhythmic Lecture', promptText: 'patronizing female shaming-student rhythmic vocal cadence', role: 'Theatrical Sarcastic Lead', synergyGenres: ['electro-swing-moombah', 'industrial-office-idm'], synergyChunks: ['d-irs-auditor', 'e-orch-stabs'], clashesWith: ['d-instrumental'], kb: { parses: 'Creates sharp, condescending vocal inflection with exaggerated rhythmic emphasis.', pitfalls: 'Hilarious in choruses right before a massive choir drop.', snippet: 'patronizing female shaming-student rhythmic vocal cadence' } },
+      { id: 'd-operatic', bank: 'D', label: 'Operatic Dramatic Soprano/Baritone', promptText: 'operatic dramatic soprano and baritone vocals', role: 'Theatrical Power Vocal', synergyGenres: ['cinematic-trap-opera'], synergyChunks: ['a-trap-opera', 'c-lush-strings'], clashesWith: ['d-instrumental'], kb: { parses: 'Unleashes full vibrato belting and classical phrasing over modern beats.', pitfalls: 'Give it wide reverb and big dynamic drops.', snippet: 'operatic dramatic soprano and baritone vocals' } },
+      { id: 'd-gang-hype', bank: 'D', label: 'Gang-Vocal Hype Chorus', promptText: 'rowdy gang-vocal hype chorus chants', role: 'Group Chant Hook', synergyGenres: ['country-dubstep', 'warehouse-house-rave'], synergyChunks: ['b-finger-snaps', 'f-club-compression'], clashesWith: ['d-instrumental'], kb: { parses: 'Stacks multiple shouting voices in unison for massive stadium/rave choruses.', pitfalls: 'Keep lyrics short and punchy.', snippet: 'rowdy gang-vocal hype chorus chants' } },
+      { id: 'd-patois-toasting', bank: 'D', label: 'Patois Rhythmic Toasting', promptText: 'authentic patois rhythmic toasting vocals', role: 'Dub / Dancehall MC', synergyGenres: ['roots-reggae-dub'], synergyChunks: ['a-dub-dancehall', 'b-rimshot-dub'], clashesWith: ['d-instrumental'], kb: { parses: 'Locks rhythmic, percussive dancehall chanting right into the dub delay pocket.', pitfalls: 'Keep BPM between 78–100.', snippet: 'authentic patois rhythmic toasting vocals' } },
+      { id: 'd-synthetic-choir', bank: 'D', label: 'Ecstatic Synthetic Choir', promptText: 'ecstatic chorgasmix synthetic AI choir', role: 'Massive Climax Choir', synergyGenres: ['cinematic-trap-opera', 'electro-swing-moombah'], synergyChunks: ['c-lush-strings', 'e-hard-stop'], clashesWith: ['d-instrumental'], kb: { parses: 'Triggers huge, layered vocal harmonies that turn a final chorus into a transcendent climax.', pitfalls: 'Use in the final chorus for maximum whiplash after a dry verse.', snippet: 'ecstatic chorgasmix synthetic AI choir' } },
+      { id: 'd-glitched-chops', bank: 'D', label: 'Glitched Close-Mic Vocal Chops', promptText: 'glitched close-mic stuttered vocal chops', role: 'Percussive Vocal Intro/FX', synergyGenres: ['electro-swing-moombah', 'industrial-office-idm'], synergyChunks: ['a-broken-token', 'e-fader-silence'], clashesWith: ['d-instrumental'], kb: { parses: 'Slices syllables into crisp 1-2 rhythmic stutters right up against the microphone.', pitfalls: 'Use commas in the lyrics (e.g., "Toke, toke, tokin\'") to force clean chops.', snippet: 'glitched close-mic stuttered vocal chops' } },
+
+      // --- BANK E: TRANSITIONS, FX & ADVERSARIAL INTERRUPTS ---
+      { id: 'e-fader-silence', bank: 'E', label: 'Slashing Fader-Cut Silence Trails', promptText: 'slashing fader-cut effects trailing dead silence', role: 'Negative Space / Gating FX', synergyGenres: ['electro-swing-moombah', 'industrial-office-idm', 'liquid-dnb'], synergyChunks: ['c-twin-blade-bass', 'a-broken-token'], clashesWith: [], kb: { parses: 'Carves razor-sharp pockets of silence right behind synth or drum hits, making the mix feel surgical and huge.', pitfalls: 'Gets erased if you stack cavernous reverb over everything.', snippet: 'slashing fader-cut effects trailing dead silence' } },
+      { id: 'e-orch-stabs', bank: 'E', label: 'Adversarial Orchestra Triplet Stabs', promptText: 'adversarial staccato digital orchestra triplet stabs interrupting the singer', role: 'Mid-Bar Interrupt FX', synergyGenres: ['electro-swing-moombah', 'cinematic-trap-opera'], synergyChunks: ['c-staccato-brass', 'd-patronizing'], clashesWith: [], kb: { parses: 'Fires sharp orchestral triplet hits that collide with the vocal cadence. Pair with inline [ADVERSARIAL ORCHESTRA TRIPLET STAB] brackets in the lyrics.', pitfalls: 'Without inline lyric brackets, Suno may just play polite background strings.', snippet: 'adversarial staccato digital orchestra triplet stabs interrupting the singer' } },
+      { id: 'e-bathroom-breakdown', bank: 'E', label: 'Muffled Tiled Club-Bathroom Breakdown', promptText: 'surprise muffled tiled club-bathroom low-pass breakdown bursting into full rave', role: 'Acoustic Fakeout Breakdown', synergyGenres: ['warehouse-house-rave', 'electro-swing-moombah'], synergyChunks: ['e-hand-dryer', 'f-hyper-rave'], clashesWith: [], kb: { parses: 'Clamps a heavy low-pass filter over the beat like hearing a club through a closed bathroom door, then kicks it open for a massive drop.', pitfalls: 'Add "(muffled)" before whispered breakdown lyrics to guarantee the EQ clamp.', snippet: 'surprise muffled tiled club-bathroom low-pass breakdown bursting into full rave' } },
+      { id: 'e-sneeze-breaks', bank: 'E', label: 'Sneezing Breakbeat Glitch Fills', promptText: 'explosive sneezing breakbeat glitch transitions', role: 'Chaotic Drum Fill FX', synergyGenres: ['electro-swing-moombah', 'industrial-office-idm'], synergyChunks: ['b-chopped-breaks', 'c-laser-harmonica'], clashesWith: [], kb: { parses: 'Produces sudden, violent stutter-burst drum fills that whip the track into the next section.', pitfalls: 'Keep BPM around 120–128 so the bursts stay legible.', snippet: 'explosive sneezing breakbeat glitch transitions' } },
+      { id: 'e-vinyl-brake', bank: 'E', label: 'Vinyl Record-Stop Brake', promptText: 'sharp vinyl record-stop turntable brake', role: 'Pre-Drop Stop FX', synergyGenres: ['country-dubstep', 'space-western-funk', 'warehouse-house-rave'], synergyChunks: ['b-halftime-dubstep', 'b-finger-snaps'], clashesWith: [], kb: { parses: 'Pitches the entire track down to a dead halt for a split second right before the drop hits.', pitfalls: 'Classic, reliable reset—works in almost any groove.', snippet: 'sharp vinyl record-stop turntable brake' } },
+      { id: 'e-elevator-dialup', bank: 'E', label: 'Elevator Chime & Dial-Up Breakdown', promptText: 'elevator chime and 56k dial-up modem breakdown', role: 'Bureaucratic Comedy Breakdown', synergyGenres: ['industrial-office-idm'], synergyChunks: ['c-fax-dtmf', 'd-irs-auditor'], clashesWith: [], kb: { parses: 'Drops the beat into a sterile ding and modem handshake before slamming back into glitch percussion.', pitfalls: 'Best reserved for Industrial-Office or satirical tracks.', snippet: 'elevator chime and 56k dial-up modem breakdown' } },
+      { id: 'e-hand-dryer', bank: 'E', label: 'Hand-Dryer Riser Sweep', promptText: 'roaring bathroom hand-dryer white-noise riser sweep', role: 'Build-Up Tension FX', synergyGenres: ['warehouse-house-rave'], synergyChunks: ['e-bathroom-breakdown', 'f-hyper-rave'], clashesWith: [], kb: { parses: 'Acts as a gritty, industrial white-noise riser right out of the muffled bathroom breakdown.', pitfalls: 'Pairs directly with the Club-Bathroom Breakdown.', snippet: 'roaring bathroom hand-dryer white-noise riser sweep' } },
+      { id: 'e-bass-rimshot-drop', bank: 'E', label: 'Bass-Only Rimshot-Echo Drop', promptText: 'sudden bass-only rimshot-echo drop', role: 'Dub Reset Breakdown', synergyGenres: ['roots-reggae-dub'], synergyChunks: ['b-rimshot-dub', 'a-dub-dancehall'], clashesWith: [], kb: { parses: 'Strips away all chords and leads, leaving only rolling sub-bass and echoing rimshots.', pitfalls: 'Needs a strong bass instrument active.', snippet: 'sudden bass-only rimshot-echo drop' } },
+      { id: 'e-hard-stop', bank: 'E', label: 'Hard Stop into Dead Silence', promptText: 'abrupt hard stop into dead silence', role: 'Dramatic Climax Reset', synergyGenres: ['cinematic-trap-opera', 'progressive-trance'], synergyChunks: ['d-synthetic-choir', 'c-lush-strings'], clashesWith: [], kb: { parses: 'Cuts every instrument simultaneously for dramatic tension right before a choir or final outro.', pitfalls: 'Very reliable when placed in an [Outro] or [Breakdown] bracket.', snippet: 'abrupt hard stop into dead silence' } },
+
+      // --- BANK F: MIX, SPACE & ENERGY CONSTRAINTS ---
+      { id: 'f-surgical-mix', bank: 'F', label: 'Crisp Wide Surgical Mix', promptText: 'crisp wide surgical mix', role: 'Master EQ & Separation', synergyGenres: ['electro-swing-moombah', 'cinematic-trap-opera', 'liquid-dnb', 'progressive-trance'], synergyChunks: ['e-fader-silence', 'c-twin-blade-bass'], clashesWith: [], kb: { parses: 'Instructs the audio engine to prioritize clean transient separation, wide stereo imaging, and zero mud.', pitfalls: 'The safest default mix guardrail for complex multi-instrument prompts.', snippet: 'crisp wide surgical mix' } },
+      { id: 'f-hyper-rave', bank: 'F', label: 'Manic Hyper-Rave Adrenaline', promptText: 'manic hyper-rave AI paradise adrenaline', role: 'Maximum Energy Constraint', synergyGenres: ['warehouse-house-rave', 'electro-swing-moombah'], synergyChunks: ['a-synthwavin-jazzercize', 'e-bathroom-breakdown'], clashesWith: ['f-dry-close-mic'], kb: { parses: 'Pushes vocal excitement, synth brightness, and drum intensity into overdrive.', pitfalls: 'Can clash with intimate dry close-mic vibes.', snippet: 'manic hyper-rave AI paradise adrenaline' } },
+      { id: 'f-dry-close-mic', bank: 'F', label: 'Dry Close-Mic Intimacy', promptText: 'bone-dry close-mic intimacy', role: 'Zero-Reverb Space', synergyGenres: ['industrial-office-idm'], synergyChunks: ['d-irs-auditor', 'b-dot-matrix'], clashesWith: ['f-hydrophone-reverb', 'f-hyper-rave'], kb: { parses: 'Removes room reverb so vocals and foley sound like they are whispered right into the listener\'s ear.', pitfalls: 'Clashes directly with cavernous reverb tags.', snippet: 'bone-dry close-mic intimacy' } },
+      { id: 'f-hydrophone-reverb', bank: 'F', label: 'Cavernous Hydrophone Reverb', promptText: 'cavernous underwater hydrophone reverb', role: 'Deep Wet Space', synergyGenres: ['roots-reggae-dub'], synergyChunks: ['c-whale-bends', 'a-dub-dancehall'], clashesWith: ['f-dry-close-mic'], kb: { parses: 'Drenches low-mids and leads in deep, dripping abyssal echo.', pitfalls: 'Will smear fast breakbeats or rapid spoken word.', snippet: 'cavernous underwater hydrophone reverb' } },
+      { id: 'f-replace-808', bank: 'F', label: 'Replace 808 with Melodic Bass [Clash Fix]', promptText: 'melodic bass replacing the 808 sub-layer', role: 'Low-End Frequency Separation', synergyGenres: ['electro-swing-moombah'], synergyChunks: ['c-dueling-tubas', 'c-rubbery-disco-bass'], clashesWith: [], kb: { parses: 'Forces Suno to let your melodic bass (like Dueling Digital Tubas) carry the entire sub-60Hz low end instead of muddying it with a competing 808.', pitfalls: 'Essential whenever Tubas and 808s are both referenced.', snippet: 'melodic bass replacing the 808 sub-layer' } },
+      { id: 'f-club-compression', bank: 'F', label: 'Punchy Club-Ready Compression', promptText: 'punchy club-ready sidechain compression', role: 'Dynamics & Pump', synergyGenres: ['warehouse-house-rave', 'country-dubstep'], synergyChunks: ['b-2-on-floor', 'b-halftime-dubstep'], clashesWith: [], kb: { parses: 'Ducks synths and pads slightly on every kick hit for a loud, pumping club master.', pitfalls: 'Great for dance tracks; avoid on delicate acoustic ballads.', snippet: 'punchy club-ready sidechain compression' } },
+      { id: 'f-tape-saturation', bank: 'F', label: 'Warm Vintage Tape Saturation', promptText: 'warm vintage analog tape saturation', role: 'Harmonic Glue', synergyGenres: ['roots-reggae-dub', 'space-western-funk'], synergyChunks: ['a-boom-bap', 'c-rhodes'], clashesWith: [], kb: { parses: 'Rounds off harsh digital highs and glues acoustic and electronic instruments together.', pitfalls: 'Softens clinical glitch transients.', snippet: 'warm vintage analog tape saturation' } },
+      { id: 'f-stereo-panning', bank: 'F', label: 'Call-and-Response Stereo Panning', promptText: 'hard left-and-right call-and-response stereo panning', role: 'Spatial Width', synergyGenres: ['progressive-trance', 'space-western-funk', 'electro-swing-moombah'], synergyChunks: ['c-dueling-tubas', 'c-korg-arps'], clashesWith: [], kb: { parses: 'Throws dueling instruments (like twin tubas or laser flutes) to opposite ears so they never mask the center vocal.', pitfalls: 'Makes headphone listening feel massive.', snippet: 'hard left-and-right call-and-response stereo panning' } }
+    ];
+
+    // =========================================================================
+    // 3. ARRANGEMENT SECTIONS & EXTRA MIX/SYNTAX KB RULES
+    // =========================================================================
+    const SECTION_KB = {
+      intro: { title: '[Intro] Section Tag', role: 'Rhythmic & Tonal Primer (0:00–0:15)', parses: 'Establishes BPM, primary drum pocket, and signature sound-design motif before the first verse lands.', pitfalls: 'Keep intro cues concise; overly long intro descriptions can delay vocals past 30 seconds.', snippet: '[Intro: Crisp digital drums, twin-blade bass slides, glitched close-mic vocal chop]' },
+      verse1: { title: '[Verse 1] Section Tag', role: 'Narrative & Pocket Lock', parses: 'Sets the primary vocal cadence and pulls the arrangement slightly back so the chorus has room to explode.', pitfalls: 'Specify vocal delivery here if it differs from the chorus.', snippet: '[Verse 1: 2-on-the-floor kick, tight swung pocket snares, clipped rhythmic vocal delivery]' },
+      predrop: { title: '[Pre-Drop] Section Tag', role: 'Tension & Transition Bridge', parses: 'Triggers risers, glitch swells, snare rolls, or vinyl brakes right before the hook.', pitfalls: 'Great place for bleating formant swells or sneezing breakbeats.', snippet: '[Pre-Drop: Bleating formant-glitch swells, explosive sneezing breakbeat fill, vinyl brake]' },
+      chorus: { title: '[Chorus] Section Tag', role: 'Peak Energy & Melodic Hook', parses: 'Unlocks the full stereo field, heaviest bass drop, and widest vocal harmonies.', pitfalls: 'Keep chorus lines rhythmic and punchy so Suno locks a memorable hook.', snippet: '[Chorus: Full electro-swing explosion, dueling melodic digital tubas, sassy attitude hook]' },
+      breakdown: { title: '[Breakdown] Section Tag', role: 'Dynamic Reset / Acoustic Fakeout', parses: 'Strips the beat back or applies dramatic EQ shifts (like the muffled club-bathroom fakeout).', pitfalls: 'Add "(muffled)" before whispered lines to force Suno\'s vocal processor to clamp the EQ.', snippet: '[Breakdown: Muffled tiled club-bathroom low-pass filter, faint bass thump, whispered voice]' },
+      verse2: { title: '[Verse 2] Section Tag', role: 'Persona Shift & Escalation', parses: 'Ideal spot to swap vocal personas (e.g., stern IRS auditor spoken-word) or strip drums to bass-only.', pitfalls: 'If Verse 2 has long prose lines, explicitly tag "spoken-word" or "deadpan cadence".', snippet: '[Verse 2: Bass stripped back, stern female IRS auditor deadpan spoken-word cadence]' },
+      finaldrop: { title: '[Final Drop] Section Tag', role: 'Maximum Climax & Choir Detonation', parses: 'Combines every active motif—choirs, dueling leads, and maximum rave adrenaline.', pitfalls: 'Ensure your low-end clash fix is active so the climax stays punchy.', snippet: '[Final Drop: Full-spectrum AI rave paradise, ecstatic synthetic choir, twin tuba slam]' },
+      outro: { title: '[Outro] Section Tag', role: 'Clean Exit & Signature Cut', parses: 'Guides Suno to end cleanly instead of fading out awkwardly or looping endlessly.', pitfalls: 'Use "hard stop into dead silence" for a surgical finish.', snippet: '[Outro: Sharp 1-2 bass fader slash, single crisp finger snap, dead silence]' }
+    };
+
+    const MIX_RULES_KB = [
+      {
+        id: 'kb-rule-semicolon',
+        category: 'Mix Rules & Syntax',
+        title: 'Semicolon Chassis Method',
+        role: 'Prompt Architecture Rule',
+        parses: 'Front-loading compact Genre + BPM tags before a semicolon (e.g., "electro-swing, moombahton; 122 bpm ...") locks a real club skeleton at index 0 before the engine reads surreal narrative cues.',
+        pitfalls: 'Burying the genre or BPM at the end of a 600-character paragraph causes Suno to guess the tempo randomly.',
+        snippet: 'electro-swing, moombahton, broken token trap; 122 bpm, [kinetic instruments & vibe cues]',
+        synergies: ['a-electro-swing', 'a-moombahton', 'f-surgical-mix']
+      },
+      {
+        id: 'kb-rule-brackets',
+        category: 'Mix Rules & Syntax',
+        title: 'Safe Colon vs. Wild Hyphen Brackets',
+        role: 'Lyric Tagging Syntax',
+        parses: 'Using a colon with a space ([Chorus: ecstatic choir]) tells Suno to treat the text strictly as a stage direction. Gluing a hyphen ([Chorus-chorgasmix]) occasionally tricks the model into singing the tag out loud.',
+        pitfalls: 'Use Safe Colon for production reliability; use Wild Hyphen only when you want experimental vocalizations.',
+        snippet: '[Chorus: ecstatic synthetic choir] vs. [Chorus-chorgasmix]',
+        synergies: ['d-synthetic-choir', 'e-orch-stabs']
+      },
+      {
+        id: 'kb-rule-inline',
+        category: 'Mix Rules & Syntax',
+        title: 'Inline Adversarial Interrupts',
+        role: 'Mid-Bar Timing Control',
+        parses: 'Placing short ALL-CAPS bracket cues directly at the end of lyric lines forces the timing engine to physically collide orchestral stabs or FX hits with the vocalist.',
+        pitfalls: 'Overusing inline brackets on every single line can break vocal flow—aim for 2–4 strategic hits per section.',
+        snippet: '2 on the floor and the other 2 in my pocket [ADVERSARIAL ORCHESTRA TRIPLET STAB]',
+        synergies: ['e-orch-stabs', 'e-fader-silence']
+      },
+      {
+        id: 'kb-rule-lowend',
+        category: 'Mix Rules & Syntax',
+        title: 'Sub-60Hz Low-End Separation',
+        role: 'Frequency Guardrail',
+        parses: 'Stacking Sub-808s alongside Dueling Digital Tubas or 60Hz Drones without a separation rule causes phase mud and limiter pumping.',
+        pitfalls: 'Either pick one primary sub-anchor or add "melodic bass replacing the 808 sub-layer".',
+        snippet: 'dueling melodic digital tubas, melodic bass replacing the 808 sub-layer',
+        synergies: ['c-dueling-tubas', 'f-replace-808', 'f-surgical-mix']
+      }
+    ];
+
+    // =========================================================================
+    // 4. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeTab: 'patchbay',
+      genreId: 'electro-swing-moombah',
+      bpm: 122,
+      promptMode: 'semicolon', // 'semicolon' | 'comma'
+      activeChunkIds: new Set(['a-electro-swing', 'a-moombahton', 'a-broken-token', 'b-2-on-floor', 'b-swung-pocket', 'c-twin-blade-bass', 'c-laser-harmonica', 'd-sassy-snap', 'e-fader-silence', 'e-orch-stabs', 'f-surgical-mix']),
+      manualOverride: false,
+      checklistState: {},
+      arrSyntax: 'colon', // 'colon' | 'hyphen'
+      arrInlineInterrupts: true,
+      arrCues: {},
+      kbFilter: 'All',
+      drawerCurrentItem: null
+    };
+
+    // =========================================================================
+    // 5. INITIALIZATION & CORE HELPERS
+    // =========================================================================
+    function init() {
+      renderGenreSelector();
+      renderGenreDetails();
+      renderModularBanks();
+      regenerateArrangement();
+      syncPromptFromState();
+      renderKBTab();
+
+      // Listen for manual edits in the live prompt console
+      const textarea = document.getElementById('live-prompt-textarea');
+      textarea.addEventListener('input', () => {
+        state.manualOverride = true;
+        document.getElementById('manual-override-badge').classList.remove('hidden');
+        updateCharCounterAndAudit(textarea.value);
+      });
+    }
+
+    function getGenre() {
+      return GENRES.find(g => g.id === state.genreId) || GENRES[0];
+    }
+
+    function getChunk(id) {
+      return CHUNKS.find(c => c.id === id);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-studio-card border-cyan-500/50 text-cyan-200',
+        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+        warn: 'bg-amber-950/90 border-amber-500/50 text-amber-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2 rounded-xl border text-xs font-mono shadow-lg transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    // Reliable clipboard copy for iframe & desktop environments
+    function copyToClipboard(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(successMsg || 'Copied to clipboard!', 'success');
+          return;
+        }
+      } catch (e) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg || 'Copied to clipboard!', 'success');
+        }).catch(() => showToast('Copy failed — select text manually.', 'warn'));
+      } else {
+        showToast('Copy failed — select text manually.', 'warn');
+      }
+    }
+
+    // =========================================================================
+    // 6. TAB SWITCHING
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['patchbay', 'arrangement', 'kb'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent';
+        }
+      });
+      if (tab === 'arrangement') renderArrangement();
+      if (tab === 'kb') renderKBTab();
+    }
+
+    // =========================================================================
+    // 7. GENRE BLUEPRINT & END-GOAL PANEL
+    // =========================================================================
+    function renderGenreSelector() {
+      const container = document.getElementById('genre-selector');
+      container.innerHTML = GENRES.map(g => {
+        const active = g.id === state.genreId;
+        return `
+          <button onclick="selectGenre('${g.id}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
+              active
+                ? 'bg-amber-500 text-studio-bg border-amber-400 shadow-md shadow-amber-500/20'
+                : 'bg-studio-bg text-slate-300 border-studio-border hover:border-amber-500/40 hover:text-white'
+            }">
+            ${g.name}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectGenre(id) {
+      state.genreId = id;
+      const g = getGenre();
+      state.bpm = g.bpmDefault;
+      document.getElementById('bpm-slider').value = g.bpmDefault;
+      renderGenreSelector();
+      renderGenreDetails();
+      renderModularBanks();
+      syncPromptFromState();
+      regenerateArrangement();
+      showToast(`Genre Blueprint: ${g.name} (${g.bpmDefault} BPM)`, 'info');
+    }
+
+    function updateBPM(val) {
+      state.bpm = parseInt(val, 10);
+      renderBPMDisplay();
+      syncPromptFromState();
+    }
+
+    function renderBPMDisplay() {
+      const g = getGenre();
+      document.getElementById('bpm-display').textContent = state.bpm;
+      document.getElementById('bpm-sweet-label').textContent = `Sweet: ${g.bpmMin}–${g.bpmMax}`;
+      const badge = document.getElementById('bpm-status-badge');
+      const inSweet = state.bpm >= g.bpmMin && state.bpm <= g.bpmMax;
+      if (inSweet) {
+        badge.textContent = `In Sweet Spot (${g.bpmMin}–${g.bpmMax})`;
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else {
+        badge.textContent = `Outside Pocket (${g.bpmMin}–${g.bpmMax})`;
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+    }
+
+    function renderGenreDetails() {
+      const g = getGenre();
+      renderBPMDisplay();
+      document.getElementById('genre-end-goal').textContent = g.endGoal;
+      document.getElementById('calib-style').textContent = g.calibration.style;
+      document.getElementById('calib-weirdness').textContent = g.calibration.weirdness;
+      document.getElementById('calib-audio').textContent = g.calibration.audio;
+      document.getElementById('calib-rationale').textContent = g.calibration.rationale;
+
+      document.getElementById('genre-constraints-list').innerHTML = g.constraints.map(c => `
+        <li class="flex items-start gap-2">
+          <span class="text-rose-400 font-mono mt-0.5">▸</span>
+          <span>${c}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('genre-checklist').innerHTML = g.checklist.map((item, idx) => {
+        const key = `${g.id}-${idx}`;
+        const checked = !!state.checklistState[key];
+        return `
+          <label class="flex items-center gap-2 text-xs cursor-pointer select-none ${checked ? 'text-slate-500 line-through' : 'text-slate-200'}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklist('${key}')" class="accent-emerald-500 w-3.5 h-3.5 rounded" />
+            <span>${item}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleChecklist(key) {
+      state.checklistState[key] = !state.checklistState[key];
+      renderGenreDetails();
+    }
+
+    function applyGenreRecommended() {
+      const g = getGenre();
+      state.activeChunkIds = new Set(g.recommendedChunks);
+      state.bpm = g.bpmDefault;
+      document.getElementById('bpm-slider').value = g.bpmDefault;
+      state.manualOverride = false;
+      document.getElementById('manual-override-badge').classList.add('hidden');
+      renderGenreDetails();
+      renderModularBanks();
+      syncPromptFromState();
+      regenerateArrangement();
+      showToast(`Applied ${g.name} recommended chassis & instruments!`, 'success');
+    }
+
+    function openCurrentGenreKB() {
+      const g = getGenre();
+      openKBDrawer({
+        type: 'genre',
+        id: g.id,
+        category: 'Genre Blueprint',
+        title: g.name,
+        role: g.kb.role,
+        parses: g.kb.parses,
+        pitfalls: g.kb.pitfalls,
+        snippet: g.kb.snippet,
+        synergies: g.recommendedChunks.slice(0, 6)
+      });
+    }
+
+    // =========================================================================
+    // 8. MODULAR PATCHBAY BANKS (A - F)
+    // =========================================================================
+    function getChunkSynergyStatus(chunk) {
+      const activeArr = Array.from(state.activeChunkIds);
+      // Check clashes first
+      const hasClash = (chunk.clashesWith || []).some(cid => state.activeChunkIds.has(cid));
+      // Special fix: if f-replace-808 is active, c-dueling-tubas and c-sub-808 clash is resolved
+      const resolvedTubaClash = state.activeChunkIds.has('f-replace-808') &&
+        ((chunk.id === 'c-dueling-tubas' && state.activeChunkIds.has('c-sub-808')) ||
+         (chunk.id === 'c-sub-808' && state.activeChunkIds.has('c-dueling-tubas')));
+
+      if (hasClash && !resolvedTubaClash) return 'clash';
+
+      const genreMatch = (chunk.synergyGenres || []).includes(state.genreId);
+      const chunkMatch = (chunk.synergyChunks || []).some(sid => state.activeChunkIds.has(sid));
+      if (genreMatch || chunkMatch) return 'synergy';
+      return 'neutral';
+    }
+
+    function renderModularBanks() {
+      const container = document.getElementById('modular-banks-container');
+      const bankKeys = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+      const colorMap = {
+        amber: { border: 'border-amber-500/30', title: 'text-amber-400', active: 'bg-amber-500/20 border-amber-400 text-amber-100' },
+        cyan: { border: 'border-cyan-500/30', title: 'text-cyan-400', active: 'bg-cyan-500/20 border-cyan-400 text-cyan-100' },
+        emerald: { border: 'border-emerald-500/30', title: 'text-emerald-400', active: 'bg-emerald-500/20 border-emerald-400 text-emerald-100' },
+        fuchsia: { border: 'border-fuchsia-500/30', title: 'text-fuchsia-400', active: 'bg-fuchsia-500/20 border-fuchsia-400 text-fuchsia-100' },
+        violet: { border: 'border-violet-500/30', title: 'text-violet-400', active: 'bg-violet-500/20 border-violet-400 text-violet-100' },
+        sky: { border: 'border-sky-500/30', title: 'text-sky-400', active: 'bg-sky-500/20 border-sky-400 text-sky-100' }
+      };
+
+      container.innerHTML = bankKeys.map(key => {
+        const meta = BANK_META[key];
+        const theme = colorMap[meta.color];
+        const bankChunks = CHUNKS.filter(c => c.bank === key);
+        const spanClass = key === 'C' ? 'lg:col-span-2' : '';
+
+        let bodyHTML = '';
+        if (key === 'C') {
+          // Sub-categorized Instrument Engine
+          const subcats = ['low', 'lead', 'harmony', 'wildcard'];
+          bodyHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">` + subcats.map(sc => {
+            const scChunks = bankChunks.filter(c => (c.subcat || 'wildcard') === sc);
+            return `
+              <div class="bg-studio-bg border border-studio-border rounded-xl p-3 space-y-2">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-400/90 font-semibold">${SUBCAT_LABELS[sc]}</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${scChunks.map(c => renderChunkPill(c, theme)).join('')}
+                </div>
+              </div>
+            `;
+          }).join('') + `</div>`;
+        } else {
+          bodyHTML = `<div class="flex flex-wrap gap-1.5">${bankChunks.map(c => renderChunkPill(c, theme)).join('')}</div>`;
+        }
+
+        return `
+          <div class="bg-studio-panel border ${theme.border} rounded-2xl p-4 space-y-3 ${spanClass}">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold font-mono ${theme.title}">${meta.title}</h3>
+                <p class="text-[11px] text-slate-400">${meta.subtitle}</p>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-studio-bg border border-studio-border text-slate-400">
+                ${bankChunks.filter(c => state.activeChunkIds.has(c.id)).length} active
+              </span>
+            </div>
+
+            ${bodyHTML}
+
+            <!-- Add Custom Chunk Input -->
+            <div class="pt-2 border-t border-studio-border/60 flex gap-2">
+              <input id="custom-input-${key}" type="text" placeholder="+ Add custom chunk to Bank ${key}..."
+                onkeydown="if(event.key==='Enter') addCustomChunk('${key}')"
+                class="flex-1 bg-studio-bg border border-studio-border focus:border-slate-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none" />
+              <button onclick="addCustomChunk('${key}')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-hover border border-studio-border text-xs font-mono text-slate-300 transition">
+                + Add
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderChunkPill(chunk, theme) {
+      const isActive = state.activeChunkIds.has(chunk.id);
+      const status = chunk.bank === 'C' ? getChunkSynergyStatus(chunk) : 'neutral';
+
+      let badgeHTML = '';
+      if (status === 'clash') {
+        badgeHTML = `<span class="text-[9px] font-mono font-bold px-1 py-0.2 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40">CLASH</span>`;
+      } else if (status === 'synergy') {
+        badgeHTML = `<span class="text-[9px] font-mono font-bold px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">SYNERGY</span>`;
+      }
+
+      return `
+        <div class="inline-flex items-center rounded-lg border text-xs transition select-none ${
+          isActive
+            ? theme.active
+            : 'bg-studio-card/70 border-studio-border text-slate-300 hover:border-slate-500 hover:text-white'
+        }">
+          <button onclick="toggleChunk('${chunk.id}')" class="px-2.5 py-1.5 flex items-center gap-1.5 text-left">
+            <span class="font-medium">${chunk.label}</span>
+            ${badgeHTML}
+          </button>
+          <button onclick="openChunkKB('${chunk.id}')" title="Open KB Info"
+            class="px-1.5 py-1.5 border-l border-white/10 text-slate-400 hover:text-cyan-300 font-mono text-[10px] transition">
+            ⓘ
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleChunk(id) {
+      if (state.activeChunkIds.has(id)) {
+        state.activeChunkIds.delete(id);
+      } else {
+        state.activeChunkIds.add(id);
+      }
+      state.manualOverride = false;
+      document.getElementById('manual-override-badge').classList.add('hidden');
+      renderModularBanks();
+      syncPromptFromState();
+      if (state.activeTab === 'arrangement') regenerateArrangement();
+    }
+
+    function addCustomChunk(bankKey) {
+      const input = document.getElementById(`custom-input-${bankKey}`);
+      const val = input.value.trim();
+      if (!val) return;
+      const newId = `custom-${bankKey}-${Date.now()}`;
+      CHUNKS.push({
+        id: newId,
+        bank: bankKey,
+        subcat: bankKey === 'C' ? 'wildcard' : undefined,
+        label: val,
+        promptText: val,
+        role: `Custom Bank ${bankKey} Modifier`,
+        synergyGenres: [state.genreId],
+        synergyChunks: [],
+        clashesWith: [],
+        kb: {
+          parses: 'Custom user-defined token injected directly into your active Suno style prompt.',
+          pitfalls: 'Keep custom phrasing concrete and acoustic for predictable results.',
+          snippet: val
+        }
+      });
+      state.activeChunkIds.add(newId);
+      input.value = '';
+      state.manualOverride = false;
+      renderModularBanks();
+      syncPromptFromState();
+      showToast(`Added custom chunk: "${val}"`, 'success');
+    }
+
+    // =========================================================================
+    // 9. LIVE PROMPT ASSEMBLY & SYNERGY / MIX AUDIT
+    // =========================================================================
+    function setPromptMode(mode) {
+      state.promptMode = mode;
+      document.getElementById('mode-semicolon').className = mode === 'semicolon'
+        ? 'px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 font-semibold transition'
+        : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition';
+      document.getElementById('mode-comma').className = mode === 'comma'
+        ? 'px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 font-semibold transition'
+        : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition';
+      state.manualOverride = false;
+      document.getElementById('manual-override-badge').classList.add('hidden');
+      syncPromptFromState();
+    }
+
+    function assemblePromptString() {
+      const activeByBank = (b) => CHUNKS.filter(c => c.bank === b && state.activeChunkIds.has(c.id)).map(c => c.promptText);
+      const bankA = activeByBank('A');
+      const rest = [...activeByBank('B'), ...activeByBank('C'), ...activeByBank('D'), ...activeByBank('E'), ...activeByBank('F')];
+
+      if (state.promptMode === 'semicolon') {
+        const header = bankA.length ? bankA.join(', ') : getGenre().name.toLowerCase();
+        const body = [`${state.bpm} bpm`, ...rest].join(', ');
+        return `${header}; ${body}`;
+      } else {
+        const all = [`${state.bpm} bpm`, ...bankA, ...rest];
+        return all.join(', ');
+      }
+    }
+
+    function syncPromptFromState() {
+      if (state.manualOverride) return;
+      const assembled = assemblePromptString();
+      const ta = document.getElementById('live-prompt-textarea');
+      ta.value = assembled;
+      updateCharCounterAndAudit(assembled);
+    }
+
+    function resyncPrompt() {
+      state.manualOverride = false;
+      document.getElementById('manual-override-badge').classList.add('hidden');
+      syncPromptFromState();
+      showToast('Re-synced prompt from Patchbay', 'info');
+    }
+
+    function updateCharCounterAndAudit(text) {
+      const len = text.length;
+      const countEl = document.getElementById('char-count');
+      const barEl = document.getElementById('char-bar');
+      const zoneEl = document.getElementById('char-zone-label');
+
+      countEl.textContent = len;
+      const pct = Math.min(100, Math.round((len / 1000) * 100));
+      barEl.style.width = `${pct}%`;
+
+      if (len <= 200) {
+        countEl.className = 'text-xs font-mono font-bold text-emerald-400';
+        barEl.className = 'h-full bg-emerald-400 transition-all duration-200';
+        zoneEl.textContent = 'Optimal Front-Load';
+        zoneEl.className = 'text-[10px] font-mono text-emerald-400';
+      } else if (len <= 1000) {
+        countEl.className = 'text-xs font-mono font-bold text-amber-400';
+        barEl.className = 'h-full bg-amber-400 transition-all duration-200';
+        zoneEl.textContent = 'Extended Narrative';
+        zoneEl.className = 'text-[10px] font-mono text-amber-400';
+      } else {
+        countEl.className = 'text-xs font-mono font-bold text-rose-400';
+        barEl.className = 'h-full bg-rose-500 transition-all duration-200';
+        zoneEl.textContent = 'Over 1000 Budget!';
+        zoneEl.className = 'text-[10px] font-mono text-rose-400';
+      }
+
+      // LIVE SYNERGY & MIX AUDIT PILLS
+      const pills = [];
+      const g = getGenre();
+
+      // 1. Tempo vs Pocket
+      if (state.bpm >= g.bpmMin && state.bpm <= g.bpmMax) {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ Tempo Pocket OK</span>`);
+      } else {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40">⚠ BPM Outside ${g.name}</span>`);
+      }
+
+      // 2. Low-end Frequency Clash Check (Tubas + 808 without f-replace-808)
+      const hasTubas = state.activeChunkIds.has('c-dueling-tubas');
+      const has808 = state.activeChunkIds.has('c-sub-808');
+      const hasFix = state.activeChunkIds.has('f-replace-808');
+      if (hasTubas && has808 && !hasFix) {
+        pills.push(`
+          <button onclick="applyLowEndClashFix()" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/50 transition flex items-center gap-1">
+            <span>⚠ Sub-60Hz Clash: Tubas + 808</span>
+            <span class="underline font-bold text-white">[1-Click Fix]</span>
+          </button>
+        `);
+      } else {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ Low-End Clean</span>`);
+      }
+
+      // 3. Front-Load Anchor Check
+      const hasBankA = CHUNKS.some(c => c.bank === 'A' && state.activeChunkIds.has(c.id));
+      const hasBPM = /\b\d{2,3}\s*bpm\b/i.test(text);
+      if (hasBankA && hasBPM) {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">✓ Front-Load Anchored</span>`);
+      } else {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40">⚠ Missing Genre/BPM Anchor</span>`);
+      }
+
+      // 4. Chaos / FX Density
+      const fxCount = CHUNKS.filter(c => (c.bank === 'E' || c.subcat === 'wildcard') && state.activeChunkIds.has(c.id)).length;
+      const chaosLabel = fxCount === 0 ? 'Clean' : fxCount <= 3 ? 'Balanced' : 'High Chaos';
+      const chaosColor = fxCount <= 3 ? 'text-fuchsia-300 bg-fuchsia-500/15 border-fuchsia-500/30' : 'text-amber-300 bg-amber-500/20 border-amber-500/40';
+      pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${chaosColor}">⚡ Chaos Density: ${chaosLabel} (${fxCount})</span>`);
+
+      document.getElementById('audit-pills').innerHTML = pills.join('');
+    }
+
+    function applyLowEndClashFix() {
+      state.activeChunkIds.add('f-replace-808');
+      state.manualOverride = false;
+      renderModularBanks();
+      syncPromptFromState();
+      showToast('Added "Replace 808 with melodic bass" — Sub-60Hz clash resolved!', 'success');
+    }
+
+    // =========================================================================
+    // 10. CONSOLE ACTIONS (COPY, AUTO-FILL, CHAOS MUTATE, CLEAR, SAVE/LOAD)
+    // =========================================================================
+    function copyStylePrompt() {
+      const text = document.getElementById('live-prompt-textarea').value;
+      copyToClipboard(text, 'Style Prompt copied to clipboard!');
+    }
+
+    function copyMarkdownSheet() {
+      const g = getGenre();
+      const prompt = document.getElementById('live-prompt-textarea').value;
+      const arr = buildArrangementText();
+      const md = `# SUNO ARCHITECT — ${g.name} (${state.bpm} BPM)\n\n## Calibration\n- **Style Influence:** ${g.calibration.style}\n- **Weirdness:** ${g.calibration.weirdness}\n- **Audio Weight:** ${g.calibration.audio}\n\n## Style Prompt\n\`\`\`text\n${prompt}\n\`\`\`\n\n## Production End-Goal\n${g.endGoal}\n\n## Arrangement Blueprint\n\`\`\`text\n${arr}\n\`\`\``;
+      copyToClipboard(md, 'Full Markdown Production Sheet copied for GDocs!');
+    }
+
+    function synergyAutoFill() {
+      const g = getGenre();
+      g.recommendedChunks.forEach(id => state.activeChunkIds.add(id));
+      state.manualOverride = false;
+      renderModularBanks();
+      syncPromptFromState();
+      regenerateArrangement();
+      showToast(`Synergy Auto-Fill applied for ${g.name}!`, 'success');
+    }
+
+    function chaosMutate() {
+      const wildcards = CHUNKS.filter(c => c.subcat === 'wildcard' || c.bank === 'E');
+      const pick = wildcards[Math.floor(Math.random() * wildcards.length)];
+      if (pick) {
+        state.activeChunkIds.add(pick.id);
+        state.manualOverride = false;
+        renderModularBanks();
+        syncPromptFromState();
+        showToast(`Chaos Mutated: injected "${pick.label}"!`, 'warn');
+      }
+    }
+
+    function clearPatch() {
+      state.activeChunkIds.clear();
+      state.manualOverride = false;
+      document.getElementById('manual-override-badge').classList.add('hidden');
+      renderModularBanks();
+      syncPromptFromState();
+      showToast('Patchbay cleared.', 'info');
+    }
+
+    // Save / Load Custom Patches (localStorage)
+    function openPatchModal() {
+      document.getElementById('patch-modal-backdrop').classList.remove('hidden');
+      document.getElementById('patch-modal').classList.remove('hidden');
+      renderSavedPatchesList();
+    }
+
+    function closePatchModal() {
+      document.getElementById('patch-modal-backdrop').classList.add('hidden');
+      document.getElementById('patch-modal').classList.add('hidden');
+    }
+
+    function getSavedPatches() {
+      try { return JSON.parse(localStorage.getItem('suno_architect_patches') || '[]'); }
+      catch { return []; }
+    }
+
+    function saveCurrentPatch() {
+      const input = document.getElementById('patch-name-input');
+      const name = input.value.trim() || `${getGenre().name} (${state.bpm} BPM)`;
+      const patches = getSavedPatches();
+      patches.unshift({
+        id: Date.now(),
+        name,
+        genreId: state.genreId,
+        bpm: state.bpm,
+        promptMode: state.promptMode,
+        activeChunkIds: Array.from(state.activeChunkIds)
+      });
+      localStorage.setItem('suno_architect_patches', JSON.stringify(patches.slice(0, 20)));
+      input.value = '';
+      renderSavedPatchesList();
+      showToast(`Saved patch "${name}"!`, 'success');
+    }
+
+    function loadSavedPatch(id) {
+      const patch = getSavedPatches().find(p => p.id === id);
+      if (!patch) return;
+      state.genreId = patch.genreId;
+      state.bpm = patch.bpm;
+      state.promptMode = patch.promptMode || 'semicolon';
+      state.activeChunkIds = new Set(patch.activeChunkIds || []);
+      state.manualOverride = false;
+      document.getElementById('bpm-slider').value = state.bpm;
+      renderGenreSelector();
+      renderGenreDetails();
+      renderModularBanks();
+      syncPromptFromState();
+      regenerateArrangement();
+      closePatchModal();
+      showToast(`Loaded patch "${patch.name}"!`, 'success');
+    }
+
+    function deleteSavedPatch(id) {
+      const patches = getSavedPatches().filter(p => p.id !== id);
+      localStorage.setItem('suno_architect_patches', JSON.stringify(patches));
+      renderSavedPatchesList();
+    }
+
+    function renderSavedPatchesList() {
+      const list = document.getElementById('saved-patches-list');
+      const patches = getSavedPatches();
+      if (!patches.length) {
+        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-4 font-mono">No saved patches yet.</div>`;
+        return;
+      }
+      list.innerHTML = patches.map(p => `
+        <div class="flex items-center justify-between gap-2 bg-studio-bg border border-studio-border rounded-xl px-3 py-2">
+          <div>
+            <div class="text-xs font-semibold text-white">${p.name}</div>
+            <div class="text-[10px] font-mono text-slate-400">${p.bpm} BPM • ${p.activeChunkIds.length} chunks</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="loadSavedPatch(${p.id})" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-xs font-mono hover:bg-cyan-500/30">Load</button>
+            <button onclick="deleteSavedPatch(${p.id})" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-mono hover:bg-rose-500/25">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 11. ARRANGEMENT & LYRIC BLUEPRINT GENERATOR
+    // =========================================================================
+    function setArrSyntax(mode) {
+      state.arrSyntax = mode;
+      document.getElementById('arr-syntax-colon').className = mode === 'colon'
+        ? 'px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold'
+        : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white';
+      document.getElementById('arr-syntax-hyphen').className = mode === 'hyphen'
+        ? 'px-2.5 py-1 rounded-md bg-fuchsia-500/20 text-fuchsia-300 font-semibold'
+        : 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white';
+      renderArrangement();
+    }
+
+    function regenerateArrangement() {
+      const active = (bank) => CHUNKS.filter(c => c.bank === bank && state.activeChunkIds.has(c.id)).map(c => c.promptText);
+      const rhythm = active('B').slice(0, 2).join(', ') || 'crisp pocket drums';
+      const inst = active('C').slice(0, 3).join(', ') || 'signature lead synths';
+      const vocals = active('D');
+      const v1Vocal = vocals[0] || 'articulate rhythmic vocal delivery';
+      const v2Vocal = vocals[1] || vocals[0] || 'stripped-back deadpan spoken-word cadence';
+      const fx = active('E');
+      const mainFX = fx[0] || 'slashing fader-cut silence trails';
+      const breakdownFX = fx.find(x => x.includes('breakdown') || x.includes('drop')) || 'sudden stripped-back low-pass breakdown';
+
+      state.arrCues = {
+        intro: `${rhythm}, ${inst.split(',')[0]}, ${mainFX}`,
+        verse1: `${rhythm}, ${v1Vocal}`,
+        predrop: `${fx[1] || mainFX}, rising tension`,
+        chorus: `Full ${getGenre().name} explosion, ${inst}, ${v1Vocal}`,
+        breakdown: `${breakdownFX}, wide negative space`,
+        verse2: `Drums stripped back, ${v2Vocal}`,
+        finaldrop: `Maximum energy climax, ${inst}, ${active('F')[0] || 'crisp wide surgical mix'}`,
+        outro: `Abrupt hard stop into dead silence`
+      };
+      renderArrangement();
+    }
+
+    function formatTag(name, cue) {
+      return state.arrSyntax === 'colon' ? `[${name}: ${cue}]` : `[${name}-${cue}]`;
+    }
+
+    function buildArrangementText() {
+      const inlineOn = document.getElementById('arr-inline-interrupts')?.checked ?? state.arrInlineInterrupts;
+      const interrupt1 = inlineOn ? ' [ADVERSARIAL ORCHESTRA TRIPLET STAB]' : '';
+      const interrupt2 = inlineOn ? ' [FX HIT — FADER SILENCE]' : '';
+
+      return [
+        `${formatTag('Intro', state.arrCues.intro || '')}\n(Instrumental motif / chopped vocal primer)\n`,
+        `${formatTag('Verse 1', state.arrCues.verse1 || '')}\nLine 1 establishing the pocket${interrupt1}\nLine 2 locking the rhythmic cadence\n`,
+        `${formatTag('Pre-Drop', state.arrCues.predrop || '')}\n(Tension build into drop)\n`,
+        `${formatTag('Chorus', state.arrCues.chorus || '')}\nMain hook line 1${interrupt2}\nMain hook line 2\n`,
+        `${formatTag('Breakdown', state.arrCues.breakdown || '')}\n(muffled) Short spoken fakeout line before the door kicks open...\n`,
+        `${formatTag('Verse 2', state.arrCues.verse2 || '')}\nSecond verse persona shift${interrupt1}\nTight rhythmic turnaround\n`,
+        `${formatTag('Final Drop', state.arrCues.finaldrop || '')}\nExplosive final hook${interrupt2}\n`,
+        `${formatTag('Outro', state.arrCues.outro || '')}`
+      ].join('\n');
+    }
+
+    function renderArrangement() {
+      const editor = document.getElementById('arrangement-sections-editor');
+      const sections = [
+        { key: 'intro', label: 'Intro' },
+        { key: 'verse1', label: 'Verse 1' },
+        { key: 'predrop', label: 'Pre-Drop' },
+        { key: 'chorus', label: 'Chorus' },
+        { key: 'breakdown', label: 'Breakdown / Fakeout' },
+        { key: 'verse2', label: 'Verse 2' },
+        { key: 'finaldrop', label: 'Final Drop' },
+        { key: 'outro', label: 'Outro' }
+      ];
+
+      editor.innerHTML = sections.map(s => `
+        <div class="bg-studio-bg border border-studio-border rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-fuchsia-300">[${s.label}]</span>
+            <button onclick="openSectionKB('${s.key}')" class="text-[11px] font-mono text-cyan-300 hover:underline">KB Info ⓘ</button>
+          </div>
+          <input type="text" value="${(state.arrCues[s.key] || '').replace(/"/g, '&quot;')}"
+            oninput="updateArrCue('${s.key}', this.value)"
+            class="w-full bg-studio-panel border border-studio-border focus:border-fuchsia-500/60 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 outline-none" />
+        </div>
+      `).join('');
+
+      document.getElementById('arrangement-preview').textContent = buildArrangementText();
+    }
+
+    function updateArrCue(key, val) {
+      state.arrCues[key] = val;
+      document.getElementById('arrangement-preview').textContent = buildArrangementText();
+    }
+
+    function copyArrangementBlueprint() {
+      copyToClipboard(buildArrangementText(), 'Arrangement Blueprint copied to clipboard!');
+    }
+
+    // =========================================================================
+    // 12. INTEGRATED KNOWLEDGE BASE DRAWER & FULL KB REFERENCE TAB
+    // =========================================================================
+    function openChunkKB(id) {
+      const c = getChunk(id);
+      if (!c) return;
+      openKBDrawer({
+        type: 'chunk',
+        id: c.id,
+        category: BANK_META[c.bank].title,
+        title: c.label,
+        role: c.role,
+        parses: c.kb.parses,
+        pitfalls: c.kb.pitfalls,
+        snippet: c.kb.snippet,
+        synergies: c.synergyChunks || []
+      });
+    }
+
+    function openSectionKB(key) {
+      const s = SECTION_KB[key];
+      if (!s) return;
+      openKBDrawer({
+        type: 'section',
+        id: key,
+        category: 'Arrangement Section Tag',
+        title: s.title,
+        role: s.role,
+        parses: s.parses,
+        pitfalls: s.pitfalls,
+        snippet: s.snippet,
+        synergies: []
+      });
+    }
+
+    function openKBDrawer(item) {
+      state.drawerCurrentItem = item;
+      document.getElementById('drawer-category').textContent = item.category;
+      document.getElementById('drawer-title').textContent = item.title;
+      document.getElementById('drawer-role').textContent = item.role;
+      document.getElementById('drawer-parses').textContent = item.parses;
+      document.getElementById('drawer-pitfalls').textContent = item.pitfalls;
+      document.getElementById('drawer-snippet').textContent = item.snippet;
+
+      const synContainer = document.getElementById('drawer-synergies');
+      if (item.synergies && item.synergies.length) {
+        synContainer.innerHTML = item.synergies.map(sid => {
+          const sc = getChunk(sid);
+          if (!sc) return '';
+          const active = state.activeChunkIds.has(sid);
+          return `
+            <button onclick="addSynergyFromDrawer('${sid}')"
+              class="px-2 py-1 rounded-lg text-[11px] font-mono border transition ${
+                active ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : 'bg-studio-bg border-studio-border text-slate-300 hover:border-emerald-400'
+              }">
+              ${active ? '✓ ' : '+ '}${sc.label}
+            </button>
+          `;
+        }).join('');
+      } else {
+        synContainer.innerHTML = `<span class="text-slate-500 italic text-xs">Pairs flexibly across most active patches.</span>`;
+      }
+
+      const footer = document.getElementById('drawer-footer');
+      const toggleBtn = document.getElementById('drawer-toggle-btn');
+      if (item.type === 'chunk') {
+        footer.classList.remove('hidden');
+        const active = state.activeChunkIds.has(item.id);
+        toggleBtn.textContent = active ? 'Remove from Active Patch' : 'Add to Active Patch';
+        toggleBtn.onclick = () => {
+          toggleChunk(item.id);
+          openChunkKB(item.id);
+        };
+      } else {
+        footer.classList.add('hidden');
+      }
+
+      document.getElementById('kb-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('kb-drawer').classList.remove('translate-x-full');
+    }
+
+    function addSynergyFromDrawer(sid) {
+      state.activeChunkIds.add(sid);
+      state.manualOverride = false;
+      renderModularBanks();
+      syncPromptFromState();
+      if (state.drawerCurrentItem) openKBDrawer(state.drawerCurrentItem);
+      showToast(`Added synergy chunk: ${getChunk(sid)?.label}`, 'success');
+    }
+
+    function closeKBDrawer() {
+      document.getElementById('kb-drawer-backdrop').classList.add('hidden');
+      document.getElementById('kb-drawer').classList.add('translate-x-full');
+    }
+
+    function copyDrawerSnippet() {
+      if (state.drawerCurrentItem) {
+        copyToClipboard(state.drawerCurrentItem.snippet, 'KB Snippet copied!');
+      }
+    }
+
+    // FULL KB REFERENCE TAB
+    function renderKBTab() {
+      const categories = ['All', 'Genres', 'Instruments', 'Rhythm', 'Vocals', 'FX/Transitions', 'Mix Rules & Syntax'];
+      document.getElementById('kb-category-filters').innerHTML = categories.map(cat => `
+        <button onclick="setKBFilter('${cat}')"
+          class="px-3 py-1 rounded-lg text-xs font-mono border transition ${
+            state.kbFilter === cat
+              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-semibold'
+              : 'bg-studio-bg text-slate-400 border-studio-border hover:text-white'
+          }">
+          ${cat}
+        </button>
+      `).join('');
+
+      const query = (document.getElementById('kb-search-input')?.value || '').toLowerCase();
+
+      // Build unified KB index
+      const allEntries = [
+        ...GENRES.filter(g => g.id !== 'blank-custom').map(g => ({
+          cat: 'Genres', title: g.name, role: g.kb.role, parses: g.kb.parses, pitfalls: g.kb.pitfalls, snippet: g.kb.snippet, actionType: 'genre', actionId: g.id
+        })),
+        ...CHUNKS.map(c => {
+          const catMap = { A: 'Genres', B: 'Rhythm', C: 'Instruments', D: 'Vocals', E: 'FX/Transitions', F: 'Mix Rules & Syntax' };
+          return {
+            cat: catMap[c.bank], title: c.label, role: c.role, parses: c.kb.parses, pitfalls: c.kb.pitfalls, snippet: c.kb.snippet, actionType: 'chunk', actionId: c.id
+          };
+        }),
+        ...MIX_RULES_KB.map(r => ({
+          cat: 'Mix Rules & Syntax', title: r.title, role: r.role, parses: r.parses, pitfalls: r.pitfalls, snippet: r.snippet, actionType: 'rule', actionId: r.id
+        }))
+      ];
+
+      const filtered = allEntries.filter(e => {
+        const matchCat = state.kbFilter === 'All' || e.cat === state.kbFilter;
+        const matchQuery = !query || `${e.title} ${e.role} ${e.parses} ${e.pitfalls}`.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      document.getElementById('kb-cards-grid').innerHTML = filtered.map(e => `
+        <div class="bg-studio-bg border border-studio-border rounded-xl p-4 flex flex-col justify-between gap-3 hover:border-slate-600 transition">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-studio-panel border border-studio-border text-cyan-300">${e.cat}</span>
+              <span class="text-[10px] font-mono text-slate-500 truncate">${e.role}</span>
+            </div>
+            <h3 class="text-sm font-bold text-white">${e.title}</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">${e.parses}</p>
+            <div class="text-[11px] text-rose-300/90 bg-rose-500/5 border border-rose-500/20 rounded-lg p-2">
+              <strong class="font-mono">Guardrail:</strong> ${e.pitfalls}
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-studio-border/60">
+            <button onclick="copyToClipboard('${e.snippet.replace(/'/g, "\\'")}', 'Snippet copied!')" class="text-[11px] font-mono text-amber-300 hover:underline">Copy Snippet</button>
+            ${e.actionType === 'chunk' ? `
+              <button onclick="toggleChunk('${e.actionId}'); renderKBTab();" class="px-2.5 py-1 rounded-lg text-[11px] font-mono ${state.activeChunkIds.has(e.actionId) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-studio-card text-slate-200 border border-studio-border hover:border-emerald-400'}">
+                ${state.activeChunkIds.has(e.actionId) ? '✓ In Patch' : '+ Add to Patch'}
+              </button>
+            ` : e.actionType === 'genre' ? `
+              <button onclick="selectGenre('${e.actionId}'); switchTab('patchbay');" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                Load Genre
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setKBFilter(cat) {
+      state.kbFilter = cat;
+      renderKBTab();
+    }
+
+    // Boot application
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
