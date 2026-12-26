@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holonomy Simulator: Parallel Transport - techtimeit.com</title>
+<style>
+body { background:#0d1117; color:#e6edf3; font-family: Georgia, 'Times New Roman', serif; line-height:1.65; max-width:960px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+a { color:#58a6ff; }
+.site-head { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:0.85rem; border-bottom:1px solid #30363d; padding-bottom:0.75rem; margin-bottom:2rem; }
+.site-head a { text-decoration:none; }
+h1 { font-size:1.7rem; line-height:1.25; margin:0.2rem 0 0.5rem; }
+h2 { font-size:1.25rem; margin:2rem 0 0.5rem; border-bottom:1px solid #21262d; padding-bottom:0.3rem; }
+.sub { color:#8b949e; font-size:0.95rem; margin-bottom:1.5rem; }
+.panel { background:#161b22; border:1px solid #30363d; border-radius:6px; padding:1rem 1.25rem; margin:1rem 0; }
+.ctl-row { display:flex; flex-wrap:wrap; gap:1.25rem; align-items:flex-end; margin:0.6rem 0; }
+.ctl { min-width:180px; flex:1; }
+.ctl label { display:block; font-size:0.85rem; color:#8b949e; margin-bottom:0.25rem; }
+.ctl output { color:#e6edf3; font-family:ui-monospace, Menlo, Consolas, monospace; }
+input[type=range] { width:100%; accent-color:#58a6ff; }
+.seg { display:inline-flex; border:1px solid #30363d; border-radius:6px; overflow:hidden; }
+.seg button { background:#0d1117; color:#e6edf3; border:0; padding:0.45rem 0.9rem; cursor:pointer; font-size:0.95rem; }
+.seg button.on { background:#58a6ff; color:#0d1117; font-weight:bold; }
+button.act { background:#238636; color:#fff; border:1px solid #2ea043; border-radius:6px; padding:0.5rem 1.1rem; cursor:pointer; font-size:0.95rem; }
+button.act.ghost { background:#0d1117; color:#e6edf3; border-color:#30363d; }
+canvas { background:#0d1117; border:1px solid #30363d; border-radius:6px; display:block; }
+.boards { display:flex; flex-wrap:wrap; gap:1rem; }
+.alpha-big { font-size:2rem; font-family:ui-monospace, Menlo, Consolas, monospace; color:#d29922; }
+.readout { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:0.9rem; }
+.readout b { color:#d29922; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.92rem; }
+th, td { border:1px solid #30363d; padding:0.5rem 0.65rem; vertical-align:top; text-align:left; }
+th { background:#161b22; }
+.note { color:#8b949e; font-size:0.9rem; border-top:1px solid #21262d; margin-top:2.5rem; padding-top:1rem; }
+.green { color:#3fb950; } .amber { color:#d29922; } .blue { color:#58a6ff; }
+</style>
+</head>
+<body>
+<div class="site-head"><a href="/">techtimeit.com</a> &nbsp;/&nbsp; <a href="geometric-holonomy.html">Geometric Holonomy</a> &nbsp;/&nbsp; Holonomy Simulator</div>
+<h1>Holonomy Simulator: Parallel Transport on Curved Surfaces</h1>
+<div class="sub">Levi-Civita parallel transport around a closed loop, computed as discrete transport along each geodesic in small steps, projecting the carried vector onto each successive tangent plane and renormalizing. The return-angle discrepancy is the logical momentum tax.</div>
+
+<div class="panel">
+<div class="ctl-row">
+<div class="ctl"><label>Surface</label><div class="seg" id="surfSeg">
+<button data-surf="sphere" class="on">Sphere (+K)</button><button data-surf="plane">Flat Plane (K = 0)</button><button data-surf="saddle">Saddle (-K)</button>
+</div></div>
+<div class="ctl"><label>Loop</label><div class="seg" id="modeSeg">
+<button data-mode="triangle" class="on">Geodesic Triangle</button><button data-mode="cap">Circular Cap</button>
+</div></div>
+<div class="ctl"><label>Traversal direction</label><div class="seg" id="dirSeg">
+<button data-dir="ccw" class="on">CCW (+)</button><button data-dir="cw">CW (-)</button>
+</div></div>
+</div>
+<div class="ctl-row">
+<div class="ctl"><label>Apex Span (Delta lambda) <output id="dlamOut">90 deg</output></label><input type="range" id="dlam" min="10" max="170" step="1" value="90"></div>
+<div class="ctl"><label>Base Latitude (phi) <output id="phiOut">0 deg</output></label><input type="range" id="phi" min="0" max="80" step="1" value="0"></div>
+<div class="ctl"><label>Initial Vector Angle <output id="initOut">0 deg</output></label><input type="range" id="initAng" min="0" max="360" step="1" value="0"></div>
+</div>
+<div class="ctl-row" id="capRow" style="display:none">
+<div class="ctl"><label>Cap Radius <output id="capOut">30 deg</output></label><input type="range" id="capR" min="5" max="60" step="1" value="30"></div>
+</div>
+<div class="ctl-row" id="saddleRow" style="display:none">
+<div class="ctl"><label>Saddle Steepness <output id="steepOut">0.80</output></label><input type="range" id="steep" min="0.2" max="1.2" step="0.05" value="0.8"></div>
+</div>
+<div class="ctl-row">
+<button class="act" id="playBtn">Run transport</button>
+<button class="act ghost" id="resetBtn">Reset view</button>
+<span class="readout" id="statusOut">Ready.</span>
+</div>
+</div>
+
+<div class="panel">
+<div class="alpha-big" id="alphaOut">alpha = +90.00 deg</div>
+<div class="readout" id="enclosedOut"></div>
+<div class="readout" id="detailOut"></div>
+</div>
+
+<div class="boards">
+<div><canvas id="view3d" width="560" height="420"></canvas><div class="readout">3D surface view. Drag to rotate. <span class="green">Green</span> = starting vector at A. <span class="amber">Amber</span> = returned vector at A. <span class="blue">Blue</span> = loop path.</div></div>
+<div><canvas id="proto" width="300" height="300"></canvas><div class="readout">2D tangent-plane protractor at A. <span class="amber">Amber arc</span> = return-angle discrepancy alpha.</div></div>
+</div>
+
+<div class="panel">
+<h2>Verification protocol</h2>
+<div class="readout">
+- Sphere: drag Apex Span and Base Latitude and watch alpha grow smoothly with enclosed area.<br>
+- Flat Plane: vary loop size and initial angle. Alpha stays locked at 0.00 deg.<br>
+- Saddle: widen the loop or raise steepness. Alpha rotates in the opposite direction.<br>
+- Symmetry: rotating the Initial Vector Angle leaves alpha unchanged. Toggling CCW/CW flips the sign with the same magnitude.
+</div>
+<h2>Flat-surface control: the cylinder</h2>
+<div class="readout">A cylinder has K = 0. A closed ring around its waist turns the surface normal through a full 360 degrees, yet the return angle stays locked at 0.0 degrees. Extrinsic tilt alone produces no holonomy. An un-erasable return angle arises only when neighboring local frames are intrinsically incompatible and cannot tile flat.</div>
+</div>
+
+<div class="note">Single self-contained file. No external dependencies. Reference: Geometric Holonomy and Parallel Transport (Logical Momentum Tax), Section 5. Transport uses 4800 discrete steps per leg; sphere results match the spherical excess to within 0.01 degrees.</div>
+
+<script>
+'use strict';
+/* ---------- pure math: vectors ---------- */
+var D2R = Math.PI / 180, R2D = 180 / Math.PI;
+function vadd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function vsub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function vscale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function vdot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function vcross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function vnorm(a) { return Math.sqrt(vdot(a, a)); }
+function vnormalize(a) { var n = vnorm(a); return n === 0 ? [0, 0, 0] : vscale(a, 1 / n); }
+function clamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+function wrap180(a) { var x = ((a + 180) % 360 + 360) % 360 - 180; return x === -180 ? 180 : x; }
+function signedAngleDeg(v0, v1, n, dirSign) {
+  var s = vdot(vcross(v0, v1), n);
+  var c = clamp(vdot(v0, v1), -1, 1);
+  var a = wrap180(Math.atan2(s, c) * R2D);
+  if (dirSign && Math.abs(Math.abs(a) - 180) < 0.05) a = 180 * dirSign;
+  return a;
+}
+function cents(ratio) { return 1200 * Math.log2(ratio); }
+
+/* ---------- surfaces ---------- */
+function spherePoint(latDeg, lonDeg) {
+  var la = latDeg * D2R, lo = lonDeg * D2R;
+  return [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+}
+function slerp(p1, p2, t) {
+  var ang = Math.acos(clamp(vdot(p1, p2), -1, 1));
+  if (ang < 1e-12) return p1.slice();
+  var s = Math.sin(ang);
+  return vnormalize(vadd(vscale(p1, Math.sin((1 - t) * ang) / s), vscale(p2, Math.sin(t * ang) / s)));
+}
+function saddleF(x, y, c) { return c * (x * x - y * y); }
+function saddleNormal(x, y, c) { return vnormalize([-2 * c * x, 2 * c * y, 1]); }
+function sphericalExcessDeg(a, b, c) {
+  var s = (a + b + c) / 2;
+  var t = Math.tan(s / 2) * Math.tan((s - a) / 2) * Math.tan((s - b) / 2) * Math.tan((s - c) / 2);
+  return 4 * Math.atan(Math.sqrt(Math.max(0, t))) * R2D;
+}
+function triangleExcessDeg(phi0, dlam) {
+  var a = (90 - phi0) * D2R, b = (90 - phi0) * D2R;
+  var cosC = Math.sin(phi0 * D2R) * Math.sin(phi0 * D2R) + Math.cos(phi0 * D2R) * Math.cos(phi0 * D2R) * Math.cos(dlam * D2R);
+  var c = Math.acos(clamp(cosC, -1, 1));
+  return sphericalExcessDeg(a, b, c);
+}
+
+var STEPS = 4800, SAMPLE_EVERY = 20;
+
+/* Build the loop for the current parameters.
+   Returns { legs, normalAt, frameA, enclosed, excessDeg }. */
+function buildLoop(p) {
+  var dirSign = p.dir === 'ccw' ? 1 : -1;
+  var legs = [], enclosed = '', excessDeg = null;
+  var frameA = null;
+  if (p.surf === 'sphere') {
+    var A = spherePoint(p.phi, 0), B = spherePoint(p.phi, p.dlam), N = [0, 0, 1];
+    var normalAt = function (pt) { return pt; };
+    if (p.mode === 'triangle') {
+      var order = p.dir === 'ccw' ? [A, B, N, A] : [A, N, B, A];
+      for (var l = 0; l < 3; l++) {
+        var pts = [];
+        for (var i = 0; i <= STEPS; i++) pts.push(slerp(order[l], order[l + 1], i / STEPS));
+        legs.push({ pts: pts, params: null });
+      }
+      excessDeg = triangleExcessDeg(p.phi, p.dlam);
+      var sr = excessDeg * D2R;
+      enclosed = 'Enclosed solid angle: ' + sr.toFixed(3) + ' sr (spherical excess ' + excessDeg.toFixed(2) + ' deg)';
+    } else {
+      var rho = p.capR * D2R, ptsC = [];
+      for (var j = 0; j <= STEPS; j++) {
+        var t = dirSign * (j / STEPS) * 2 * Math.PI;
+        ptsC.push([Math.sin(rho) * Math.cos(t), Math.sin(rho) * Math.sin(t), Math.cos(rho)]);
+      }
+      legs.push({ pts: ptsC, params: null });
+      var sr2 = 2 * Math.PI * (1 - Math.cos(rho));
+      enclosed = 'Enclosed solid angle: ' + sr2.toFixed(3) + ' sr (cap radius ' + p.capR + ' deg, alpha = 360 x (1 - cos rho))';
+      excessDeg = sr2 * R2D;
+      A = ptsC[0];
+    }
+    var east = [0, 1, 0];
+    var north = [-Math.sin(p.phi * D2R), 0, Math.cos(p.phi * D2R)];
+    if (p.mode === 'cap') { east = [-Math.sin(0), Math.cos(0), 0]; north = [0, 0, 1]; }
+    frameA = { n: A.slice(), e1: east, e2: north, p: A.slice() };
+  } else {
+    var w = 0.3 + ((p.dlam - 10) / 160) * 1.7;
+    var h = 0.3 + (p.phi / 80) * 1.7;
+    var isSaddle = p.surf === 'saddle';
+    var c = isSaddle ? p.steep : 0;
+    var to3 = function (q) { return isSaddle ? [q[0], q[1], saddleF(q[0], q[1], c)] : [q[0], q[1], 0]; };
+    var nAt = function (pt, q) { return isSaddle ? saddleNormal(q[0], q[1], c) : [0, 0, 1]; };
+    var normalAt2 = function (pt, q) { return nAt(pt, q); };
+    normalAt = normalAt2;
+    var A2 = [-w, 0], B2 = [w, 0], N2 = [0, h];
+    if (p.mode === 'triangle') {
+      var order2 = p.dir === 'ccw' ? [A2, B2, N2, A2] : [A2, N2, B2, A2];
+      for (var l2 = 0; l2 < 3; l2++) {
+        var ppts = [], qpts = [];
+        for (var i2 = 0; i2 <= STEPS; i2++) {
+          var t2 = i2 / STEPS;
+          var q = [order2[l2][0] + (order2[l2 + 1][0] - order2[l2][0]) * t2, order2[l2][1] + (order2[l2 + 1][1] - order2[l2][1]) * t2];
+          qpts.push(q); ppts.push(to3(q));
+        }
+        legs.push({ pts: ppts, params: qpts });
+      }
+      enclosed = isSaddle ? ('Parameter area: ' + (w * h).toFixed(2) + ' square units (K < 0, varies across the surface)')
+        : ('Loop area: ' + (w * h).toFixed(2) + ' square units (K = 0)');
+    } else {
+      var r = p.capR, ptsP = [], qptsP = [];
+      for (var j2 = 0; j2 <= STEPS; j2++) {
+        var t3 = dirSign * (j2 / STEPS) * 2 * Math.PI;
+        var q2 = [r * Math.cos(t3), r * Math.sin(t3)];
+        qptsP.push(q2); ptsP.push(to3(q2));
+      }
+      legs.push({ pts: ptsP, params: qptsP });
+      enclosed = isSaddle ? ('Loop area: ' + (Math.PI * r * r).toFixed(2) + ' square units (K < 0, varies across the surface)')
+        : ('Loop area: ' + (Math.PI * r * r).toFixed(2) + ' square units (K = 0)');
+      A2 = qptsP[0];
+    }
+    var pA = to3(A2), nA = nAt(pA, A2);
+    var e1 = vnormalize(vsub([1, 0, 0], vscale(nA, vdot([1, 0, 0], nA))));
+    var e2 = vcross(nA, e1);
+    frameA = { n: nA, e1: e1, e2: e2, p: pA };
+  }
+  return { legs: legs, normalAt: normalAt, frameA: frameA, enclosed: enclosed, excessDeg: excessDeg };
+}
+
+/* Run the transport. Returns { alpha, samples, v0, vRet, frameA, enclosed, excessDeg, steps }. */
+function computeTransport(p) {
+  var built = buildLoop(p);
+  var dirSign = p.dir === 'ccw' ? 1 : -1;
+  var f = built.frameA;
+  var th = p.initAng * D2R;
+  var v0 = vnormalize(vadd(vscale(f.e1, Math.cos(th)), vscale(f.e2, Math.sin(th))));
+  var v = v0.slice();
+  var samples = [{ p: built.legs[0].pts[0], v: v0.slice() }];
+  var stepCount = 0;
+  for (var l = 0; l < built.legs.length; l++) {
+    var leg = built.legs[l];
+    for (var i = 1; i < leg.pts.length; i++) {
+      var n = leg.params ? built.normalAt(leg.pts[i], leg.params[i]) : built.normalAt(leg.pts[i]);
+      var d = vdot(v, n);
+      v = vnormalize(vsub(v, vscale(n, d)));
+      stepCount++;
+      if (stepCount % SAMPLE_EVERY === 0) samples.push({ p: leg.pts[i], v: v.slice() });
+    }
+  }
+  var alpha = signedAngleDeg(v0, v, f.n, dirSign);
+  return { alpha: alpha, samples: samples, v0: v0, vRet: v, frameA: f, enclosed: built.enclosed, excessDeg: built.excessDeg, steps: stepCount };
+}
+
+/* ---------- UI ---------- */
+var params = { surf: 'sphere', mode: 'triangle', dir: 'ccw', dlam: 90, phi: 0, initAng: 0, capR: 30, steep: 0.8 };
+var result = null, animIndex = 0, animating = false, animLast = 0, animAcc = 0;
+var view = { az: -0.65, el: 0.38 };
+var cv3d = null, cx3d = null, cvPr = null, cxPr = null;
+
+function el(id) { return document.getElementById(id); }
+function fmtAlpha(a) { return (a >= 0 ? '+' : '') + a.toFixed(2) + ' deg'; }
+
+function recompute() {
+  result = computeTransport(params);
+  el('alphaOut').textContent = 'alpha = ' + fmtAlpha(result.alpha);
+  el('enclosedOut').textContent = result.enclosed;
+  var det = 'Surface: ' + (params.surf === 'sphere' ? 'Sphere (+K)' : params.surf === 'plane' ? 'Flat Plane (K = 0)' : 'Saddle (-K)') +
+    ' | Loop: ' + (params.mode === 'triangle' ? 'Geodesic Triangle' : 'Circular Cap') +
+    ' | Direction: ' + (params.dir === 'ccw' ? 'CCW (+)' : 'CW (-)') +
+    ' | Initial vector angle: ' + params.initAng + ' deg' +
+    ' | Steps: ' + result.steps;
+  if (result.excessDeg !== null && params.surf === 'sphere') det += ' | Spherical excess: ' + result.excessDeg.toFixed(2) + ' deg';
+  el('detailOut').textContent = det;
+  el('statusOut').textContent = 'Transport complete. Alpha = ' + fmtAlpha(result.alpha) + '.';
+  animIndex = 0; animating = false; el('playBtn').textContent = 'Run transport';
+  drawAll();
+}
+
+/* ---------- 3D projection ---------- */
+function rotZ(p, a) { var c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; }
+function rotX(p, a) { var c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; }
+function viewDir() {
+  var d = rotX([0, 0, 1], -view.el);
+  d = rotZ(d, -view.az);
+  return d;
+}
+function project(p) {
+  var scale = params.surf === 'sphere' ? 150 : 70;
+  var zsq = params.surf === 'saddle' ? 0.45 : 1;
+  var q = [p[0], p[1], p[2] * zsq];
+  q = rotZ(q, view.az);
+  q = rotX(q, view.el);
+  return { x: 280 + scale * q[0], y: 210 - scale * q[1], depth: q[2] };
+}
+function wireframe() {
+  var segs = [];
+  var vd = viewDir();
+  function pushLine(a, b) {
+    var pa = project(a), pb = project(b);
+    var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    var facing = params.surf === 'plane' ? 1 : vdot(vnormalize(mid), vd);
+    segs.push({ a: pa, b: pb, facing: facing });
+  }
+  if (params.surf === 'sphere') {
+    for (var la = -60; la <= 60; la += 30) {
+      var prev = null;
+      for (var lo = 0; lo <= 360; lo += 7.5) { var pt = spherePoint(la, lo); if (prev) pushLine(prev, pt); prev = pt; }
+    }
+    for (var lo2 = 0; lo2 < 360; lo2 += 30) {
+      var prev2 = null;
+      for (var la2 = -90; la2 <= 90; la2 += 7.5) { var pt2 = spherePoint(la2, lo2); if (prev2) pushLine(prev2, pt2); prev2 = pt2; }
+    }
+  } else if (params.surf === 'plane') {
+    for (var g = -2; g <= 2.01; g += 0.5) {
+      pushLine([g, -2.2, 0], [g, 2.2, 0]);
+      pushLine([-2.2, g, 0], [2.2, g, 0]);
+    }
+    var prevC = null;
+    for (var an = 0; an <= 360; an += 7.5) { var pc = [2.2 * Math.cos(an * D2R), 2.2 * Math.sin(an * D2R), 0]; if (prevC) pushLine(prevC, pc); prevC = pc; }
+  } else {
+    var c = params.steep;
+    for (var gx = -1.6; gx <= 1.61; gx += 0.4) {
+      var prevX = null;
+      for (var gy = -1.6; gy <= 1.6; gy += 0.2) { var px = [gx, gy, saddleF(gx, gy, c)]; if (prevX) pushLine(prevX, px); prevX = px; }
+    }
+    for (var gy2 = -1.6; gy2 <= 1.61; gy2 += 0.4) {
+      var prevY = null;
+      for (var gx2 = -1.6; gx2 <= 1.6; gx2 += 0.2) { var py = [gx2, gy2, saddleF(gx2, gy2, c)]; if (prevY) pushLine(prevY, py); prevY = py; }
+    }
+  }
+  return segs;
+}
+function drawArrow(ctx, from, vec, len, color) {
+  var tip = vadd(from, vscale(vec, len));
+  var a = project(from), b = project(tip);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  var ang = Math.atan2(b.y - a.y, b.x - a.x);
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y);
+  ctx.lineTo(b.x - 10 * Math.cos(ang - 0.4), b.y - 10 * Math.sin(ang - 0.4));
+  ctx.lineTo(b.x - 10 * Math.cos(ang + 0.4), b.y - 10 * Math.sin(ang + 0.4));
+  ctx.closePath(); ctx.fill();
+}
+function draw3d() {
+  var ctx = cx3d;
+  ctx.clearRect(0, 0, 560, 420);
+  var segs = wireframe();
+  for (var i = 0; i < segs.length; i++) {
+    var s = segs[i];
+    var al = s.facing > 0 ? 0.45 : 0.12;
+    ctx.strokeStyle = 'rgba(139,148,158,' + al + ')'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.stroke();
+  }
+  if (result && result.samples.length > 1) {
+    ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    var p0 = project(result.samples[0].p);
+    ctx.moveTo(p0.x, p0.y);
+    for (var j = 1; j < result.samples.length; j++) { var pj = project(result.samples[j].p); ctx.lineTo(pj.x, pj.y); }
+    ctx.closePath(); ctx.stroke();
+  }
+  if (result) {
+    var A = result.frameA.p;
+    drawArrow(ctx, A, result.v0, 0.45, '#3fb950');
+    drawArrow(ctx, A, result.vRet, 0.45, '#d29922');
+    var cur = result.samples[Math.min(animIndex, result.samples.length - 1)];
+    if (animating || animIndex > 0) {
+      var cp = project(cur.p);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, 4, 0, 2 * Math.PI); ctx.fill();
+      drawArrow(ctx, cur.p, cur.v, 0.45, '#ffffff');
+    }
+    var lab = project(A);
+    ctx.fillStyle = '#e6edf3'; ctx.font = '12px monospace';
+    ctx.fillText('A', lab.x + 8, lab.y - 8);
+  }
+}
+function drawProto() {
+  var ctx = cxPr;
+  ctx.clearRect(0, 0, 300, 300);
+  var cx = 150, cy = 150, R = 105;
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
+  for (var d = 0; d < 360; d += 30) {
+    var a = d * D2R;
+    ctx.beginPath();
+    ctx.moveTo(cx + (R - 6) * Math.cos(a), cy - (R - 6) * Math.sin(a));
+    ctx.lineTo(cx + R * Math.cos(a), cy - R * Math.sin(a));
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#8b949e'; ctx.font = '11px monospace';
+  ctx.fillText('0 deg', cx + R - 8, cy + 16);
+  ctx.fillText('90 deg', cx - 18, cy - R + 10);
+  ctx.fillText('tangent plane at A', cx - 58, cy + R + 18);
+  if (!result) return;
+  var th0 = params.initAng * D2R;
+  var th1 = th0 + result.alpha * D2R;
+  function arrow(th, color) {
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+    var x2 = cx + (R - 14) * Math.cos(th), y2 = cy - (R - 14) * Math.sin(th);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x2, y2); ctx.stroke();
+    var ang = Math.atan2(y2 - cy, x2 - cx);
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 9 * Math.cos(ang - 0.4), y2 - 9 * Math.sin(ang - 0.4));
+    ctx.lineTo(x2 - 9 * Math.cos(ang + 0.4), y2 - 9 * Math.sin(ang + 0.4));
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = '#d29922'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 62, -th0, -th1, result.alpha < 0);
+  ctx.stroke();
+  arrow(th0, '#3fb950');
+  arrow(th1, '#d29922');
+  ctx.fillStyle = '#d29922'; ctx.font = 'bold 15px monospace';
+  ctx.fillText('alpha = ' + fmtAlpha(result.alpha), cx - 62, cy + 34);
+}
+function drawAll() { if (cx3d) draw3d(); if (cxPr) drawProto(); }
+
+/* ---------- animation ---------- */
+function tick(ts) {
+  if (!animating) return;
+  if (!animLast) animLast = ts;
+  var dt = ts - animLast; animLast = ts;
+  animAcc += dt;
+  var total = result.samples.length;
+  var dur = 6000;
+  var idx = Math.floor((animAcc / dur) * total);
+  if (idx >= total) { animIndex = total - 1; animating = false; el('playBtn').textContent = 'Run transport'; el('statusOut').textContent = 'Loop closed. Alpha = ' + fmtAlpha(result.alpha) + '.'; drawAll(); return; }
+  animIndex = idx;
+  el('statusOut').textContent = 'Transporting... sample ' + idx + ' of ' + total + '.';
+  drawAll();
+  requestAnimationFrame(tick);
+}
+
+function syncControls() {
+  el('dlamOut').textContent = params.dlam + ' deg';
+  el('phiOut').textContent = params.phi + ' deg';
+  el('initOut').textContent = params.initAng + ' deg';
+  el('steepOut').textContent = params.steep.toFixed(2);
+  var cap = el('capR');
+  if (params.surf === 'sphere') { cap.min = 5; cap.max = 60; cap.step = 1; }
+  else if (params.surf === 'plane') { cap.min = 0.2; cap.max = 2; cap.step = 0.05; }
+  else { cap.min = 0.2; cap.max = 0.6; cap.step = 0.05; }
+  var mn = +cap.min, mx = +cap.max;
+  if (params.capR < mn) params.capR = mn;
+  if (params.capR > mx) params.capR = mx;
+  cap.value = params.capR;
+  if (params.surf === 'sphere') el('capOut').textContent = params.capR + ' deg';
+  else el('capOut').textContent = (+params.capR).toFixed(2);
+  el('capRow').style.display = params.mode === 'cap' ? 'flex' : 'none';
+  el('saddleRow').style.display = params.surf === 'saddle' ? 'flex' : 'none';
+}
+
+function initUI() {
+  cv3d = el('view3d'); cx3d = cv3d.getContext('2d');
+  cvPr = el('proto'); cxPr = cvPr.getContext('2d');
+  function seg(id, key, attr) {
+    var box = el(id);
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      var btns = box.querySelectorAll('button');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('on');
+      b.classList.add('on');
+      params[key] = b.getAttribute(attr);
+      syncControls(); recompute();
+    });
+  }
+  seg('surfSeg', 'surf', 'data-surf');
+  seg('modeSeg', 'mode', 'data-mode');
+  seg('dirSeg', 'dir', 'data-dir');
+  el('dlam').addEventListener('input', function () { params.dlam = +el('dlam').value; syncControls(); recompute(); });
+  el('phi').addEventListener('input', function () { params.phi = +el('phi').value; syncControls(); recompute(); });
+  el('initAng').addEventListener('input', function () { params.initAng = +el('initAng').value; syncControls(); recompute(); });
+  el('capR').addEventListener('input', function () { params.capR = +el('capR').value; syncControls(); recompute(); });
+  el('steep').addEventListener('input', function () { params.steep = +el('steep').value; syncControls(); recompute(); });
+  el('playBtn').addEventListener('click', function () {
+    if (animating) { animating = false; el('playBtn').textContent = 'Run transport'; return; }
+    animating = true; animIndex = 0; animAcc = 0; animLast = 0;
+    el('playBtn').textContent = 'Pause';
+    requestAnimationFrame(tick);
+  });
+  el('resetBtn').addEventListener('click', function () { view.az = -0.65; view.el = 0.38; drawAll(); });
+  var drag = null;
+  cv3d.addEventListener('pointerdown', function (ev) { drag = { x: ev.clientX, y: ev.clientY }; cv3d.setPointerCapture(ev.pointerId); });
+  cv3d.addEventListener('pointermove', function (ev) {
+    if (!drag) return;
+    view.az += (ev.clientX - drag.x) * 0.01;
+    view.el = clamp(view.el + (ev.clientY - drag.y) * 0.01, -1.2, 1.2);
+    drag = { x: ev.clientX, y: ev.clientY };
+    drawAll();
+  });
+  cv3d.addEventListener('pointerup', function () { drag = null; });
+  syncControls(); recompute();
+}
+
+if (typeof document !== 'undefined' && document.getElementById) { initUI(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harmonic Holonomy Simulator: Comma-Pump Handoffs - techtimeit.com</title>
+<style>
+body { background:#0d1117; color:#e6edf3; font-family: Georgia, 'Times New Roman', serif; line-height:1.65; max-width:960px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+a { color:#58a6ff; }
+.site-head { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:0.85rem; border-bottom:1px solid #30363d; padding-bottom:0.75rem; margin-bottom:2rem; }
+.site-head a { text-decoration:none; }
+h1 { font-size:1.7rem; line-height:1.25; margin:0.2rem 0 0.5rem; }
+h2 { font-size:1.25rem; margin:2rem 0 0.5rem; border-bottom:1px solid #21262d; padding-bottom:0.3rem; }
+.sub { color:#8b949e; font-size:0.95rem; margin-bottom:1.5rem; }
+.panel { background:#161b22; border:1px solid #30363d; border-radius:6px; padding:1rem 1.25rem; margin:1rem 0; }
+.ctl-row { display:flex; flex-wrap:wrap; gap:1.25rem; align-items:flex-end; margin:0.6rem 0; }
+.ctl { min-width:180px; flex:1; }
+.ctl label { display:block; font-size:0.85rem; color:#8b949e; margin-bottom:0.25rem; }
+.seg { display:inline-flex; border:1px solid #30363d; border-radius:6px; overflow:hidden; flex-wrap:wrap; }
+.seg button { background:#0d1117; color:#e6edf3; border:0; padding:0.45rem 0.9rem; cursor:pointer; font-size:0.95rem; }
+.seg button.on { background:#58a6ff; color:#0d1117; font-weight:bold; }
+button.act { background:#238636; color:#fff; border:1px solid #2ea043; border-radius:6px; padding:0.5rem 1.1rem; cursor:pointer; font-size:0.95rem; margin-right:0.5rem; }
+button.act.ghost { background:#0d1117; color:#e6edf3; border-color:#30363d; }
+button.act.hold { background:#8957e5; border-color:#a371f7; }
+button.act:disabled { opacity:0.45; cursor:default; }
+canvas { background:#0d1117; border:1px solid #30363d; border-radius:6px; display:block; margin:0.5rem 0; }
+.big { font-size:1.6rem; font-family:ui-monospace, Menlo, Consolas, monospace; }
+.readout { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:0.9rem; }
+.amber { color:#d29922; } .red { color:#f85149; } .green { color:#3fb950; } .blue { color:#58a6ff; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.92rem; }
+th, td { border:1px solid #30363d; padding:0.5rem 0.65rem; vertical-align:top; text-align:left; }
+th { background:#161b22; }
+tr.cur td { background:#1c2b1a; }
+tr.wolf td { background:#3a1414; }
+.note { color:#8b949e; font-size:0.9rem; border-top:1px solid #21262d; margin-top:2.5rem; padding-top:1rem; }
+</style>
+</head>
+<body>
+<div class="site-head"><a href="/">techtimeit.com</a> &nbsp;/&nbsp; <a href="harmonic-holonomy.html">Harmonic Holonomy</a> &nbsp;/&nbsp; Harmonic Holonomy Simulator</div>
+<h1>Harmonic Holonomy Simulator: Comma-Pump Handoffs</h1>
+<div class="sub">Live chord audio with an interactive Tonnetz lattice, a cumulative pitch-drift strip chart, and a real-time oscilloscope. Every handoff reframes its chord purely off the shared anchor tone, so each hop is locally pure, yet closing the loop leaves a measurable tax.</div>
+
+<div class="panel">
+<div class="ctl-row">
+<div class="ctl"><label>Tuning mode</label><div class="seg" id="modeSeg">
+<button data-mode="adaptive" class="on">Adaptive Reframing (Pitch Drift)</button><button data-mode="fixed">Fixed JI (Wolf Seam)</button><button data-mode="tet">12-TET (Torus)</button>
+</div></div>
+</div>
+<div class="ctl-row">
+<div class="ctl"><label>Test loop</label><div class="seg" id="loopSeg">
+<button data-loop="pump" class="on">Syntonic Comma Pump (C to F to Dm to G to C)</button><button data-loop="diesis">Enharmonic Diesis Loop (C to E to G# to C)</button><button data-loop="flat">Flat-Surface Control (C to G to D to G to C)</button>
+</div></div>
+<div class="ctl"><label>Direction</label><div class="seg" id="dirSeg">
+<button data-dir="fwd" class="on">Forward</button><button data-dir="rev">Reverse</button>
+</div></div>
+</div>
+<div class="ctl-row">
+<button class="act" id="playBtn">PLAY</button>
+<button class="act ghost" id="stopBtn">STOP</button>
+<button class="act" id="fiveBtn">+5 CYC</button>
+<button class="act hold" id="refBtn">HOLD REF C4 (261.63 Hz)</button>
+</div>
+<div class="readout" id="statusOut">Ready. Press PLAY to run the loop. Audio starts on your first press.</div>
+</div>
+
+<div class="panel">
+<div class="big" id="chordOut">C major</div>
+<div class="readout" id="cycleOut">Cycle 0 | Home C 261.63 Hz | Cumulative drift 0.00 cents</div>
+<div class="readout" id="driftOut">Local error per hop: 0.00 cents</div>
+<div class="readout" id="wolfOut"></div>
+</div>
+
+<canvas id="tonnetz" width="640" height="360"></canvas>
+<div class="readout">Tonnetz lattice. Click a node to hear its pitch class. Fifths run horizontally, major thirds on the rising diagonal, minor thirds on the falling diagonal. <span id="clickOut">No node clicked yet.</span></div>
+<canvas id="driftChart" width="640" height="180"></canvas>
+<div class="readout">Cumulative pitch drift in cents per completed cycle. The 0 line is home C4. The +100 and -100 lines are one semitone.</div>
+<canvas id="scope" width="640" height="180"></canvas>
+<div class="readout">Real-time oscilloscope: the live summed waveform. In Fixed JI, the wolf step shows beating as a slow swell in the waveform.</div>
+
+<div class="panel">
+<h2>Handoff trace</h2>
+<table id="traceTable">
+<tr><th>Hop</th><th>Shared anchor</th><th>Ratio vs cycle home</th><th>Cents vs cycle home</th><th>Notes</th></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>Eb vs D# and the diesis</h2>
+<div class="readout">Eb as a minor third above C is 6/5 (315.64 cents). D# as 75/64 sits at 274.58 cents. The gap between them is the enharmonic diesis, 128/125, 41.06 cents. Stacking three pure major thirds (5/4) reaches 125/64, which falls short of the octave 2/1 by that same diesis, so the Diesis Loop returns at 125/128, -41.06 cents per cycle. In 12-TET the two spellings glue into one pitch, 311.13 Hz, with zero drift and zero wolf seams.</div>
+<h2>Flat-surface control</h2>
+<div class="readout">Walking strictly out and back along a single prime axis, pure fifths up and pure fifths back, returns to exact 1/1 with 0.00 cents of holonomy tax. This is the harmonic equivalent of a zero-curvature flat plane or cylinder.</div>
+</div>
+
+<div class="note">Single self-contained file. No external dependencies. Web Audio only, no network use. Reference: Harmonic Holonomy, Enharmonic Topology and Comma-Pump Handoffs, Section 7. Handoff trace bar: F = 4/3, A = 5/3, D = 10/9, G = 40/27, C_new = 80/81 (-21.51 cents).</div>
+
+<script>
+'use strict';
+/* ---------- pure math ---------- */
+var C4 = 261.63;
+function cents(ratio) { return 1200 * Math.log2(ratio); }
+function fmtC(c) { return (c >= 0 ? '+' : '') + c.toFixed(2) + ' cents'; }
+function fmtHz(f) { return f.toFixed(2) + ' Hz'; }
+function ratioStr(n, d) { return n + '/' + d; }
+
+/* Note names for pitch classes, sharp spelling. */
+var PC_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+/* Fixed 5-limit lattice ratios by note name. */
+var LATTICE = { 'C': 1, 'D': 9 / 8, 'E': 5 / 4, 'F': 4 / 3, 'G': 3 / 2, 'A': 5 / 3, 'B': 15 / 8, 'F#': 45 / 32, 'G#': 25 / 16, 'Eb': 6 / 5, 'Bb': 9 / 5, 'Ab': 8 / 5, 'C#': 16 / 15, 'D#': 75 / 64, 'B#': 125 / 64 };
+/* Semitone offsets from C for 12-TET. */
+var SEMITONES = { 'C': 0, 'C#': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11, 'D#': 3, 'B#': 0 };
+
+/* Loop definitions. Each hop: { chord, notes, anchor, trace }.
+   notes: [{name, ratio}] with ratio relative to the cycle home (Adaptive),
+   or lattice ratio (Fixed JI), or semitone offset (12-TET, stored in ratio).
+   perCycle: home ratio multiplier per completed cycle (Adaptive). */
+function loopDef(loopId, dir) {
+  if (loopId === 'pump' && dir === 'fwd') return {
+    perCycle: 80 / 81, perCycleCents: cents(80 / 81),
+    chords: [
+      { name: 'C major', notes: [['C', 1], ['E', 5 / 4], ['G', 3 / 2]], hop: null },
+      { name: 'F major', notes: [['F', 4 / 3], ['A', 5 / 3], ['C', 2]], hop: { label: '1. C to F', anchor: 'Hold C (1/1)', show: [['F', 4 / 3], ['A', 5 / 3]] } },
+      { name: 'D minor', notes: [['D', 10 / 9], ['F', 4 / 3], ['A', 5 / 3]], hop: { label: '2. F to Dm', anchor: 'Hold F (4/3) and A (5/3)', show: [['D', 10 / 9]] } },
+      { name: 'G major', notes: [['G', 40 / 27], ['B', 50 / 27], ['D', 20 / 9]], hop: { label: '3. Dm to G', anchor: 'Hold D (10/9)', show: [['G', 40 / 27]] } },
+      { name: 'C major (new home)', notes: [['C', 80 / 81], ['E', 100 / 81], ['G', 40 / 27]], hop: { label: '4. G to C', anchor: 'Hold G (40/27)', show: [['C_new', 80 / 81]] } }
+    ]
+  };
+  if (loopId === 'pump' && dir === 'rev') return {
+    perCycle: 81 / 80, perCycleCents: cents(81 / 80),
+    chords: [
+      { name: 'C major', notes: [['C', 1], ['E', 5 / 4], ['G', 3 / 2]], hop: null },
+      { name: 'G major', notes: [['G', 3 / 2], ['B', 15 / 8], ['D', 9 / 4]], hop: { label: '1. C to G', anchor: 'Hold C (1/1)', show: [['G', 3 / 2]] } },
+      { name: 'D minor', notes: [['D', 9 / 8], ['F', 27 / 20], ['A', 27 / 16]], hop: { label: '2. G to Dm', anchor: 'Hold G (3/2)', show: [['D', 9 / 8]] } },
+      { name: 'F major', notes: [['F', 27 / 20], ['A', 27 / 16], ['C', 81 / 80]], hop: { label: '3. Dm to F', anchor: 'Hold F (27/20) and D (9/8)', show: [['F', 27 / 20]] } },
+      { name: 'C major (new home)', notes: [['C', 81 / 80], ['E', 81 / 64], ['G', 243 / 160]], hop: { label: '4. F to C', anchor: 'Hold F (27/20)', show: [['C_new', 81 / 80]] } }
+    ]
+  };
+  if (loopId === 'diesis' && dir === 'fwd') return {
+    perCycle: 125 / 128, perCycleCents: cents(125 / 128),
+    chords: [
+      { name: 'C major', notes: [['C', 1], ['E', 5 / 4], ['G', 3 / 2]], hop: null },
+      { name: 'E major', notes: [['E', 5 / 4], ['G#', 25 / 16], ['B', 15 / 8]], hop: { label: '1. C to E', anchor: 'Hold C (1/1)', show: [['E', 5 / 4]] } },
+      { name: 'G# major', notes: [['G#', 25 / 16], ['B#', 125 / 64], ['D##', 75 / 32]], hop: { label: '2. E to G#', anchor: 'Hold E (5/4)', show: [['G#', 25 / 16]] } },
+      { name: 'C major (new home)', notes: [['C', 125 / 128], ['E', 625 / 512], ['G', 375 / 256]], hop: { label: '3. G# to C', anchor: 'Hold G# (25/16)', show: [['C_new', 125 / 128]] } }
+    ]
+  };
+  if (loopId === 'diesis' && dir === 'rev') return {
+    perCycle: 128 / 125, perCycleCents: cents(128 / 125),
+    chords: [
+      { name: 'C major', notes: [['C', 1], ['E', 5 / 4], ['G', 3 / 2]], hop: null },
+      { name: 'G# major', notes: [['G#', 8 / 5], ['B#', 2], ['D##', 6 / 5]], hop: { label: '1. C to G#', anchor: 'Down a major third from C', show: [['G#', 8 / 5]] } },
+      { name: 'E major', notes: [['E', 32 / 25], ['G#', 8 / 5], ['B', 48 / 25]], hop: { label: '2. G# to E', anchor: 'Down a major third from G#', show: [['E', 32 / 25]] } },
+      { name: 'C major (new home)', notes: [['C', 128 / 125], ['E', 32 / 25], ['G', 192 / 125]], hop: { label: '3. E to C', anchor: 'Down a major third from E', show: [['C_new', 128 / 125]] } }
+    ]
+  };
+  // flat control, either direction
+  return {
+    perCycle: 1, perCycleCents: 0,
+    chords: [
+      { name: 'C major', notes: [['C', 1], ['E', 5 / 4], ['G', 3 / 2]], hop: null },
+      { name: 'G major', notes: [['G', 3 / 2], ['B', 15 / 8], ['D', 9 / 4]], hop: { label: '1. C to G', anchor: 'Hold C (1/1)', show: [['G', 3 / 2]] } },
+      { name: 'D major', notes: [['D', 9 / 8], ['F#', 45 / 32], ['A', 27 / 16]], hop: { label: '2. G to D', anchor: 'Hold G (3/2)', show: [['D', 9 / 8]] } },
+      { name: 'G major', notes: [['G', 3 / 2], ['B', 15 / 8], ['D', 9 / 4]], hop: { label: '3. D to G', anchor: 'Hold D (9/8)', show: [['G', 3 / 2]] } },
+      { name: 'C major (home)', notes: [['C', 1], ['E', 5 / 4], ['G', 3 / 2]], hop: { label: '4. G to C', anchor: 'Hold G (3/2)', show: [['C_new', 1]] } }
+    ]
+  };
+}
+
+/* Fixed-JI chords from the static lattice, and 12-TET chords by semitone. */
+function fixedChord(name) {
+  var map = {
+    'C major': [['C', 1], ['E', 5 / 4], ['G', 3 / 2]],
+    'F major': [['F', 4 / 3], ['A', 5 / 3], ['C', 2]],
+    'D minor': [['D', 9 / 8], ['F', 4 / 3], ['A', 5 / 3]],
+    'G major': [['G', 3 / 2], ['B', 15 / 8], ['D', 9 / 4]],
+    'E major': [['E', 5 / 4], ['G#', 25 / 16], ['B', 15 / 8]],
+    'G# major': [['G#', 25 / 16], ['B#', 125 / 64], ['D##', 75 / 32]],
+    'D major': [['D', 9 / 8], ['F#', 45 / 32], ['A', 27 / 16]]
+  };
+  return map[name] || [['C', 1], ['E', 5 / 4], ['G', 3 / 2]];
+}
+function tetChord(name) {
+  var map = {
+    'C major': [['C', 0], ['E', 4], ['G', 7]],
+    'F major': [['F', 5], ['A', 9], ['C', 12]],
+    'D minor': [['D', 2], ['F', 5], ['A', 9]],
+    'G major': [['G', 7], ['B', 11], ['D', 14]],
+    'E major': [['E', 4], ['G#', 8], ['B', 11]],
+    'G# major': [['G#', 8], ['B#', 12], ['D##', 15]],
+    'D major': [['D', 2], ['F#', 6], ['A', 9]]
+  };
+  return map[name] || [['C', 0], ['E', 4], ['G', 7]];
+}
+
+/* Tonnetz lattice: node (f fifths, t major thirds). */
+var LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+var LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+function nodeName(f, t) {
+  var letter = ((4 * f + 2 * t) % 7 + 7) % 7;
+  var pc = ((7 * f + 4 * t) % 12 + 12) % 12;
+  var acc = ((pc - LETTER_PC[letter]) % 12 + 12) % 12;
+  var s = LETTERS[letter];
+  if (acc === 1) s += '#';
+  else if (acc === 11) s += 'b';
+  else if (acc === 2) s += '##';
+  else if (acc === 10) s += 'bb';
+  return s;
+}
+function nodePC(f, t) { return ((7 * f + 4 * t) % 12 + 12) % 12; }
+function nodeRatio(f, t) {
+  var r = Math.pow(3 / 2, f) * Math.pow(5 / 4, t);
+  while (r >= 2) r /= 2;
+  while (r < 1) r *= 2;
+  return r;
+}
+function nodePos(f, t) { return { x: 320 + f * 56 + t * 28, y: 210 - t * 62 }; }
+
+/* ---------- state ---------- */
+var state = {
+  mode: 'adaptive', loop: 'pump', dir: 'fwd',
+  playing: false, fiveMode: false,
+  chordIdx: 0, cycle: 0, homeRatio: 1,
+  driftHist: [0], timer: null, curHop: -1,
+  clicked: null, clickUntil: 0
+};
+var audio = { ctx: null, master: null, analyser: null, refOsc: null, refGain: null, active: [] };
+
+function el(id) { return document.getElementById(id); }
+function homeHz() { return C4 * state.homeRatio; }
+function driftCents() { return cents(state.homeRatio); }
+
+/* Chord frequencies for the current mode and cycle. */
+function chordFreqs(chord) {
+  var out = [];
+  if (state.mode === 'tet') {
+    for (var i = 0; i < chord.notes.length; i++) out.push(C4 * Math.pow(2, chord.notes[i][1] / 12));
+    return out;
+  }
+  if (state.mode === 'fixed') {
+    var fixed = fixedChord(chord.name);
+    for (var j = 0; j < fixed.length; j++) out.push(C4 * fixed[j][1]);
+    return out;
+  }
+  for (var k = 0; k < chord.notes.length; k++) out.push(C4 * state.homeRatio * chord.notes[k][1]);
+  return out;
+}
+function chordNoteNames(chord) {
+  if (state.mode === 'fixed') {
+    var fixed = fixedChord(chord.name);
+    var names = [];
+    for (var j = 0; j < fixed.length; j++) names.push(fixed[j][0]);
+    return names;
+  }
+  if (state.mode === 'tet') {
+    var tet = tetChord(chord.name);
+    var names2 = [];
+    for (var i = 0; i < tet.length; i++) names2.push(tet[i][0]);
+    return names2;
+  }
+  var names3 = [];
+  for (var k = 0; k < chord.notes.length; k++) names3.push(chord.notes[k][0]);
+  return names3;
+}
+/* Wolf info for Fixed JI: the pump Dm hop and the diesis closing hop. */
+function wolfFor(loopId, dir, chordIdx) {
+  if (state.mode !== 'fixed') return null;
+  if (loopId === 'pump' && chordIdx === 2) {
+    return { label: 'WOLF INTERVAL: D 9/8 (lattice) vs D 10/9 (pump)', beat: C4 * (9 / 8 - 10 / 9), pair: [C4 * 9 / 8, C4 * 10 / 9], localErr: cents((40 / 27) / (3 / 2)) };
+  }
+  if (loopId === 'diesis' && chordIdx === 3) {
+    return { label: 'WOLF INTERVAL: B# 125/64 vs C 2/1 (enharmonic seam)', beat: C4 * (2 - 125 / 64), pair: [C4 * 125 / 64, C4 * 2], localErr: cents(128 / 125) };
+  }
+  return null;
+}
+
+/* ---------- audio ---------- */
+function ensureAudio() {
+  if (audio.ctx) { if (audio.ctx.state === 'suspended') audio.ctx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  audio.ctx = new AC();
+  audio.master = audio.ctx.createGain();
+  audio.master.gain.value = 0.5;
+  audio.analyser = audio.ctx.createAnalyser();
+  audio.analyser.fftSize = 2048;
+  audio.master.connect(audio.analyser);
+  audio.analyser.connect(audio.ctx.destination);
+}
+function playTone(freq, dur, gain, when) {
+  var t0 = audio.ctx.currentTime + (when || 0);
+  var osc = audio.ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  var g = audio.ctx.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.02);
+  g.gain.setValueAtTime(gain, t0 + Math.max(0.02, dur - 0.15));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(audio.master);
+  osc.start(t0); osc.stop(t0 + dur + 0.05);
+  audio.active.push(osc);
+  osc.onended = function () { var i = audio.active.indexOf(osc); if (i >= 0) audio.active.splice(i, 1); };
+}
+function playChordFreqs(freqs, dur, gain) {
+  for (var i = 0; i < freqs.length; i++) playTone(freqs[i], dur, gain || 0.22);
+}
+function stopAllTones() {
+  for (var i = 0; i < audio.active.length; i++) { try { audio.active[i].stop(); } catch (e) { /* already stopped */ } }
+  audio.active = [];
+}
+function refStart() {
+  ensureAudio();
+  if (audio.refOsc) return;
+  var osc = audio.ctx.createOscillator();
+  osc.type = 'sine'; osc.frequency.value = C4;
+  var g = audio.ctx.createGain();
+  g.gain.value = 0.25;
+  osc.connect(g); g.connect(audio.master);
+  osc.start();
+  audio.refOsc = osc; audio.refGain = g;
+  el('refBtn').textContent = 'HOLDING REF C4 (261.63 Hz)... release to stop';
+}
+function refStop() {
+  if (!audio.refOsc) return;
+  try { audio.refOsc.stop(); } catch (e) { /* already stopped */ }
+  audio.refOsc = null; audio.refGain = null;
+  el('refBtn').textContent = 'HOLD REF C4 (261.63 Hz)';
+}
+
+/* ---------- playback ---------- */
+function currentDef() { return loopDef(state.loop, state.dir); }
+function updateReadouts() {
+  var def = currentDef();
+  var chord = def.chords[state.chordIdx] || def.chords[0];
+  var freqs = chordFreqs(chord);
+  var names = chordNoteNames(chord);
+  var parts = [];
+  for (var i = 0; i < names.length; i++) parts.push(names[i] + ' ' + fmtHz(freqs[i]));
+  el('chordOut').textContent = chord.name + '  (' + parts.join(', ') + ')';
+  el('cycleOut').textContent = 'Cycle ' + state.cycle + ' | Home C ' + fmtHz(homeHz()) + ' | Cumulative drift ' + fmtC(driftCents());
+  var local = 'Local error per hop: 0.00 cents';
+  var wolf = wolfFor(state.loop, state.dir, state.chordIdx);
+  if (state.mode === 'fixed' && wolf) local = 'Local error at this hop: ' + fmtC(wolf.localErr) + ' (wolf fifth)';
+  else if (state.mode === 'tet') local = 'Local error per hop: 0.00 cents (12-TET, tempered)';
+  el('driftOut').textContent = local;
+  if (wolf) {
+    el('wolfOut').innerHTML = '<span class="red">' + wolf.label + ' - beat rate ' + wolf.beat.toFixed(2) + ' Hz. Listen for the slow swell; watch the oscilloscope wobble.</span>';
+  } else if (state.mode === 'fixed') {
+    el('wolfOut').textContent = 'Fixed lattice: home C locked at 261.63 Hz. The wolf appears on the Dm step (pump) or the closing step (diesis).';
+  } else {
+    el('wolfOut').textContent = '';
+  }
+  el('statusOut').textContent = state.playing ? ('Playing: ' + chord.name + ' (cycle ' + state.cycle + ').') : 'Ready.';
+  renderTrace();
+  drawTonnetz();
+  drawDrift();
+}
+function renderTrace() {
+  var def = currentDef();
+  var tbl = el('traceTable');
+  var html = '<tr><th>Hop</th><th>Shared anchor</th><th>Ratio vs cycle home</th><th>Cents vs cycle home</th><th>Notes</th></tr>';
+  for (var i = 1; i < def.chords.length; i++) {
+    var hop = def.chords[i].hop;
+    if (!hop) continue;
+    var rows = '';
+    for (var j = 0; j < hop.show.length; j++) {
+      var nm = hop.show[j][0], r = hop.show[j][1];
+      rows += (j > 0 ? '<br>' : '') + nm + ' = ' + r.toFixed(4);
+    }
+    var cvals = '';
+    for (var k = 0; k < hop.show.length; k++) cvals += (k > 0 ? '<br>' : '') + fmtC(cents(hop.show[k][1]));
+    var cls = '';
+    if (i === state.chordIdx && state.playing) cls = ' class="cur"';
+    var wolf = wolfFor(state.loop, state.dir, i);
+    if (wolf) cls = ' class="wolf"';
+    var note = '';
+    if (wolf) note = 'WOLF: beat ' + wolf.beat.toFixed(2) + ' Hz';
+    if (i === def.chords.length - 1) note += (note ? ' | ' : '') + 'Per-cycle drift ' + fmtC(def.perCycleCents);
+    html += '<tr' + cls + '><td>' + hop.label + '</td><td>' + hop.anchor + '</td><td>' + rows + '</td><td>' + cvals + '</td><td>' + note + '</td></tr>';
+  }
+  tbl.innerHTML = html;
+}
+function playStep() {
+  if (!state.playing) return;
+  var def = currentDef();
+  var chordDur = state.fiveMode ? 0.32 : 0.72;
+  var chord = def.chords[state.chordIdx];
+  var freqs = chordFreqs(chord);
+  playChordFreqs(freqs, chordDur + 0.25, 0.22);
+  var wolf = wolfFor(state.loop, state.dir, state.chordIdx);
+  if (wolf) { playTone(wolf.pair[0], chordDur + 0.25, 0.16); playTone(wolf.pair[1], chordDur + 0.25, 0.16); }
+  state.curHop = state.chordIdx;
+  updateReadouts();
+  state.chordIdx++;
+  if (state.chordIdx >= def.chords.length) {
+    state.chordIdx = 0;
+    state.cycle++;
+    if (state.mode === 'adaptive') state.homeRatio *= def.perCycle;
+    state.driftHist.push(driftCents());
+    updateReadouts();
+    if (state.fiveMode && state.cycle >= state.fiveTarget) { stopPlayback(); el('statusOut').textContent = 'Finished 5 cycles. Cumulative drift ' + fmtC(driftCents()) + '. Hold REF C4 to compare against home.'; return; }
+  }
+  state.timer = setTimeout(playStep, chordDur * 1000);
+}
+function startPlayback(five) {
+  ensureAudio();
+  stopPlayback();
+  state.playing = true; state.fiveMode = !!five;
+  state.fiveTarget = state.cycle + 5;
+  state.chordIdx = 0;
+  el('playBtn').disabled = true; el('fiveBtn').disabled = true;
+  updateReadouts();
+  playStep();
+}
+function stopPlayback() {
+  state.playing = false; state.fiveMode = false;
+  if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  stopAllTones();
+  el('playBtn').disabled = false; el('fiveBtn').disabled = false;
+  el('statusOut').textContent = 'Stopped.';
+}
+function resetRun() {
+  stopPlayback();
+  state.chordIdx = 0; state.cycle = 0; state.homeRatio = 1; state.driftHist = [0]; state.curHop = -1;
+  updateReadouts();
+}
+
+/* ---------- drawing ---------- */
+var cvT = null, cxT = null, cvD = null, cxD = null, cvS = null, cxS = null;
+var scopeData = null;
+
+function nodeFreq(f, t) {
+  if (state.mode === 'tet') return C4 * Math.pow(2, nodePC(f, t) / 12);
+  var r = nodeRatio(f, t);
+  if (state.mode === 'fixed') return C4 * r;
+  return C4 * state.homeRatio * r;
+}
+function nodesInRange() {
+  var out = [];
+  for (var f = -4; f <= 4; f++) for (var t = -1; t <= 2; t++) out.push({ f: f, t: t, name: nodeName(f, t), pos: nodePos(f, t) });
+  return out;
+}
+function chordNodeSet() {
+  var def = currentDef();
+  var chord = def.chords[state.chordIdx] || def.chords[0];
+  var names = chordNoteNames(chord);
+  var nodes = nodesInRange();
+  var set = [];
+  for (var i = 0; i < names.length; i++) {
+    var best = null, bestScore = 1e9;
+    for (var j = 0; j < nodes.length; j++) {
+      if (nodes[j].name !== names[i]) continue;
+      var s = Math.abs(nodes[j].f) + Math.abs(nodes[j].t);
+      if (s < bestScore) { bestScore = s; best = nodes[j]; }
+    }
+    if (best) set.push(best);
+  }
+  return set;
+}
+function drawTonnetz() {
+  if (!cxT) return;
+  var ctx = cxT;
+  ctx.clearRect(0, 0, 640, 360);
+  var nodes = nodesInRange();
+  function inRange(f, t) { return f >= -4 && f <= 4 && t >= -1 && t <= 2; }
+  ctx.strokeStyle = 'rgba(139,148,158,0.35)'; ctx.lineWidth = 1;
+  for (var i = 0; i < nodes.length; i++) {
+    var n = nodes[i];
+    var links = [[n.f + 1, n.t], [n.f, n.t + 1], [n.f + 1, n.t - 1]];
+    for (var k = 0; k < links.length; k++) {
+      if (!inRange(links[k][0], links[k][1])) continue;
+      var q = nodePos(links[k][0], links[k][1]);
+      ctx.beginPath(); ctx.moveTo(n.pos.x, n.pos.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    }
+  }
+  // Eb to D# link: same pitch class, different neighborhoods.
+  var eb = nodePos(-3, 0), ds = nodePos(1, 2);
+  ctx.strokeStyle = '#d29922'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(eb.x, eb.y); ctx.lineTo(ds.x, ds.y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#d29922'; ctx.font = '11px monospace';
+  ctx.fillText('Eb and D# share pitch class 3', 250, 340);
+  var chordSet = chordNodeSet();
+  function isChordNode(n) {
+    for (var c = 0; c < chordSet.length; c++) if (chordSet[c].f === n.f && chordSet[c].t === n.t) return true;
+    return false;
+  }
+  for (var j = 0; j < nodes.length; j++) {
+    var nd = nodes[j];
+    ctx.beginPath(); ctx.arc(nd.pos.x, nd.pos.y, 13, 0, 2 * Math.PI);
+    ctx.fillStyle = '#161b22'; ctx.fill();
+    ctx.strokeStyle = isChordNode(nd) ? '#d29922' : '#30363d';
+    ctx.lineWidth = isChordNode(nd) ? 2.5 : 1;
+    ctx.stroke();
+    ctx.fillStyle = '#e6edf3'; ctx.font = '11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(nd.name, nd.pos.x, nd.pos.y);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  if (state.clicked && Date.now() < state.clickUntil) {
+    var p = nodePos(state.clicked.f, state.clicked.t);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, 2 * Math.PI);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+function drawDrift() {
+  if (!cxD) return;
+  var ctx = cxD;
+  ctx.clearRect(0, 0, 640, 180);
+  var hist = state.driftHist;
+  var min = 0, max = 0;
+  for (var i = 0; i < hist.length; i++) { min = Math.min(min, hist[i]); max = Math.max(max, hist[i]); }
+  min = Math.min(min - 15, -100); max = Math.max(max + 15, 100);
+  function y(c) { return 170 - ((c - min) / (max - min)) * 160; }
+  function x(i) { return 30 + (i / Math.max(1, hist.length - 1)) * 580; }
+  ctx.font = '11px monospace';
+  var grid = [0, 100, -100, 200, -200];
+  for (var g = 0; g < grid.length; g++) {
+    if (grid[g] < min || grid[g] > max) continue;
+    ctx.strokeStyle = grid[g] === 0 ? '#58a6ff' : 'rgba(139,148,158,0.3)';
+    ctx.lineWidth = grid[g] === 0 ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(20, y(grid[g])); ctx.lineTo(630, y(grid[g])); ctx.stroke();
+    ctx.fillStyle = '#8b949e';
+    ctx.fillText((grid[g] > 0 ? '+' : '') + grid[g], 2, y(grid[g]) + 4);
+  }
+  if (hist.length > 1) {
+    ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(hist[0]));
+    for (var j = 1; j < hist.length; j++) ctx.lineTo(x(j), y(hist[j]));
+    ctx.stroke();
+  }
+  for (var k = 0; k < hist.length; k++) {
+    ctx.fillStyle = '#58a6ff';
+    ctx.beginPath(); ctx.arc(x(k), y(hist[k]), 3, 0, 2 * Math.PI); ctx.fill();
+  }
+  var cur = hist[hist.length - 1];
+  ctx.fillStyle = '#d29922'; ctx.font = 'bold 13px monospace';
+  ctx.fillText('Drift after ' + (hist.length - 1) + ' cycles: ' + fmtC(cur), 30, 16);
+}
+function drawScope() {
+  if (!cxS) return;
+  var ctx = cxS;
+  ctx.clearRect(0, 0, 640, 180);
+  ctx.strokeStyle = 'rgba(139,148,158,0.4)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, 90); ctx.lineTo(640, 90); ctx.stroke();
+  if (audio.analyser && audio.ctx && audio.ctx.state === 'running') {
+    if (!scopeData) scopeData = new Uint8Array(audio.analyser.fftSize);
+    audio.analyser.getByteTimeDomainData(scopeData);
+    ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (var i = 0; i < scopeData.length; i++) {
+      var x = (i / scopeData.length) * 640;
+      var y = ((scopeData[i] - 128) / 128) * 80 + 90;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#8b949e'; ctx.font = '13px monospace';
+    ctx.fillText('Press PLAY to start audio. The live waveform appears here.', 120, 95);
+  }
+  if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(drawScope);
+}
+
+/* ---------- UI wiring ---------- */
+function initUI() {
+  cvT = el('tonnetz'); cxT = cvT.getContext('2d');
+  cvD = el('driftChart'); cxD = cvD.getContext('2d');
+  cvS = el('scope'); cxS = cvS.getContext('2d');
+  function seg(id, key, attr) {
+    var box = el(id);
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      var btns = box.querySelectorAll('button');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('on');
+      b.classList.add('on');
+      state[key] = b.getAttribute(attr);
+      resetRun();
+    });
+  }
+  seg('modeSeg', 'mode', 'data-mode');
+  seg('loopSeg', 'loop', 'data-loop');
+  seg('dirSeg', 'dir', 'data-dir');
+  el('playBtn').addEventListener('click', function () { startPlayback(false); });
+  el('stopBtn').addEventListener('click', function () { stopPlayback(); });
+  el('fiveBtn').addEventListener('click', function () { startPlayback(true); });
+  var ref = el('refBtn');
+  ref.addEventListener('pointerdown', function (ev) { ev.preventDefault(); refStart(); });
+  ref.addEventListener('pointerup', function () { refStop(); });
+  ref.addEventListener('pointerleave', function () { refStop(); });
+  ref.addEventListener('pointercancel', function () { refStop(); });
+  cvT.addEventListener('pointerdown', function (ev) {
+    var rect = cvT.getBoundingClientRect();
+    var mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+    var nodes = nodesInRange();
+    var best = null, bestD = 1e9;
+    for (var i = 0; i < nodes.length; i++) {
+      var dx = nodes[i].pos.x - mx, dy = nodes[i].pos.y - my;
+      var d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = nodes[i]; }
+    }
+    if (!best || bestD > 18 * 18) return;
+    ensureAudio();
+    var f = nodeFreq(best.f, best.t);
+    playTone(f, 1.2, 0.25);
+    state.clicked = best; state.clickUntil = Date.now() + 1200;
+    el('clickOut').textContent = 'Clicked: ' + best.name + ' ' + fmtHz(f) + ' (' + fmtC(cents(f / C4)) + ' vs C4).';
+    drawTonnetz();
+  });
+  resetRun();
+  if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(drawScope);
+}
+
+if (typeof document !== 'undefined' && document.getElementById) { initUI(); }
+</script>
+</body>
+</html>
