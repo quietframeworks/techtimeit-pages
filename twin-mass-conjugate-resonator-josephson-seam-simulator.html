@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twin-Mass Conjugate Resonator & Josephson Seam Simulator</title>
+  <style>
+    :root {
+      --bg-main: #070a0f;
+      --bg-panel: #0c1118;
+      --bg-card: #111822;
+      --bg-input: #080c12;
+      --border: #1d293a;
+      --border-hi: #2d3f58;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --magenta: #f43f5e;
+      --crimson: #ef4444;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ================= HEADER & PRESETS ================= */
+    .header {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      color: var(--text);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .preset-btn:hover {
+      color: var(--text);
+      border-color: var(--border-hi);
+      background: #151f2d;
+    }
+
+    .preset-btn.active {
+      background: rgba(34, 211, 238, 0.13);
+      border-color: rgba(34, 211, 238, 0.5);
+      color: var(--cyan);
+    }
+
+    /* ================= MAIN WORKSPACE ================= */
+    .workspace {
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left/Center Stage (~64%) */
+    .stage-col {
+      flex: 1 1 64%;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+      border-right: 1px solid var(--border);
+      background: var(--bg-main);
+    }
+
+    .antenna-wrap {
+      position: relative;
+      flex: 1 1 64%;
+      min-height: 260px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #0e1623 0%, #070a0f 76%);
+    }
+
+    #antennaCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay-tl {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(12, 17, 24, 0.85);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text);
+      width: fit-content;
+    }
+
+    .stage-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-dim);
+      padding-left: 2px;
+    }
+
+    .overlay-bl {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(12, 17, 24, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .leg-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Multi-Channel Oscilloscope */
+    .scope-pane {
+      position: relative;
+      flex: 0 0 36%;
+      min-height: 165px;
+      max-height: 250px;
+      border-top: 1px solid var(--border);
+      background: #06090e;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .scope-header {
+      position: absolute;
+      top: 7px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .scope-channels {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #scopeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ================= RIGHT SIDEBAR (~36%) ================= */
+    .sidebar {
+      flex: 0 0 390px;
+      width: 390px;
+      height: 100%;
+      background: var(--bg-panel);
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Lock Status & Telemetry Grid */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald);
+    }
+
+    .status-banner.slipping {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--amber);
+    }
+
+    .status-banner.thermal {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--crimson);
+    }
+
+    .status-banner.shapiro {
+      border-color: rgba(34, 211, 238, 0.5);
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    .stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    /* Arnold Tongue Canvas */
+    .arnold-wrap {
+      position: relative;
+      width: 100%;
+      height: 155px;
+      background: #070b11;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #arnoldCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Controls */
+    .seg-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 6px 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .seg-btn.active {
+      background: #162233;
+      border-color: var(--border-hi);
+      color: var(--cyan);
+    }
+
+    .seg-btn.active.warn {
+      color: var(--crimson);
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+    }
+
+    .slider-name {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #1e293b;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #070a0f;
+      cursor: pointer;
+    }
+
+    input[type="range"].amber-s::-webkit-slider-thumb { background: var(--amber); }
+    input[type="range"].crimson-s::-webkit-slider-thumb { background: var(--crimson); }
+    input[type="range"].emerald-s::-webkit-slider-thumb { background: var(--emerald); }
+
+    .rf-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .switch-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch-lbl input {
+      accent-color: var(--cyan);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .rf-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+      transition: opacity 0.15s ease;
+    }
+
+    .rf-sliders.disabled {
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    /* Playback & Action Buttons */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .act-btn {
+      background: #16202e;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .act-btn:hover {
+      background: #1e2c3f;
+      border-color: var(--cyan);
+    }
+
+    .act-btn.primary {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--emerald);
+    }
+
+    .act-btn.impulse {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+
+    .act-btn.audio-on {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.25);
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 960px) {
+      .app {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+      }
+      .workspace {
+        flex-direction: column;
+        overflow: visible;
+      }
+      .stage-col {
+        flex: none;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .antenna-wrap {
+        height: 46vh;
+        min-height: 300px;
+      }
+      .scope-pane {
+        height: 185px;
+      }
+      .sidebar {
+        width: 100%;
+        flex: none;
+        height: auto;
+        overflow-y: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TOP HEADER & SCENARIO PRESETS -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-dot" id="headerDot"></span>
+        <span class="brand-title">TWIN-MASS CONJUGATE RESONATOR // JOSEPHSON SEAM SIMULATOR</span>
+      </div>
+      <div class="presets-bar" id="presetsBar">
+        <button class="preset-btn active" data-preset="cryo">Cryo Conjugate Lock</button>
+        <button class="preset-btn" data-preset="arnold">Arnold Edge</button>
+        <button class="preset-btn" data-preset="thermal">Thermal Shatter (T &gt; Tc)</button>
+        <button class="preset-btn" data-preset="josephson">Josephson AC Broadcast</button>
+        <button class="preset-btn" data-preset="shapiro">Shapiro RF Lock</button>
+        <button class="preset-btn" data-preset="samesense">Same-Sense (+α/+α)</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT / CENTER: ANTENNA STAGE + OSCILLOSCOPE -->
+      <section class="stage-col">
+        <div class="antenna-wrap">
+          <canvas id="antennaCanvas"></canvas>
+
+          <div class="overlay-tl">
+            <div class="stage-pill" id="stageModePill">MODE: CONJUGATE MIRROR (+α / −α) · SUBRADIANT DARK MODE</div>
+            <div class="stage-sub">Mass A (Cyan) ⇄ Josephson Tunnel Seam ⇄ Mass B (Magenta)</div>
+          </div>
+
+          <div class="overlay-bl">
+            <span class="leg-item"><span class="leg-swatch" style="background: var(--cyan);"></span>Mass A (+α)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background: var(--magenta);"></span>Mass B (−α)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background: var(--emerald);"></span>Supercurrent I_c sin(Δθ)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background: var(--crimson);"></span>Far-Field Tax Leakage</span>
+          </div>
+        </div>
+
+        <div class="scope-pane">
+          <div class="scope-header">
+            <span>LIVE MULTI-CHANNEL OSCILLOSCOPE</span>
+            <div class="scope-channels">
+              <span style="color: var(--crimson);">● NET EXTERNAL TAX (αA+αB)</span>
+              <span style="color: var(--cyan);">● INTERNAL TENSION (αA−αB)</span>
+              <span style="color: var(--emerald);">● SEAM CURRENT I_c sin(Δθ)</span>
+            </div>
+          </div>
+          <canvas id="scopeCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: TELEMETRY, ARNOLD TONGUE & CONTROLS -->
+      <aside class="sidebar">
+        <!-- Telemetry Readout -->
+        <div class="card">
+          <div class="card-title">
+            <span>Resonator Telemetry</span>
+            <span id="lblSimTime">t = 0.0 s</span>
+          </div>
+
+          <div class="status-banner" id="statusBanner">
+            <span id="statusText">LOCKED (DARK MODE)</span>
+            <span id="statusSub">αA + αB ≈ 0</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="stat-box">
+              <div class="stat-lbl">Phase Offset Δθ</div>
+              <div class="stat-val" id="valDeltaTheta">0.0°</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">Avg Slip ⟨dΔθ/dt⟩</div>
+              <div class="stat-val" id="valSlipRate">0.00 rad/s</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">External Leakage</div>
+              <div class="stat-val" id="valLeakage" style="color: var(--emerald);">0.0%</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">Internal Q-Tension</div>
+              <div class="stat-val" id="valQTension" style="color: var(--cyan);">100%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Arnold Tongue Map -->
+        <div class="card">
+          <div class="card-title">
+            <span>Interactive Arnold Tongue Map</span>
+            <span style="color: var(--text-muted);">Drag to set (Δω, K)</span>
+          </div>
+          <div class="arnold-wrap" id="arnoldWrap">
+            <canvas id="arnoldCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Physics Parameters -->
+        <div class="card">
+          <div class="card-title"><span>Coupling & Seam Dynamics</span></div>
+
+          <div class="seg-toggle">
+            <button class="seg-btn active" id="btnMirror">Conjugate Mirror (+α / −α)</button>
+            <button class="seg-btn" id="btnSameSense">Same-Sense (+α / +α)</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span class="slider-name">Coupling Strength K (I_c)</span>
+              <span class="slider-val" id="lblK">1.80</span>
+            </div>
+            <input type="range" id="sliderK" min="0" max="3" step="0.02" value="1.8" class="emerald-s" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span class="slider-name">Detuning / Seam Bias Δω</span>
+              <span class="slider-val" id="lblDw">+0.30</span>
+            </div>
+            <input type="range" id="sliderDw" min="-2.5" max="2.5" step="0.02" value="0.3" class="amber-s" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span class="slider-name">Thermal Noise / Jitter T</span>
+              <span class="slider-val" id="lblT">0.00</span>
+            </div>
+            <input type="range" id="sliderT" min="0" max="2" step="0.02" value="0" class="crimson-s" />
+          </div>
+        </div>
+
+        <!-- RF Drive / Shapiro Lock -->
+        <div class="card">
+          <div class="rf-header">
+            <span class="card-title" style="margin: 0;">RF Drive / Shapiro Lock</span>
+            <label class="switch-lbl">
+              <input type="checkbox" id="chkRF" />
+              ENABLE RF
+            </label>
+          </div>
+          <div class="rf-sliders disabled" id="rfSliders">
+            <div class="slider-row">
+              <div class="slider-head">
+                <span class="slider-name">RF Amplitude A_RF</span>
+                <span class="slider-val" id="lblRfAmp">1.60</span>
+              </div>
+              <input type="range" id="sliderRfAmp" min="0" max="3.5" step="0.05" value="1.6" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head">
+                <span class="slider-name">RF Frequency ω_RF</span>
+                <span class="slider-val" id="lblRfFreq">1.50 rad/s</span>
+              </div>
+              <input type="range" id="sliderRfFreq" min="0.5" max="4.0" step="0.05" value="1.5" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Playback, Impulse & Audio -->
+        <div class="card">
+          <div class="card-title"><span>Playback, Perturbation & Audio</span></div>
+          <div class="btn-grid">
+            <button class="act-btn primary" id="btnPlayPause">⏸ PAUSE</button>
+            <button class="act-btn" id="btnReset">↺ RESET PHASE</button>
+            <button class="act-btn impulse" id="btnImpulse" title="Test superconducting gap veto vs. phase slip">⚡ INJECT IMPULSE</button>
+            <button class="act-btn" id="btnAudio">🔇 AUDIO: OFF</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STATE & SCENARIO PRESETS
+      // =========================================================================
+      const state = {
+        mirrorMode: true,     // true = Conjugate Mirror (+α / -α), false = Same-Sense (+α / +α)
+        K: 1.80,              // Coupling strength / Josephson critical current I_c (0..3)
+        dw: 0.30,             // Detuning / DC seam bias Δω (-2.5..2.5)
+        T: 0.00,              // Thermal noise / lattice jitter (0..2.0)
+        rfEnabled: false,
+        rfAmp: 1.60,
+        rfFreq: 1.50,
+
+        playing: true,
+        audioOn: false,
+        simTime: 0,
+
+        // Dynamic phase variables
+        thetaA: 0,            // Mass A instantaneous angle
+        thetaB: 0,            // Mass B instantaneous angle
+        deltaTheta: 0,        // Relative seam phase Δθ
+        dDeltaTheta: 0,       // Instantaneous slip velocity d(Δθ)/dt
+        avgSlipRate: 0,       // Smoothed average slip rate ⟨dΔθ/dt⟩
+        externalLeakage: 0,   // 0..1 normalized far-field leakage
+        internalTension: 1,   // 0..1 normalized internal Q-tension
+        seamCurrent: 0,       // I_c * sin(Δθ)
+        impulseFlash: 0,      // Visual flash on impulse injection
+
+        // Far-field expanding radiation waves
+        waves: [],
+        waveSpawnAccum: 0,
+
+        // Oscilloscope ring buffer
+        scopeLen: 260,
+        scopeLeak: [],
+        scopeTension: [],
+        scopeCurrent: []
+      };
+
+      const PRESETS = {
+        cryo: {
+          mirrorMode: true, K: 1.80, dw: 0.30, T: 0.00, rfEnabled: false, rfAmp: 1.60, rfFreq: 1.50
+        },
+        arnold: {
+          mirrorMode: true, K: 1.40, dw: 1.48, T: 0.00, rfEnabled: false, rfAmp: 1.60, rfFreq: 1.50
+        },
+        thermal: {
+          mirrorMode: true, K: 1.80, dw: 0.30, T: 1.55, rfEnabled: false, rfAmp: 1.60, rfFreq: 1.50
+        },
+        josephson: {
+          mirrorMode: true, K: 0.45, dw: 1.85, T: 0.00, rfEnabled: false, rfAmp: 1.60, rfFreq: 1.50
+        },
+        shapiro: {
+          mirrorMode: true, K: 1.25, dw: 1.65, T: 0.00, rfEnabled: true, rfAmp: 2.20, rfFreq: 1.50
+        },
+        samesense: {
+          mirrorMode: false, K: 1.80, dw: 0.30, T: 0.00, rfEnabled: false, rfAmp: 1.60, rfFreq: 1.50
+        }
+      };
+
+      // Initialize scope buffers
+      for (let i = 0; i < state.scopeLen; i++) {
+        state.scopeLeak.push(0);
+        state.scopeTension.push(0);
+        state.scopeCurrent.push(0);
+      }
+
+      // Gaussian random helper (Box-Muller)
+      function randn() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      // =========================================================================
+      // 2. PHYSICS INTEGRATOR (ADLER-JOSEPHSON + CONJUGATE REFLECTION)
+      // =========================================================================
+      const BASE_CARRIER_W = 2.4; // Base visual rotation speed for Mass A & B
+
+      function stepPhysics(dt) {
+        const substeps = 6;
+        const h = dt / substeps;
+        let slipAccum = 0;
+
+        for (let s = 0; s < substeps; s++) {
+          state.simTime += h;
+          const rfDrive = state.rfEnabled ? state.rfAmp * Math.sin(state.rfFreq * state.simTime) : 0;
+          const noise = state.T > 0 ? state.T * 2.1 * randn() / Math.sqrt(h) : 0;
+
+          // Adler-Josephson seam phase equation:
+          // d(Δθ)/dt = Δω - K*sin(Δθ) + A_RF*sin(ω_RF*t) + η(T)
+          const deterministicVel = state.dw - state.K * Math.sin(state.deltaTheta) + rfDrive;
+          const totalVel = deterministicVel + noise;
+
+          state.deltaTheta += totalVel * h;
+          state.dDeltaTheta = deterministicVel + (state.T > 0 ? state.T * 1.4 * randn() : 0);
+          slipAccum += totalVel;
+
+          // Update individual mass angles
+          if (state.mirrorMode) {
+            // Conjugate mirror: Mass A rotates CCW (+), Mass B rotates CW (-)
+            state.thetaA += (BASE_CARRIER_W + 0.5 * totalVel) * h;
+            state.thetaB += (-BASE_CARRIER_W + 0.5 * totalVel) * h;
+          } else {
+            // Same-sense control: Both rotate CCW (+)
+            state.thetaA += (BASE_CARRIER_W + 0.5 * totalVel) * h;
+            state.thetaB += (BASE_CARRIER_W - 0.5 * totalVel) * h;
+          }
+        }
+
+        const instSlip = slipAccum / substeps;
+        state.avgSlipRate += (instSlip - state.avgSlipRate) * Math.min(1, dt * 3.2);
+        state.seamCurrent = state.K * Math.sin(state.deltaTheta);
+
+        // Compute External Far-Field Leakage & Internal Differential Q-Tension
+        if (state.mirrorMode) {
+          // In mirror mode, locked state (slip ≈ 0, T ≈ 0) cancels far-field radiation (dark mode)
+          const slipTerm = Math.min(1, Math.abs(state.dDeltaTheta) / 2.2);
+          const thermalTerm = Math.min(1, state.T * 0.45);
+          const targetLeak = Math.min(1, Math.max(slipTerm, thermalTerm));
+          state.externalLeakage += (targetLeak - state.externalLeakage) * Math.min(1, dt * 8);
+
+          // Internal tension is highest when K is strong and cos(Δθ) is locked near +1
+          const lockQuality = Math.max(0, Math.cos(state.deltaTheta));
+          const rawTension = (state.K / 3.0) * (0.35 + 0.65 * lockQuality) * (1 - 0.45 * state.externalLeakage);
+          state.internalTension += (Math.max(0, Math.min(1, rawTension)) - state.internalTension) * Math.min(1, dt * 8);
+        } else {
+          // Same-sense control: reflections add constructively -> far-field leakage doubles!
+          const targetLeak = 0.88 + 0.12 * Math.abs(Math.sin(state.thetaA));
+          state.externalLeakage += (targetLeak - state.externalLeakage) * Math.min(1, dt * 8);
+          state.internalTension += (0.12 - state.internalTension) * Math.min(1, dt * 8);
+        }
+
+        if (state.impulseFlash > 0) {
+          state.impulseFlash = Math.max(0, state.impulseFlash - dt * 2.5);
+        }
+
+        // Spawn far-field radiation rings proportional to externalLeakage
+        state.waveSpawnAccum += dt * (0.6 + state.externalLeakage * 3.2);
+        if (state.waveSpawnAccum >= 0.55) {
+          state.waveSpawnAccum = 0;
+          if (state.externalLeakage > 0.04) {
+            state.waves.push({
+              r: 42,
+              alpha: Math.min(0.85, state.externalLeakage * 0.9),
+              color: state.mirrorMode ? '#ef4444' : '#f59e0b'
+            });
+          }
+        }
+        for (let i = state.waves.length - 1; i >= 0; i--) {
+          state.waves[i].r += dt * 115;
+          state.waves[i].alpha -= dt * 0.34;
+          if (state.waves[i].alpha <= 0.01) state.waves.splice(i, 1);
+        }
+
+        // Push oscilloscope samples
+        const leakSignal = state.mirrorMode
+          ? (state.externalLeakage * Math.sin(state.thetaA + state.thetaB + state.simTime * 4))
+          : (0.9 * Math.sin(state.thetaA));
+        const tensionSignal = state.internalTension * Math.cos(state.deltaTheta) * Math.sin(state.simTime * 7);
+        const currentSignal = state.seamCurrent / 3.0;
+
+        state.scopeLeak.push(leakSignal);
+        state.scopeTension.push(tensionSignal);
+        state.scopeCurrent.push(currentSignal);
+        if (state.scopeLeak.length > state.scopeLen) {
+          state.scopeLeak.shift();
+          state.scopeTension.shift();
+          state.scopeCurrent.shift();
+        }
+
+        updateAudio();
+      }
+
+      // =========================================================================
+      // 3. WEB AUDIO SONIFICATION (OFF BY DEFAULT, CLEAN TEARDOWN)
+      // =========================================================================
+      let audioCtx = null;
+      let oscA = null, oscB = null, oscLeak = null;
+      let gainA = null, gainB = null, gainLeak = null, masterGain = null;
+
+      function startAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.16;
+        masterGain.connect(audioCtx.destination);
+
+        oscA = audioCtx.createOscillator();
+        oscB = audioCtx.createOscillator();
+        oscLeak = audioCtx.createOscillator();
+
+        oscA.type = 'sine';
+        oscB.type = 'sine';
+        oscLeak.type = 'triangle';
+
+        gainA = audioCtx.createGain();
+        gainB = audioCtx.createGain();
+        gainLeak = audioCtx.createGain();
+
+        gainA.gain.value = 0.35;
+        gainB.gain.value = 0.35;
+        gainLeak.gain.value = 0.0;
+
+        oscA.connect(gainA); gainA.connect(masterGain);
+        oscB.connect(gainB); gainB.connect(masterGain);
+        oscLeak.connect(gainLeak); gainLeak.connect(masterGain);
+
+        oscA.frequency.value = 220;
+        oscB.frequency.value = 220;
+        oscLeak.frequency.value = 440;
+
+        oscA.start();
+        oscB.start();
+        oscLeak.start();
+      }
+
+      function stopAudio() {
+        if (!audioCtx) return;
+        try {
+          oscA.stop(); oscB.stop(); oscLeak.stop();
+          audioCtx.close();
+        } catch (e) {}
+        audioCtx = null;
+        oscA = oscB = oscLeak = null;
+      }
+
+      function updateAudio() {
+        if (!state.audioOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        // Base 220 Hz; detune Mass B by instantaneous slip velocity so locked = pure unison, slipping = audible beat wobble
+        const fA = 220;
+        const fB = Math.max(80, 220 + state.dDeltaTheta * 14);
+        const fLeak = 440 + Math.abs(state.dDeltaTheta) * 28;
+
+        oscA.frequency.setTargetAtTime(fA, now, 0.03);
+        oscB.frequency.setTargetAtTime(fB, now, 0.03);
+        oscLeak.frequency.setTargetAtTime(fLeak, now, 0.03);
+        gainLeak.gain.setTargetAtTime(state.externalLeakage * 0.25, now, 0.04);
+      }
+
+      // =========================================================================
+      // 4. CANVAS SETUP & RENDERERS
+      // =========================================================================
+      const antennaCanvas = document.getElementById('antennaCanvas');
+      const aCtx = antennaCanvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const sCtx = scopeCanvas.getContext('2d');
+      const arnoldCanvas = document.getElementById('arnoldCanvas');
+      const arCtx = arnoldCanvas.getContext('2d');
+
+      let aW = 700, aH = 400;
+      let sW = 700, sH = 190;
+      let arW = 350, arH = 155;
+
+      function resizeAll() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const aRect = antennaCanvas.parentElement.getBoundingClientRect();
+        aW = aRect.width; aH = aRect.height;
+        antennaCanvas.width = Math.floor(aW * dpr);
+        antennaCanvas.height = Math.floor(aH * dpr);
+        aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const sRect = scopeCanvas.parentElement.getBoundingClientRect();
+        sW = sRect.width; sH = sRect.height;
+        scopeCanvas.width = Math.floor(sW * dpr);
+        scopeCanvas.height = Math.floor(sH * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const arRect = arnoldCanvas.parentElement.getBoundingClientRect();
+        arW = arRect.width; arH = arRect.height;
+        arnoldCanvas.width = Math.floor(arW * dpr);
+        arnoldCanvas.height = Math.floor(arH * dpr);
+        arCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // --- 4A. MAIN RESONATOR & ANTENNA STAGE ---
+      function drawAntennaStage() {
+        aCtx.clearRect(0, 0, aW, aH);
+        const cx = aW * 0.5;
+        const cy = aH * 0.52;
+        const sep = Math.min(aW * 0.25, 155);
+        const ringR = Math.min(aW * 0.11, aH * 0.22, 62);
+
+        const ax = cx - sep;
+        const bx = cx + sep;
+
+        // 1. Expanding Far-Field Radiation Rings
+        for (const w of state.waves) {
+          aCtx.save();
+          aCtx.beginPath();
+          aCtx.arc(cx, cy, w.r + sep * 0.5, 0, Math.PI * 2);
+          aCtx.strokeStyle = w.color;
+          aCtx.globalAlpha = Math.max(0, w.alpha * 0.55);
+          aCtx.lineWidth = 2;
+          aCtx.stroke();
+          aCtx.restore();
+        }
+
+        // 2. Central Coupling Bus & Standing-Wave Internal Differential Tension
+        const busLeft = ax + ringR + 6;
+        const busRight = bx - ringR - 6;
+        const busLen = Math.max(20, busRight - busLeft);
+
+        // Bus background track
+        aCtx.strokeStyle = 'rgba(45, 63, 88, 0.65)';
+        aCtx.lineWidth = 2;
+        aCtx.beginPath();
+        aCtx.moveTo(busLeft, cy);
+        aCtx.lineTo(busRight, cy);
+        aCtx.stroke();
+
+        // Standing wave trapped between Mass A and Mass B
+        if (state.K > 0.02) {
+          aCtx.save();
+          const amp = (8 + state.internalTension * 24) * Math.sin(state.simTime * 7.5);
+          aCtx.strokeStyle = state.mirrorMode ? 'rgba(34, 211, 238, 0.85)' : 'rgba(245, 158, 11, 0.45)';
+          aCtx.lineWidth = 2.2;
+          aCtx.shadowColor = '#22d3ee';
+          aCtx.shadowBlur = state.internalTension * 10;
+          aCtx.beginPath();
+          const steps = 48;
+          for (let i = 0; i <= steps; i++) {
+            const u = i / steps;
+            const x = busLeft + u * busLen;
+            const env = Math.sin(u * Math.PI); // Zero at nodes, max at center
+            const y = cy + env * Math.sin(u * Math.PI * 3) * amp;
+            if (i === 0) aCtx.moveTo(x, y);
+            else aCtx.lineTo(x, y);
+          }
+          aCtx.stroke();
+          aCtx.restore();
+        }
+
+        // Central Josephson Tunnel Barrier (vertical dashed seam)
+        aCtx.save();
+        aCtx.strokeStyle = state.impulseFlash > 0 ? '#f59e0b' : 'rgba(148, 163, 184, 0.55)';
+        aCtx.lineWidth = state.impulseFlash > 0 ? 3.5 : 2;
+        aCtx.setLineDash([5, 4]);
+        aCtx.beginPath();
+        aCtx.moveTo(cx, cy - 44);
+        aCtx.lineTo(cx, cy + 44);
+        aCtx.stroke();
+        aCtx.setLineDash([]);
+
+        aCtx.fillStyle = '#94a3b8';
+        aCtx.font = '600 9.5px ui-monospace, monospace';
+        aCtx.textAlign = 'center';
+        aCtx.fillText('JOSEPHSON SEAM', cx, cy - 52);
+
+        // Josephson Supercurrent Arrow I = I_c sin(Δθ)
+        const currNorm = Math.max(-1, Math.min(1, state.seamCurrent / 2.2));
+        if (Math.abs(currNorm) > 0.03) {
+          const arrowLen = currNorm * Math.min(54, busLen * 0.36);
+          const ay = cy + 36;
+          aCtx.strokeStyle = '#10b981';
+          aCtx.fillStyle = '#10b981';
+          aCtx.lineWidth = 2.6;
+          aCtx.beginPath();
+          aCtx.moveTo(cx - arrowLen * 0.5, ay);
+          aCtx.lineTo(cx + arrowLen * 0.5, ay);
+          aCtx.stroke();
+
+          const dir = arrowLen >= 0 ? 1 : -1;
+          const tipX = cx + arrowLen * 0.5;
+          aCtx.beginPath();
+          aCtx.moveTo(tipX + dir * 7, ay);
+          aCtx.lineTo(tipX - dir * 3, ay - 5);
+          aCtx.lineTo(tipX - dir * 3, ay + 5);
+          aCtx.closePath();
+          aCtx.fill();
+
+          aCtx.fillStyle = '#10b981';
+          aCtx.font = '600 9.5px ui-monospace, monospace';
+          aCtx.fillText(`I = ${state.seamCurrent.toFixed(2)}`, cx, ay + 16);
+        }
+        aCtx.restore();
+
+        // 3. Draw Mass A & Mass B Phase Rings
+        function drawMassRing(x, y, angle, color, label, subLabel) {
+          aCtx.save();
+          // Outer halo
+          aCtx.beginPath();
+          aCtx.arc(x, y, ringR, 0, Math.PI * 2);
+          aCtx.fillStyle = 'rgba(12, 18, 28, 0.9)';
+          aCtx.fill();
+          aCtx.lineWidth = 2.5;
+          aCtx.strokeStyle = color;
+          aCtx.shadowColor = color;
+          aCtx.shadowBlur = 12;
+          aCtx.stroke();
+          aCtx.shadowBlur = 0;
+
+          // Inner ticks
+          aCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          aCtx.lineWidth = 1;
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            aCtx.beginPath();
+            aCtx.moveTo(x + Math.cos(a) * (ringR - 7), y + Math.sin(a) * (ringR - 7));
+            aCtx.lineTo(x + Math.cos(a) * ringR, y + Math.sin(a) * ringR);
+            aCtx.stroke();
+          }
+
+          // Rotating Phase Pointer
+          const px = x + Math.cos(angle) * (ringR - 6);
+          const py = y - Math.sin(angle) * (ringR - 6);
+          aCtx.strokeStyle = color;
+          aCtx.lineWidth = 3;
+          aCtx.lineCap = 'round';
+          aCtx.beginPath();
+          aCtx.moveTo(x, y);
+          aCtx.lineTo(px, py);
+          aCtx.stroke();
+
+          aCtx.beginPath();
+          aCtx.arc(px, py, 5, 0, Math.PI * 2);
+          aCtx.fillStyle = '#ffffff';
+          aCtx.fill();
+
+          aCtx.beginPath();
+          aCtx.arc(x, y, 4, 0, Math.PI * 2);
+          aCtx.fillStyle = color;
+          aCtx.fill();
+
+          // Labels
+          aCtx.fillStyle = '#e2e8f0';
+          aCtx.font = '700 12px ui-monospace, monospace';
+          aCtx.textAlign = 'center';
+          aCtx.fillText(label, x, y + ringR + 20);
+          aCtx.fillStyle = '#94a3b8';
+          aCtx.font = '600 10px ui-monospace, monospace';
+          aCtx.fillText(subLabel, x, y + ringR + 34);
+          aCtx.restore();
+        }
+
+        drawMassRing(ax, cy, state.thetaA, '#22d3ee', 'MASS A', 'CCW (+α)');
+        drawMassRing(bx, cy, state.thetaB, '#f43f5e', 'MASS B', state.mirrorMode ? 'CW (−α MIRROR)' : 'CCW (+α SAME)');
+      }
+
+      // --- 4B. INTERACTIVE ARNOLD TONGUE MAP ---
+      function drawArnoldMap() {
+        arCtx.clearRect(0, 0, arW, arH);
+        const padL = 28, padR = 12, padT = 12, padB = 22;
+        const plotW = arW - padL - padR;
+        const plotH = arH - padT - padB;
+
+        const dwToX = (dw) => padL + ((dw + 2.5) / 5.0) * plotW;
+        const kToY = (k) => padT + (1 - k / 3.0) * plotH;
+
+        // Grid
+        arCtx.strokeStyle = 'rgba(45, 63, 88, 0.35)';
+        arCtx.lineWidth = 1;
+        arCtx.beginPath();
+        arCtx.moveTo(dwToX(0), padT); arCtx.lineTo(dwToX(0), padT + plotH);
+        arCtx.moveTo(padL, kToY(1.5)); arCtx.lineTo(padL + plotW, kToY(1.5));
+        arCtx.stroke();
+
+        // Main 0:1 Arnold Tongue Lock Wedge (|Δω| < K)
+        arCtx.save();
+        arCtx.beginPath();
+        arCtx.moveTo(dwToX(0), kToY(0));
+        arCtx.lineTo(dwToX(-2.5), kToY(2.5));
+        arCtx.lineTo(dwToX(-2.5), kToY(3.0));
+        arCtx.lineTo(dwToX(2.5), kToY(3.0));
+        arCtx.lineTo(dwToX(2.5), kToY(2.5));
+        arCtx.closePath();
+        arCtx.fillStyle = state.mirrorMode ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.12)';
+        arCtx.fill();
+        arCtx.strokeStyle = state.mirrorMode ? 'rgba(16, 185, 129, 0.65)' : 'rgba(239, 68, 68, 0.5)';
+        arCtx.lineWidth = 1.5;
+        arCtx.stroke();
+
+        // Subtle Shapiro side-tongues when RF is enabled
+        if (state.rfEnabled && state.rfAmp > 0.2) {
+          const w = state.rfFreq;
+          const halfW = Math.min(0.65, state.rfAmp * 0.22);
+          [-w, w].forEach((center) => {
+            if (Math.abs(center) <= 2.4) {
+              arCtx.beginPath();
+              arCtx.moveTo(dwToX(center), kToY(0));
+              arCtx.lineTo(dwToX(Math.max(-2.5, center - halfW)), kToY(3.0));
+              arCtx.lineTo(dwToX(Math.min(2.5, center + halfW)), kToY(3.0));
+              arCtx.closePath();
+              arCtx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+              arCtx.fill();
+              arCtx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+              arCtx.stroke();
+            }
+          });
+        }
+        arCtx.restore();
+
+        // Axes labels
+        arCtx.fillStyle = '#64748b';
+        arCtx.font = '10px ui-monospace, monospace';
+        arCtx.textAlign = 'center';
+        arCtx.fillText('-2.5', dwToX(-2.5) + 8, arH - 6);
+        arCtx.fillText('Δω = 0', dwToX(0), arH - 6);
+        arCtx.fillText('+2.5', dwToX(2.5) - 8, arH - 6);
+
+        arCtx.textAlign = 'right';
+        arCtx.fillText('3.0', padL - 4, padT + 6);
+        arCtx.fillText('K', padL - 6, padT + plotH * 0.5 + 3);
+        arCtx.fillText('0', padL - 6, padT + plotH);
+
+        // Operating Point Crosshair & Dot
+        const px = dwToX(state.dw);
+        const py = kToY(state.K);
+        arCtx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        arCtx.setLineDash([3, 3]);
+        arCtx.beginPath();
+        arCtx.moveTo(px, padT); arCtx.lineTo(px, padT + plotH);
+        arCtx.moveTo(padL, py); arCtx.lineTo(padL + plotW, py);
+        arCtx.stroke();
+        arCtx.setLineDash([]);
+
+        arCtx.beginPath();
+        arCtx.arc(px, py, 5.5, 0, Math.PI * 2);
+        arCtx.fillStyle = '#f59e0b';
+        arCtx.fill();
+        arCtx.strokeStyle = '#070a0f';
+        arCtx.lineWidth = 1.5;
+        arCtx.stroke();
+      }
+
+      // --- 4C. MULTI-CHANNEL OSCILLOSCOPE ---
+      function drawScope() {
+        sCtx.clearRect(0, 0, sW, sH);
+        const padT = 26, padB = 12;
+        const plotH = sH - padT - padB;
+        const midY = padT + plotH * 0.5;
+
+        // Oscilloscope graticule
+        sCtx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        sCtx.lineWidth = 1;
+        sCtx.beginPath();
+        sCtx.moveTo(0, midY); sCtx.lineTo(sW, midY);
+        for (let x = 0; x < sW; x += 60) {
+          sCtx.moveTo(x, padT); sCtx.lineTo(x, sH - padB);
+        }
+        sCtx.stroke();
+
+        function plotTrace(arr, color, ampScale) {
+          sCtx.strokeStyle = color;
+          sCtx.lineWidth = 1.8;
+          sCtx.beginPath();
+          for (let i = 0; i < arr.length; i++) {
+            const x = (i / (arr.length - 1)) * sW;
+            const y = midY - arr[i] * (plotH * 0.44 * ampScale);
+            if (i === 0) sCtx.moveTo(x, y);
+            else sCtx.lineTo(x, y);
+          }
+          sCtx.stroke();
+        }
+
+        plotTrace(state.scopeTension, '#22d3ee', 0.9);
+        plotTrace(state.scopeCurrent, '#10b981', 0.9);
+        plotTrace(state.scopeLeak, '#ef4444', 1.0);
+      }
+
+      // =========================================================================
+      // 5. TELEMETRY UI UPDATE
+      // =========================================================================
+      const elBanner = document.getElementById('statusBanner');
+      const elStatusText = document.getElementById('statusText');
+      const elStatusSub = document.getElementById('statusSub');
+      const elHeaderDot = document.getElementById('headerDot');
+      const elStagePill = document.getElementById('stageModePill');
+
+      function updateTelemetry() {
+        document.getElementById('lblSimTime').textContent = `t = ${state.simTime.toFixed(1)} s`;
+
+        const wrappedDeg = ((((state.deltaTheta * 180 / Math.PI) % 360) + 540) % 360) - 180;
+        document.getElementById('valDeltaTheta').textContent = `${wrappedDeg >= 0 ? '+' : ''}${wrappedDeg.toFixed(1)}°`;
+        document.getElementById('valSlipRate').textContent = `${state.avgSlipRate >= 0 ? '+' : ''}${state.avgSlipRate.toFixed(2)} rad/s`;
+
+        const leakPct = state.externalLeakage * 100;
+        const elLeak = document.getElementById('valLeakage');
+        elLeak.textContent = `${leakPct.toFixed(1)}%`;
+        elLeak.style.color = leakPct < 15 ? 'var(--emerald)' : leakPct < 50 ? 'var(--amber)' : 'var(--crimson)';
+
+        document.getElementById('valQTension').textContent = `${(state.internalTension * 100).toFixed(0)}%`;
+
+        // Determine Lock Status
+        const slipAbs = Math.abs(state.avgSlipRate);
+        let status = 'LOCKED';
+        let bannerClass = 'status-banner';
+        let dotColor = 'var(--emerald)';
+        let subText = 'αA + αB ≈ 0';
+
+        if (!state.mirrorMode) {
+          status = 'SAME-SENSE RADIATING';
+          bannerClass = 'status-banner thermal';
+          dotColor = 'var(--crimson)';
+          subText = 'αA + αB = 2α';
+        } else if (state.T > 0.7 && leakPct > 35) {
+          status = 'THERMAL BREAK (T > Tc)';
+          bannerClass = 'status-banner thermal';
+          dotColor = 'var(--crimson)';
+          subText = 'LATTICE JITTER';
+        } else if (state.rfEnabled && state.rfAmp > 0.3 && slipAbs > 0.35) {
+          const n = Math.round(state.avgSlipRate / state.rfFreq);
+          if (n !== 0 && Math.abs(state.avgSlipRate - n * state.rfFreq) < 0.22) {
+            status = `SHAPIRO LOCKED (n=${n})`;
+            bannerClass = 'status-banner shapiro';
+            dotColor = 'var(--cyan)';
+            subText = `⟨dΔθ/dt⟩ = ${n}·ω_RF`;
+          } else {
+            status = 'SLIPPING (AC WINDING)';
+            bannerClass = 'status-banner slipping';
+            dotColor = 'var(--amber)';
+            subText = '2π PHASE SLIPS';
+          }
+        } else if (slipAbs < 0.08 && Math.abs(state.dw) <= state.K + 0.05) {
+          status = 'LOCKED (DARK MODE)';
+          bannerClass = 'status-banner';
+          dotColor = 'var(--emerald)';
+          subText = 'αA + αB ≈ 0';
+        } else {
+          status = 'SLIPPING (AC BROADCAST)';
+          bannerClass = 'status-banner slipping';
+          dotColor = 'var(--amber)';
+          subText = 'RADIATING TAX';
+        }
+
+        elBanner.className = bannerClass;
+        elStatusText.textContent = status;
+        elStatusSub.textContent = subText;
+        elHeaderDot.style.background = dotColor;
+        elHeaderDot.style.boxShadow = `0 0 10px ${dotColor}`;
+
+        elStagePill.textContent = state.mirrorMode
+          ? `MODE: CONJUGATE MIRROR (+α / −α) · ${status}`
+          : 'MODE: SAME-SENSE CONTROL (+α / +α) · CONSTRUCTIVE LEAKAGE';
+      }
+
+      // =========================================================================
+      // 6. CONTROLS & INTERACTION BINDINGS
+      // =========================================================================
+      const sliderK = document.getElementById('sliderK');
+      const sliderDw = document.getElementById('sliderDw');
+      const sliderT = document.getElementById('sliderT');
+      const chkRF = document.getElementById('chkRF');
+      const sliderRfAmp = document.getElementById('sliderRfAmp');
+      const sliderRfFreq = document.getElementById('sliderRfFreq');
+      const rfSliders = document.getElementById('rfSliders');
+
+      function syncControlsFromState() {
+        sliderK.value = state.K;
+        document.getElementById('lblK').textContent = state.K.toFixed(2);
+        sliderDw.value = state.dw;
+        document.getElementById('lblDw').textContent = `${state.dw >= 0 ? '+' : ''}${state.dw.toFixed(2)}`;
+        sliderT.value = state.T;
+        document.getElementById('lblT').textContent = state.T.toFixed(2);
+
+        chkRF.checked = state.rfEnabled;
+        rfSliders.classList.toggle('disabled', !state.rfEnabled);
+        sliderRfAmp.value = state.rfAmp;
+        document.getElementById('lblRfAmp').textContent = state.rfAmp.toFixed(2);
+        sliderRfFreq.value = state.rfFreq;
+        document.getElementById('lblRfFreq').textContent = `${state.rfFreq.toFixed(2)} rad/s`;
+
+        document.getElementById('btnMirror').classList.toggle('active', state.mirrorMode);
+        const btnSame = document.getElementById('btnSameSense');
+        btnSame.classList.toggle('active', !state.mirrorMode);
+        btnSame.classList.toggle('warn', !state.mirrorMode);
+      }
+
+      sliderK.addEventListener('input', (e) => {
+        state.K = parseFloat(e.target.value);
+        document.getElementById('lblK').textContent = state.K.toFixed(2);
+      });
+
+      sliderDw.addEventListener('input', (e) => {
+        state.dw = parseFloat(e.target.value);
+        document.getElementById('lblDw').textContent = `${state.dw >= 0 ? '+' : ''}${state.dw.toFixed(2)}`;
+      });
+
+      sliderT.addEventListener('input', (e) => {
+        state.T = parseFloat(e.target.value);
+        document.getElementById('lblT').textContent = state.T.toFixed(2);
+      });
+
+      chkRF.addEventListener('change', (e) => {
+        state.rfEnabled = e.target.checked;
+        rfSliders.classList.toggle('disabled', !state.rfEnabled);
+      });
+
+      sliderRfAmp.addEventListener('input', (e) => {
+        state.rfAmp = parseFloat(e.target.value);
+        document.getElementById('lblRfAmp').textContent = state.rfAmp.toFixed(2);
+      });
+
+      sliderRfFreq.addEventListener('input', (e) => {
+        state.rfFreq = parseFloat(e.target.value);
+        document.getElementById('lblRfFreq').textContent = `${state.rfFreq.toFixed(2)} rad/s`;
+      });
+
+      document.getElementById('btnMirror').addEventListener('click', () => {
+        state.mirrorMode = true;
+        syncControlsFromState();
+      });
+
+      document.getElementById('btnSameSense').addEventListener('click', () => {
+        state.mirrorMode = false;
+        syncControlsFromState();
+      });
+
+      // Scenario Presets
+      document.querySelectorAll('#presetsBar .preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#presetsBar .preset-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const p = PRESETS[btn.dataset.preset];
+          Object.assign(state, p);
+          state.deltaTheta = 0;
+          state.avgSlipRate = 0;
+          syncControlsFromState();
+        });
+      });
+
+      // Playback & Actions
+      document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+        state.playing = !state.playing;
+        e.target.textContent = state.playing ? '⏸ PAUSE' : '▶ PLAY';
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.thetaA = 0;
+        state.thetaB = 0;
+        state.deltaTheta = 0;
+        state.avgSlipRate = 0;
+        state.waves = [];
+      });
+
+      document.getElementById('btnImpulse').addEventListener('click', () => {
+        // Inject a 1.35 rad phase kick to test superconducting gap threshold veto vs. phase slip
+        state.deltaTheta += 1.35;
+        state.impulseFlash = 1.0;
+      });
+
+      document.getElementById('btnAudio').addEventListener('click', (e) => {
+        state.audioOn = !state.audioOn;
+        if (state.audioOn) {
+          startAudio();
+          e.target.textContent = '🔊 AUDIO: ON';
+          e.target.classList.add('audio-on');
+        } else {
+          stopAudio();
+          e.target.textContent = '🔇 AUDIO: OFF';
+          e.target.classList.remove('audio-on');
+        }
+      });
+
+      // Interactive Arnold Tongue Dragging
+      let draggingArnold = false;
+      function setFromArnoldPointer(e) {
+        const rect = arnoldCanvas.getBoundingClientRect();
+        const padL = 28, padR = 12, padT = 12, padB = 22;
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const u = Math.max(0, Math.min(1, (x - padL) / (rect.width - padL - padR)));
+        const v = Math.max(0, Math.min(1, 1 - (y - padT) / (rect.height - padT - padB)));
+        state.dw = -2.5 + u * 5.0;
+        state.K = v * 3.0;
+        syncControlsFromState();
+      }
+
+      arnoldCanvas.addEventListener('pointerdown', (e) => {
+        draggingArnold = true;
+        arnoldCanvas.setPointerCapture(e.pointerId);
+        setFromArnoldPointer(e);
+      });
+      arnoldCanvas.addEventListener('pointermove', (e) => {
+        if (draggingArnold) setFromArnoldPointer(e);
+      });
+      arnoldCanvas.addEventListener('pointerup', () => { draggingArnold = false; });
+
+      window.addEventListener('resize', resizeAll);
+
+      // =========================================================================
+      // 7. MAIN 60FPS ANIMATION LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.playing) {
+          stepPhysics(dt);
+        }
+
+        drawAntennaStage();
+        drawArnoldMap();
+        drawScope();
+        updateTelemetry();
+
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        resizeAll();
+        syncControlsFromState();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
