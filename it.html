@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechTime IT Services LLC — Choose Your Hero</title>
+
+  <!-- Google Fonts: Orbitron (Sci-Fi Display), Rajdhani (Tactical UI), Inter (Clean Copy), JetBrains Mono (Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            ui: ['Rajdhani', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#040710',
+              900: '#070b14',
+              800: '#0d1424',
+              700: '#131c31',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #070b14;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Deep Cosmic Nebula Background */
+    .nebula-bg {
+      background:
+        radial-gradient(ellipse 58% 42% at 14% 18%, rgba(34, 211, 238, 0.13), transparent 65%),
+        radial-gradient(ellipse 52% 42% at 86% 22%, rgba(245, 158, 11, 0.11), transparent 65%),
+        radial-gradient(ellipse 55% 48% at 50% 82%, rgba(96, 165, 250, 0.12), transparent 70%),
+        linear-gradient(180deg, #050812 0%, #090f1d 55%, #0c1324 100%);
+    }
+
+    /* Brushed Dark Metallic Top Navigation */
+    .metal-nav {
+      background: linear-gradient(180deg, rgba(22, 31, 51, 0.95) 0%, rgba(9, 14, 26, 0.97) 100%);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Beveled Fiery-Crimson-to-Gold TECHTIME Title */
+    .techtime-title {
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 30%, #f97316 58%, #dc2626 84%, #7f1d1d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 22px rgba(249, 115, 22, 0.45)) drop-shadow(0 4px 2px rgba(0, 0, 0, 0.95));
+      letter-spacing: 0.06em;
+    }
+
+    /* Metallic Chrome Heading */
+    .metallic-heading {
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 55%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+    }
+
+    /* Chamfered Octagonal RPG Card Frames */
+    .hero-card-wrap {
+      position: relative;
+      padding: 2px;
+      clip-path: polygon(20px 0%, calc(100% - 20px) 0%, 100% 20px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0% calc(100% - 20px), 0% 20px);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+    }
+
+    .hero-card-wrap:hover {
+      transform: translateY(-8px);
+    }
+
+    .hero-card {
+      position: relative;
+      clip-path: polygon(19px 0%, calc(100% - 19px) 0%, 100% 19px, 100% calc(100% - 19px), calc(100% - 19px) 100%, 19px 100%, 0% calc(100% - 19px), 0% 19px);
+      background: linear-gradient(180deg, rgba(14, 22, 40, 0.94) 0%, rgba(6, 10, 20, 0.98) 100%);
+    }
+
+    /* Hero Theme Glows */
+    .hero-card-wrap.wizard-theme {
+      background: linear-gradient(155deg, rgba(34, 211, 238, 0.9), rgba(34, 211, 238, 0.16) 46%, rgba(251, 191, 36, 0.78));
+      filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.18));
+    }
+    .hero-card-wrap.wizard-theme:hover,
+    .hero-card-wrap.wizard-theme.is-selected {
+      filter: drop-shadow(0 0 26px rgba(34, 211, 238, 0.55));
+    }
+
+    .hero-card-wrap.rogue-theme {
+      background: linear-gradient(155deg, rgba(245, 158, 11, 0.92), rgba(245, 158, 11, 0.16) 46%, rgba(74, 222, 128, 0.8));
+      filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.18));
+    }
+    .hero-card-wrap.rogue-theme:hover,
+    .hero-card-wrap.rogue-theme.is-selected {
+      filter: drop-shadow(0 0 26px rgba(245, 158, 11, 0.58));
+    }
+
+    .hero-card-wrap.astronaut-theme {
+      background: linear-gradient(155deg, rgba(96, 165, 250, 0.92), rgba(96, 165, 250, 0.16) 46%, rgba(203, 213, 225, 0.82));
+      filter: drop-shadow(0 0 12px rgba(96, 165, 250, 0.18));
+    }
+    .hero-card-wrap.astronaut-theme:hover,
+    .hero-card-wrap.astronaut-theme.is-selected {
+      filter: drop-shadow(0 0 26px rgba(96, 165, 250, 0.58));
+    }
+
+    /* Beveled Chamfered RPG Buttons */
+    .hex-btn {
+      clip-path: polygon(14px 0%, calc(100% - 14px) 0%, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0% 50%);
+      transition: all 0.2s ease;
+    }
+    .hex-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Subtle Character & Particle Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes floatDriftA {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      50% { transform: translate(3px, -7px) rotate(2deg); }
+    }
+    @keyframes floatDriftB {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      50% { transform: translate(-4px, 6px) rotate(-2.5deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+    @keyframes orbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .animate-float { animation: floatSlow 4.5s ease-in-out infinite; }
+    .animate-drift-a { animation: floatDriftA 5.2s ease-in-out infinite; }
+    .animate-drift-b { animation: floatDriftB 6.1s ease-in-out infinite; }
+    .animate-pulse-glow { animation: pulseGlow 2.4s ease-in-out infinite; }
+    .animate-orbit { animation: orbitSpin 28s linear infinite; transform-origin: center; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #050812; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="nebula-bg min-h-screen flex flex-col relative selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Animated Twinkling Starfield Canvas -->
+  <canvas id="starfield" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- Faint Dark PCB Motherboard Circuit Traces Along Edges -->
+  <svg class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-20" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="pcbLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.65" />
+        <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="pcbRight" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <g stroke="url(#pcbLeft)" stroke-width="1.2" fill="none">
+      <path d="M0 120 H75 L105 150 V280 L135 310" />
+      <circle cx="135" cy="310" r="3" fill="#22d3ee" />
+      <path d="M0 155 H55 L85 185 V370" />
+      <circle cx="85" cy="370" r="2.5" fill="#22d3ee" />
+      <path d="M0 540 H60 L90 510 H140" />
+      <circle cx="140" cy="510" r="3" fill="#22d3ee" />
+    </g>
+    <g stroke="url(#pcbRight)" stroke-width="1.2" fill="none">
+      <path d="M1920 140 H1830 L1795 175 V320 L1760 355" />
+      <path d="M1920 470 H1845 L1810 435 H1755" />
+    </g>
+  </svg>
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="metal-nav sticky top-0 z-40 w-full">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+
+        <!-- Left Nav Links (Desktop) -->
+        <nav class="hidden md:flex items-center space-x-6 lg:space-x-8">
+          <button onclick="switchView('home')" data-nav="home" class="nav-link font-display text-sm tracking-widest uppercase text-cyan-300 border-b-2 border-cyan-400 pb-1 transition-colors">
+            Home
+          </button>
+          <button onclick="switchView('services')" data-nav="services" class="nav-link font-display text-sm tracking-widest uppercase text-slate-300 hover:text-cyan-300 border-b-2 border-transparent pb-1 transition-colors">
+            Services
+          </button>
+          <button onclick="switchView('lab')" data-nav="lab" class="nav-link font-display text-sm tracking-widest uppercase text-slate-300 hover:text-cyan-300 border-b-2 border-transparent pb-1 transition-colors">
+            Lab
+          </button>
+        </nav>
+
+        <!-- Center Retro-Arcade TECHTIME Emblem -->
+        <button onclick="switchView('home')" class="flex items-center group focus:outline-none" aria-label="TechTime Home">
+          <svg width="204" height="62" viewBox="0 0 226 68" xmlns="http://www.w3.org/2000/svg" class="transition-transform duration-200 group-hover:scale-105">
+            <defs>
+              <linearGradient id="navLogoFire" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a" />
+                <stop offset="45%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#dc2626" />
+              </linearGradient>
+              <linearGradient id="navLogoRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.75" />
+                <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.6" />
+                <stop offset="100%" stop-color="#dc2626" stop-opacity="0.75" />
+              </linearGradient>
+            </defs>
+            <polygon points="20,7 212,4 200,54 10,57" fill="#080d1a" stroke="url(#navLogoRim)" stroke-width="2" />
+            <line x1="25" y1="13" x2="202" y2="10" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1" />
+            <g transform="skewX(-11) translate(16, 0)">
+              <text x="104" y="38" text-anchor="middle" font-family="Orbitron, sans-serif" font-weight="900" font-size="25" fill="#000000" opacity="0.9" dx="2" dy="2">TECHTIME</text>
+              <text x="104" y="38" text-anchor="middle" font-family="Orbitron, sans-serif" font-weight="900" font-size="25" fill="url(#navLogoFire)" stroke="#450a0a" stroke-width="0.6">TECHTIME</text>
+            </g>
+            <text x="113" y="54" text-anchor="middle" font-family="Orbitron, sans-serif" font-weight="700" font-size="8.8" letter-spacing="2.8" fill="#38bdf8">IT SERVICES LLC</text>
+          </svg>
+        </button>
+
+        <!-- Right Nav Links (Desktop) -->
+        <nav class="hidden md:flex items-center space-x-6 lg:space-x-7">
+          <button onclick="switchView('kb')" data-nav="kb" class="nav-link font-display text-sm tracking-widest uppercase text-slate-300 hover:text-cyan-300 border-b-2 border-transparent pb-1 transition-colors">
+            KB
+          </button>
+          <button onclick="switchView('contact')" data-nav="contact" class="nav-link font-display text-sm tracking-widest uppercase text-slate-300 hover:text-cyan-300 border-b-2 border-transparent pb-1 transition-colors">
+            Contact
+          </button>
+          <button onclick="openDiagnostic()" class="hex-btn px-4 py-1.5 font-display text-[11px] font-extrabold tracking-widest uppercase bg-gradient-to-r from-cyan-400 to-amber-400 text-slate-950 hover:brightness-110 shadow-md shadow-cyan-500/20">
+            Diagnostic
+          </button>
+        </nav>
+
+        <!-- Mobile Menu Toggle -->
+        <button onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-lg bg-slate-800/80 border border-cyan-500/30 text-cyan-300 hover:bg-slate-700/80 focus:outline-none" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-cyan-500/20 bg-space-950/95 px-4 py-3 space-y-2">
+      <button onclick="switchView('home'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg font-display text-sm tracking-widest uppercase text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-300">Home</button>
+      <button onclick="switchView('services'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg font-display text-sm tracking-widest uppercase text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-300">Services</button>
+      <button onclick="switchView('lab'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg font-display text-sm tracking-widest uppercase text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-300">Lab &amp; Self-Checks</button>
+      <button onclick="switchView('kb'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg font-display text-sm tracking-widest uppercase text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-300">Light KB</button>
+      <button onclick="switchView('contact'); toggleMobileMenu()" class="block w-full text-left px-4 py-2.5 rounded-lg font-display text-sm tracking-widest uppercase text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-300">Contact</button>
+      <button onclick="openDiagnostic(); toggleMobileMenu()" class="block w-full text-center mt-2 px-4 py-2.5 rounded-lg font-display text-xs font-extrabold tracking-widest uppercase bg-gradient-to-r from-cyan-400 to-amber-400 text-slate-950">Launch Diagnostic &rarr;</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+
+    <!-- ==================== VIEW 1: HOME ("CHOOSE YOUR HERO") ==================== -->
+    <section id="view-home" class="view-section">
+      <!-- Intro Copy -->
+      <div class="max-w-3xl mx-auto text-center mb-6">
+        <p class="text-slate-200/90 text-sm sm:text-base leading-relaxed">
+          Welcome to <span class="text-cyan-300 font-semibold">TechTime</span>. Your personal IT department. We have provided home and small business IT and MSP solutions in the greater Houston area for the past 15 years. To begin, please select an avatar most related to your questions.
+        </p>
+      </div>
+
+      <!-- Display Stack -->
+      <div class="text-center mb-10">
+        <h2 class="metallic-heading font-display text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-widest uppercase">
+          Choose Your Hero
+        </h2>
+        <h1 class="techtime-title text-4xl sm:text-6xl md:text-7xl font-black uppercase leading-none my-1">
+          TECHTIME
+        </h1>
+        <p class="font-display text-amber-300 text-xs sm:text-sm md:text-base tracking-[0.24em] uppercase font-bold mt-2">
+          Select Your Tech Discipline
+        </p>
+      </div>
+
+      <!-- Three Chamfered RPG Hero Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-7 items-stretch">
+
+        <!-- ==================== HERO 1: THE WIZARD (THE KEEPER) ==================== -->
+        <div id="card-wizard" onclick="selectHero('wizard')" ondblclick="selectHero('wizard'); openDiagnostic();" class="hero-card-wrap wizard-theme cursor-pointer group">
+          <div class="hero-card h-full flex flex-col justify-between p-5 sm:p-6">
+            <div id="badge-wizard" class="hidden absolute top-4 right-4 z-20 px-2.5 py-0.5 rounded bg-cyan-400 text-slate-950 font-display text-[10px] font-extrabold tracking-widest uppercase shadow-lg shadow-cyan-400/40">
+              Selected
+            </div>
+
+            <div>
+              <div class="text-center mb-3">
+                <h3 class="font-display text-xl sm:text-2xl font-extrabold text-cyan-300 tracking-wider uppercase">
+                  The Wizard
+                </h3>
+                <p class="font-mono text-[11px] text-amber-300/90 tracking-widest uppercase mt-0.5">
+                  (The Keeper) &mdash; MSP &amp; Infrastructure
+                </p>
+              </div>
+
+              <!-- High-Detail Cel-Shaded Cyber-Sage Portrait SVG -->
+              <div class="relative w-full aspect-[4/4.4] rounded-xl overflow-hidden bg-[#060d18] border border-cyan-500/25 mb-4">
+                <svg viewBox="0 0 320 350" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <radialGradient id="wizBackAura" cx="52%" cy="40%" r="58%">
+                      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.42" />
+                      <stop offset="48%" stop-color="#0e7490" stop-opacity="0.2" />
+                      <stop offset="100%" stop-color="#050a14" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="wizOrbGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#ffffff" />
+                      <stop offset="35%" stop-color="#22d3ee" />
+                      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="wizCloakMain" x1="15%" y1="0%" x2="85%" y2="100%">
+                      <stop offset="0%" stop-color="#1e3a5f" />
+                      <stop offset="45%" stop-color="#0f172a" />
+                      <stop offset="100%" stop-color="#050914" />
+                    </linearGradient>
+                    <linearGradient id="wizCloakShade" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#0b1220" />
+                      <stop offset="100%" stop-color="#020617" />
+                    </linearGradient>
+                    <linearGradient id="wizGoldTrim" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#fef08a" />
+                      <stop offset="50%" stop-color="#fbbf24" />
+                      <stop offset="100%" stop-color="#b45309" />
+                    </linearGradient>
+                    <linearGradient id="wizBeardGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                      <stop offset="0%" stop-color="#f8fafc" />
+                      <stop offset="55%" stop-color="#cbd5e1" />
+                      <stop offset="100%" stop-color="#64748b" />
+                    </linearGradient>
+                    <linearGradient id="wizSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#d6b49c" />
+                      <stop offset="65%" stop-color="#9a7258" />
+                      <stop offset="100%" stop-color="#4a3123" />
+                    </linearGradient>
+                    <filter id="cyanBloom" x="-30%" y="-30%" width="160%" height="160%">
+                      <feGaussianBlur stdDeviation="3.5" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Deep Starry Teal Backdrop -->
+                  <rect width="320" height="350" fill="#050b16" />
+                  <circle cx="165" cy="145" r="155" fill="url(#wizBackAura)" />
+                  <g fill="#bae6fd" opacity="0.6">
+                    <circle cx="38" cy="46" r="1.3" /><circle cx="272" cy="54" r="1.5" /><circle cx="290" cy="112" r="1.1" />
+                    <circle cx="28" cy="186" r="1.2" /><circle cx="258" cy="242" r="1.4" /><circle cx="115" cy="30" r="1" />
+                  </g>
+
+                  <!-- Swirling Arcane Cyan & Gold Orbital Rings Behind Figure -->
+                  <g opacity="0.72">
+                    <ellipse cx="165" cy="205" rx="132" ry="44" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-dasharray="14 8" transform="rotate(-14 165 205)" />
+                    <ellipse cx="165" cy="210" rx="116" ry="34" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="6 10" transform="rotate(11 165 210)" />
+                  </g>
+
+                  <!-- Sweeping Hooded Cloak & Shoulders (Organic Bezier Silhouette) -->
+                  <g>
+                    <!-- Outer Flowing Cape -->
+                    <path d="M164 56 C132 56 108 78 100 112 C82 126 62 152 46 210 L26 350 H294 L272 214 C258 156 238 124 218 112 C210 78 192 56 164 56 Z" fill="url(#wizCloakMain)" stroke="#020617" stroke-width="2.5" />
+                    <!-- Deep Chiaroscuro Cape Folds -->
+                    <path d="M104 126 C88 175 74 245 64 350 H116 C120 260 126 185 136 142 Z" fill="url(#wizCloakShade)" opacity="0.88" />
+                    <path d="M214 128 C230 180 242 250 250 350 H200 C198 258 192 186 184 144 Z" fill="url(#wizCloakShade)" opacity="0.85" />
+                    <!-- Cyan Rim Light on Shoulders & Hood -->
+                    <path d="M164 58 C134 58 111 79 102 112 C84 126 65 152 50 205" fill="none" stroke="#22d3ee" stroke-width="2" opacity="0.85" />
+                    <path d="M164 58 C191 58 209 79 217 112 C236 126 254 152 268 205" fill="none" stroke="#fbbf24" stroke-width="1.6" opacity="0.65" />
+
+                    <!-- Inner Tunic & Golden Rune-Circuit Lapels -->
+                    <path d="M132 136 L112 350 H208 L188 136 Z" fill="#091120" stroke="#020617" stroke-width="2" />
+                    <path d="M132 138 L116 346 M188 138 L204 346" stroke="url(#wizGoldTrim)" stroke-width="3.2" />
+                    <!-- Circuit Rune Motifs on Trim -->
+                    <path d="M126 200 H136 V222 H124 M194 200 H184 V222 H196 M122 262 H134 V285" fill="none" stroke="#22d3ee" stroke-width="1.4" opacity="0.8" />
+                    <!-- Ornate Waist Sash & Arcane Core Buckle -->
+                    <path d="M116 244 Q160 256 204 244 L206 262 Q160 274 114 262 Z" fill="#1e293b" stroke="url(#wizGoldTrim)" stroke-width="1.6" />
+                    <polygon points="160,242 172,254 160,266 148,254" fill="#083344" stroke="#fbbf24" stroke-width="1.8" />
+                    <circle cx="160" cy="254" r="4" fill="#22d3ee" filter="url(#cyanBloom)" />
+                  </g>
+
+                  <!-- Deep Shadowed Hood & Sculpted Face -->
+                  <g>
+                    <!-- Hood Opening Cavity -->
+                    <path d="M164 68 C138 68 122 92 124 128 C126 148 142 162 164 162 C186 162 202 148 204 128 C206 92 190 68 164 68 Z" fill="#030712" stroke="#1e293b" stroke-width="1.5" />
+                    <!-- Sculpted Face Plane in Chiaroscuro -->
+                    <path d="M140 100 C140 88 150 82 164 82 C178 82 188 88 188 100 C188 118 179 132 164 136 C149 132 140 118 140 100 Z" fill="url(#wizSkin)" />
+                    <!-- Deep Brow Shadow -->
+                    <path d="M138 96 Q164 86 190 96 L186 112 Q164 104 142 112 Z" fill="#020617" opacity="0.72" />
+                    <!-- Sculpted Nose Bridge & Cheekbone Rim -->
+                    <path d="M164 98 L161 116 L167 117" fill="none" stroke="#4a3123" stroke-width="1.8" stroke-linecap="round" />
+                    <path d="M144 112 Q151 118 158 116 M184 112 Q177 118 170 116" fill="none" stroke="#e2c8b6" stroke-width="1" opacity="0.55" />
+                    <!-- Piercing Glowing Cyan Eyes -->
+                    <g filter="url(#cyanBloom)">
+                      <path d="M147 104 Q153 100 158 104 Q153 107 147 104 Z" fill="#22d3ee" />
+                      <path d="M170 104 Q175 100 181 104 Q175 107 170 104 Z" fill="#22d3ee" />
+                      <circle cx="153" cy="104" r="1.4" fill="#ffffff" />
+                      <circle cx="175" cy="104" r="1.4" fill="#ffffff" />
+                    </g>
+                    <!-- Sweeping Multi-Layered Silver-White Beard & Mustache -->
+                    <path d="M138 116 C132 142 135 178 152 204 C156 212 162 218 164 224 C168 214 176 206 182 194 C194 172 196 140 190 116 C182 126 172 130 164 130 C156 130 146 126 138 116 Z" fill="url(#wizBeardGrad)" stroke="#0f172a" stroke-width="1.5" />
+                    <!-- Flowing Organic Beard Strands -->
+                    <path d="M147 132 C144 156 148 182 158 206 M164 134 C163 162 163 188 164 218 M179 132 C182 154 178 178 171 198" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
+                    <!-- Sweeping Mustache -->
+                    <path d="M142 124 Q154 116 164 124 Q174 116 186 124 Q174 132 164 128 Q154 132 142 124 Z" fill="#f8fafc" stroke="#64748b" stroke-width="1" />
+                  </g>
+
+                  <!-- Right Hand & Ornate Fractal Circuit-Tree Staff -->
+                  <g class="animate-float">
+                    <!-- Staff Shaft -->
+                    <path d="M68 88 L88 345" stroke="#451a03" stroke-width="8" stroke-linecap="round" />
+                    <path d="M68 88 L88 345" stroke="url(#wizGoldTrim)" stroke-width="2.2" stroke-dasharray="18 10" />
+                    <!-- Fractal Circuit-Tree Crown -->
+                    <circle cx="65" cy="70" r="32" fill="url(#wizOrbGlow)" opacity="0.4" />
+                    <path d="M66 90 V42 M66 68 L44 50 V34 M66 64 L88 46 V32 M66 54 L52 38 M66 54 L80 38 M44 68 L30 64 M88 66 L102 60" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" filter="url(#cyanBloom)" />
+                    <circle cx="66" cy="40" r="4" fill="#ffffff" />
+                    <circle cx="44" cy="34" r="3" fill="#22d3ee" />
+                    <circle cx="88" cy="32" r="3" fill="#22d3ee" />
+                    <circle cx="30" cy="64" r="2.5" fill="#fbbf24" />
+                    <circle cx="102" cy="60" r="2.5" fill="#fbbf24" />
+                    <circle cx="66" cy="66" r="9" fill="#083344" stroke="#fbbf24" stroke-width="2" />
+                    <circle cx="66" cy="66" r="4.5" fill="#22d3ee" filter="url(#cyanBloom)" />
+                    <!-- Wizard's Right Hand Gripping Staff -->
+                    <path d="M70 198 C62 198 60 214 68 218 L86 216 C92 212 90 198 82 196 Z" fill="url(#wizSkin)" stroke="#0f172a" stroke-width="1.5" />
+                  </g>
+
+                  <!-- Left Hand Raised Conjuring Swirling Orbital Energy & Data Nodes -->
+                  <g>
+                    <!-- Left Sleeved Forearm & Palm-Out Hand -->
+                    <path d="M224 198 L254 174 L268 186 L240 218 Z" fill="#0f172a" stroke="#22d3ee" stroke-width="1.2" />
+                    <path d="M254 174 C258 164 268 160 274 166 C278 172 272 184 264 186 Z" fill="url(#wizSkin)" stroke="#0f172a" stroke-width="1.4" />
+                    <!-- Conjured Arcane Sigil Above Palm -->
+                    <g transform="translate(264, 134)">
+                      <circle r="24" fill="url(#wizOrbGlow)" opacity="0.55" />
+                      <circle r="18" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="6 4" class="animate-orbit" />
+                      <polygon points="0,-13 11,6 -11,6" fill="none" stroke="#fbbf24" stroke-width="1.4" />
+                      <circle r="4" fill="#ffffff" />
+                    </g>
+                    <!-- Rising Energy Sparks -->
+                    <circle cx="248" cy="108" r="2.2" fill="#22d3ee" class="animate-pulse-glow" />
+                    <circle cx="282" cy="102" r="2" fill="#fbbf24" class="animate-pulse-glow" />
+                    <circle cx="236" cy="148" r="1.8" fill="#67e8f9" />
+                  </g>
+                </svg>
+              </div>
+
+              <p class="text-slate-300 text-sm leading-relaxed text-center px-1">
+                For small business MSP and IT integrated services and solutions. Select this option if you need backups, server administration, network management, web services, and IT infrastructure.
+              </p>
+            </div>
+
+            <div class="mt-6 flex justify-center">
+              <button type="button" onclick="event.stopPropagation(); selectHero('wizard')" id="btn-wizard" class="hex-btn px-10 py-2.5 font-display text-xs sm:text-sm font-bold tracking-widest uppercase bg-gradient-to-b from-cyan-400/25 to-cyan-600/30 border border-cyan-400 text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 shadow-lg shadow-cyan-500/20">
+                Select
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== HERO 2: THE ROGUE (THE TRACKER) ==================== -->
+        <div id="card-rogue" onclick="selectHero('rogue')" ondblclick="selectHero('rogue'); openDiagnostic();" class="hero-card-wrap rogue-theme cursor-pointer group">
+          <div class="hero-card h-full flex flex-col justify-between p-5 sm:p-6">
+            <div id="badge-rogue" class="hidden absolute top-4 right-4 z-20 px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 font-display text-[10px] font-extrabold tracking-widest uppercase shadow-lg shadow-amber-400/40">
+              Selected
+            </div>
+
+            <div>
+              <div class="text-center mb-3">
+                <h3 class="font-display text-xl sm:text-2xl font-extrabold text-amber-400 tracking-wider uppercase">
+                  The Rogue
+                </h3>
+                <p class="font-mono text-[11px] text-emerald-300/90 tracking-widest uppercase mt-0.5">
+                  (The Tracker) &mdash; Full Stack &amp; Security
+                </p>
+              </div>
+
+              <!-- High-Detail Cel-Shaded Cyber-Ninja Atop Server Rack SVG -->
+              <div class="relative w-full aspect-[4/4.4] rounded-xl overflow-hidden bg-[#0a0806] border border-amber-500/25 mb-4">
+                <svg viewBox="0 0 320 350" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <radialGradient id="rogueStorm" cx="50%" cy="34%" r="60%">
+                      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.34" />
+                      <stop offset="55%" stop-color="#78350f" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#05070c" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="armorSuit" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#272e3f" />
+                      <stop offset="50%" stop-color="#0f172a" />
+                      <stop offset="100%" stop-color="#020617" />
+                    </linearGradient>
+                    <linearGradient id="cyanBlade" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#ffffff" />
+                      <stop offset="35%" stop-color="#38bdf8" />
+                      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.7" />
+                    </linearGradient>
+                    <linearGradient id="greenBlade" x1="100%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#ffffff" />
+                      <stop offset="35%" stop-color="#4ade80" />
+                      <stop offset="100%" stop-color="#15803d" stop-opacity="0.7" />
+                    </linearGradient>
+                    <filter id="bladeGlow" x="-40%" y="-40%" width="180%" height="180%">
+                      <feGaussianBlur stdDeviation="3.5" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Stormy Dark-Amber Backdrop -->
+                  <rect width="320" height="350" fill="#07090f" />
+                  <circle cx="160" cy="120" r="165" fill="url(#rogueStorm)" />
+
+                  <!-- Crackling Background Lightning Arcs -->
+                  <g fill="none" stroke-linecap="round" opacity="0.55">
+                    <path d="M44 26 L68 62 L56 72 L86 112" stroke="#38bdf8" stroke-width="1.6" />
+                    <path d="M276 28 L250 66 L264 78 L234 116" stroke="#4ade80" stroke-width="1.6" />
+                  </g>
+
+                  <!-- Detailed Dark Metallic Server Rack Base -->
+                  <g>
+                    <!-- Rack Frame -->
+                    <rect x="68" y="182" width="184" height="168" rx="4" fill="#0b1120" stroke="#334155" stroke-width="2" />
+                    <rect x="76" y="190" width="168" height="156" fill="#060a14" stroke="#1e293b" stroke-width="1.2" />
+                    <!-- Server Blades -->
+                    <g fill="#131c31" stroke="#28354d" stroke-width="1">
+                      <rect x="82" y="196" width="156" height="24" rx="2" />
+                      <rect x="82" y="225" width="156" height="24" rx="2" />
+                      <rect x="82" y="254" width="156" height="26" rx="2" />
+                      <rect x="82" y="286" width="156" height="26" rx="2" />
+                      <rect x="82" y="318" width="156" height="24" rx="2" />
+                    </g>
+                    <!-- Ventilation Slots -->
+                    <g stroke="#334155" stroke-width="1.6">
+                      <line x1="138" y1="204" x2="226" y2="204" /><line x1="138" y1="212" x2="226" y2="212" />
+                      <line x1="138" y1="233" x2="226" y2="233" /><line x1="138" y1="241" x2="226" y2="241" />
+                      <line x1="138" y1="294" x2="226" y2="294" /><line x1="138" y1="302" x2="226" y2="302" />
+                    </g>
+                    <!-- Blinking Amber & Emerald Status LEDs -->
+                    <circle cx="94" cy="208" r="2.8" fill="#4ade80" class="animate-pulse-glow" />
+                    <circle cx="105" cy="208" r="2.8" fill="#38bdf8" />
+                    <circle cx="116" cy="208" r="2.8" fill="#f59e0b" class="animate-pulse-glow" />
+                    <circle cx="94" cy="237" r="2.8" fill="#4ade80" />
+                    <circle cx="105" cy="237" r="2.8" fill="#ef4444" class="animate-pulse-glow" />
+                    <circle cx="94" cy="298" r="2.8" fill="#38bdf8" class="animate-pulse-glow" />
+                    <circle cx="105" cy="298" r="2.8" fill="#4ade80" />
+
+                    <!-- Breached Glowing Server Bay with Sparks & Smoke -->
+                    <rect x="150" y="258" width="82" height="18" rx="2" fill="#451a03" stroke="#f59e0b" stroke-width="1.2" />
+                    <path d="M168 267 L186 260 L196 271 L216 262 L236 274" fill="none" stroke="#fbbf24" stroke-width="2" filter="url(#bladeGlow)" class="animate-pulse-glow" />
+                    <path d="M214 260 Q230 244 246 250 Q258 232 270 238" fill="none" stroke="#94a3b8" stroke-width="3" opacity="0.22" stroke-linecap="round" />
+                  </g>
+
+                  <!-- Athletic Hooded Cyber-Ninja Crouched Dynamically Atop Rack -->
+                  <g class="animate-float">
+                    <!-- Compact Cyber-Quiver Slung Behind Right Shoulder -->
+                    <g transform="rotate(-24 128 96)">
+                      <rect x="108" y="42" width="16" height="48" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.4" />
+                      <line x1="112" y1="36" x2="112" y2="44" stroke="#4ade80" stroke-width="2.2" />
+                      <line x1="116" y1="33" x2="116" y2="44" stroke="#38bdf8" stroke-width="2.2" />
+                      <line x1="120" y1="37" x2="120" y2="44" stroke="#f59e0b" stroke-width="2.2" />
+                    </g>
+
+                    <!-- Dual Glowing Plasma Blades Angled Outward -->
+                    <!-- Left Electric Cyan Plasma Blade -->
+                    <g filter="url(#bladeGlow)">
+                      <path d="M90 132 L18 192 L28 196 L96 140 Z" fill="url(#cyanBlade)" />
+                      <line x1="90" y1="134" x2="22" y2="192" stroke="#ffffff" stroke-width="1.8" />
+                    </g>
+                    <!-- Right Neon Emerald Plasma Blade -->
+                    <g filter="url(#bladeGlow)">
+                      <path d="M230 132 L302 192 L292 196 L224 140 Z" fill="url(#greenBlade)" />
+                      <line x1="230" y1="134" x2="298" y2="192" stroke="#ffffff" stroke-width="1.8" />
+                    </g>
+
+                    <!-- Crouched Tactical Legs & Knees Gripping Server Top -->
+                    <path d="M132 142 C106 140 94 156 98 176 L114 186 L134 176 L138 158 Z" fill="url(#armorSuit)" stroke="#020617" stroke-width="2" />
+                    <path d="M188 142 C214 140 226 156 222 176 L206 186 L186 176 L182 158 Z" fill="url(#armorSuit)" stroke="#020617" stroke-width="2" />
+                    <!-- Golden Armor Seam Highlights on Knees -->
+                    <path d="M104 160 L118 166 M216 160 L202 166" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" />
+
+                    <!-- Sculpted Athletic Torso & Arms -->
+                    <path d="M160 88 C138 88 122 100 116 118 L86 132 L96 144 L126 132 L134 156 L186 156 L194 132 L224 144 L234 132 L204 118 C198 100 182 88 160 88 Z" fill="url(#armorSuit)" stroke="#020617" stroke-width="2" />
+                    <!-- Tactical Chest Harness & Amber Seam Trim -->
+                    <path d="M134 104 L160 132 L186 104" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.85" />
+                    <path d="M136 148 H184" stroke="#475569" stroke-width="3" />
+                    <polygon points="160,118 167,128 160,138 153,128" fill="#0f172a" stroke="#4ade80" stroke-width="1.5" />
+
+                    <!-- Pulled-Up Hood, Contoured Face Mask & Intense Glowing Eyes -->
+                    <path d="M160 46 C138 46 126 64 128 88 C134 98 146 104 160 104 C174 104 186 98 192 88 C194 64 182 46 160 46 Z" fill="#0b1120" stroke="#f59e0b" stroke-width="1.5" />
+                    <!-- Hood Interior Shadow -->
+                    <path d="M140 66 Q160 54 180 66 L176 92 Q160 98 144 92 Z" fill="#020617" />
+                    <!-- Contoured Tactical Lower Face Mask -->
+                    <path d="M142 78 Q160 72 178 78 L174 96 Q160 102 146 96 Z" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+                    <path d="M150 86 L160 90 L170 86" fill="none" stroke="#f59e0b" stroke-width="1.2" opacity="0.7" />
+                    <!-- Sharp Intense Glowing Eyes -->
+                    <g filter="url(#bladeGlow)">
+                      <polygon points="145,70 156,73 148,75" fill="#fbbf24" />
+                      <polygon points="175,70 164,73 172,75" fill="#fbbf24" />
+                    </g>
+                  </g>
+                </svg>
+              </div>
+
+              <p class="text-slate-300 text-sm leading-relaxed text-center px-1">
+                For Full Stack custom solutions and integrations. Select the Rogue if you need a specialist to track down mysterious issues troubling your office, virus removal, network troubleshooting, ransomware, and custom solutions for complex equipment.
+              </p>
+            </div>
+
+            <div class="mt-6 flex justify-center">
+              <button type="button" onclick="event.stopPropagation(); selectHero('rogue')" id="btn-rogue" class="hex-btn px-10 py-2.5 font-display text-xs sm:text-sm font-bold tracking-widest uppercase bg-gradient-to-b from-amber-400/25 to-amber-600/30 border border-amber-400 text-amber-200 hover:bg-amber-400 hover:text-slate-950 shadow-lg shadow-amber-500/20">
+                Select
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== HERO 3: THE ASTRONAUT (THE TRAVELLER) ==================== -->
+        <div id="card-astronaut" onclick="selectHero('astronaut')" ondblclick="selectHero('astronaut'); openDiagnostic();" class="hero-card-wrap astronaut-theme cursor-pointer group">
+          <div class="hero-card h-full flex flex-col justify-between p-5 sm:p-6">
+            <div id="badge-astronaut" class="hidden absolute top-4 right-4 z-20 px-2.5 py-0.5 rounded bg-blue-400 text-slate-950 font-display text-[10px] font-extrabold tracking-widest uppercase shadow-lg shadow-blue-400/40">
+              Selected
+            </div>
+
+            <div>
+              <div class="text-center mb-3">
+                <h3 class="font-display text-xl sm:text-2xl font-extrabold text-blue-300 tracking-wider uppercase">
+                  The Astronaut
+                </h3>
+                <p class="font-mono text-[11px] text-slate-300/90 tracking-widest uppercase mt-0.5">
+                  (The Traveller) &mdash; Repair &amp; Recovery
+                </p>
+              </div>
+
+              <!-- High-Detail Cel-Shaded Zero-G Spacewalker Portrait SVG -->
+              <div class="relative w-full aspect-[4/4.4] rounded-xl overflow-hidden bg-[#060a16] border border-blue-400/25 mb-4">
+                <svg viewBox="0 0 320 350" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <radialGradient id="astroNebula" cx="50%" cy="42%" r="58%">
+                      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.34" />
+                      <stop offset="55%" stop-color="#1e3a8a" stop-opacity="0.18" />
+                      <stop offset="100%" stop-color="#050814" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="suitWhite" x1="15%" y1="0%" x2="85%" y2="100%">
+                      <stop offset="0%" stop-color="#f8fafc" />
+                      <stop offset="55%" stop-color="#cbd5e1" />
+                      <stop offset="100%" stop-color="#64748b" />
+                    </linearGradient>
+                    <linearGradient id="visorChrome" x1="10%" y1="10%" x2="90%" y2="90%">
+                      <stop offset="0%" stop-color="#38bdf8" />
+                      <stop offset="35%" stop-color="#0f172a" />
+                      <stop offset="75%" stop-color="#020617" />
+                      <stop offset="100%" stop-color="#1d4ed8" />
+                    </linearGradient>
+                    <linearGradient id="pouchBronze" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#d97706" />
+                      <stop offset="100%" stop-color="#78350f" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Deep Cosmic Indigo Backdrop -->
+                  <rect width="320" height="350" fill="#050814" />
+                  <circle cx="160" cy="150" r="160" fill="url(#astroNebula)" />
+                  <g fill="#dbeafe" opacity="0.7">
+                    <circle cx="48" cy="36" r="1.4" /><circle cx="272" cy="48" r="1.3" /><circle cx="294" cy="148" r="1.1" />
+                    <circle cx="24" cy="212" r="1.4" /><circle cx="148" cy="24" r="1.2" /><circle cx="256" cy="316" r="1.2" />
+                  </g>
+
+                  <!-- Isometric Floating PC Towers, Circuit Slabs & Hardware Parcels -->
+                  <!-- Top Left Isometric PC Tower -->
+                  <g class="animate-drift-a" transform="translate(22, 46) rotate(-10)">
+                    <polygon points="0,12 22,0 44,12 44,58 22,70 0,58" fill="#1e293b" stroke="#60a5fa" stroke-width="1.3" />
+                    <polygon points="0,12 22,24 22,70 0,58" fill="#0f172a" />
+                    <polygon points="22,24 44,12 44,58 22,70" fill="#334155" />
+                    <line x1="28" y1="26" x2="39" y2="20" stroke="#38bdf8" stroke-width="2" />
+                    <circle cx="36" cy="52" r="2.4" fill="#22d3ee" />
+                  </g>
+
+                  <!-- Top Right Isometric Circuit Slab -->
+                  <g class="animate-drift-b" transform="translate(242, 42) rotate(12)">
+                    <polygon points="0,14 26,0 52,14 26,28" fill="#064e3b" stroke="#34d399" stroke-width="1.2" />
+                    <rect x="19" y="9" width="14" height="10" fill="#0f172a" stroke="#60a5fa" stroke-width="1" />
+                    <line x1="10" y1="14" x2="19" y2="14" stroke="#fbbf24" stroke-width="1.2" />
+                    <line x1="33" y1="14" x2="43" y2="14" stroke="#fbbf24" stroke-width="1.2" />
+                  </g>
+
+                  <!-- Bottom Left Isometric PC Tower -->
+                  <g class="animate-drift-b" transform="translate(26, 232) rotate(-14)">
+                    <polygon points="0,10 20,0 40,10 40,54 20,64 0,54" fill="#1e293b" stroke="#93c5fd" stroke-width="1.3" />
+                    <polygon points="0,10 20,20 20,64 0,54" fill="#0f172a" />
+                    <circle cx="30" cy="46" r="2.2" fill="#60a5fa" />
+                  </g>
+
+                  <!-- Bottom Right Drifting Hardware Parcel -->
+                  <g class="animate-drift-a" transform="translate(244, 240) rotate(14)">
+                    <polygon points="0,12 22,0 44,12 44,38 22,50 0,38" fill="#92400e" stroke="#fbbf24" stroke-width="1.2" />
+                    <polygon points="0,12 22,24 22,50 0,38" fill="#78350f" />
+                    <line x1="11" y1="6" x2="33" y2="18" stroke="#fde68a" stroke-width="2" />
+                  </g>
+
+                  <!-- Heroic Zero-G Spacewalker (Dynamic Slight Tilt, Bent Knee) -->
+                  <g class="animate-float" transform="rotate(-4 160 175)">
+                    <!-- Life-Support EVA Backpack -->
+                    <rect x="116" y="108" width="88" height="82" rx="14" fill="#334155" stroke="#0f172a" stroke-width="2" />
+                    <rect x="124" y="114" width="72" height="16" rx="4" fill="#475569" />
+
+                    <!-- Left & Right Contoured EVA Arms with Dark Ribbed Elbows -->
+                    <!-- Left Arm -->
+                    <path d="M122 128 C100 134 86 154 78 178 L96 186 C104 168 114 156 128 148 Z" fill="url(#suitWhite)" stroke="#0f172a" stroke-width="2" />
+                    <path d="M90 156 L104 164 M86 164 L100 172" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                    <!-- Left Glove -->
+                    <path d="M78 178 C72 186 76 196 86 196 C94 196 98 190 96 184 Z" fill="#334155" stroke="#0f172a" stroke-width="1.6" />
+
+                    <!-- Right Arm -->
+                    <path d="M198 128 C220 134 234 152 242 174 L224 182 C216 166 206 154 192 148 Z" fill="url(#suitWhite)" stroke="#0f172a" stroke-width="2" />
+                    <path d="M230 154 L216 162 M234 162 L220 170" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                    <!-- Right Glove -->
+                    <path d="M242 174 C248 182 244 192 234 192 C226 192 222 186 224 180 Z" fill="#334155" stroke="#0f172a" stroke-width="1.6" />
+
+                    <!-- Dynamic Legs (Left Straight, Right Bent Zero-G Knee) -->
+                    <!-- Left Leg -->
+                    <path d="M130 202 L116 286 L142 290 L156 212 Z" fill="url(#suitWhite)" stroke="#0f172a" stroke-width="2" />
+                    <path d="M121 246 L144 250 M120 254 L143 258" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                    <!-- Left Boot -->
+                    <path d="M114 286 L144 290 L146 308 L108 304 Z" fill="#1e293b" stroke="#60a5fa" stroke-width="1.4" />
+
+                    <!-- Right Leg (Bent Knee) -->
+                    <path d="M164 212 L182 252 L172 296 L196 300 L212 248 L192 202 Z" fill="url(#suitWhite)" stroke="#0f172a" stroke-width="2" />
+                    <path d="M180 246 L206 244 M182 254 L208 252" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                    <!-- Right Boot -->
+                    <path d="M170 294 L198 298 L206 314 L166 310 Z" fill="#1e293b" stroke="#60a5fa" stroke-width="1.4" />
+
+                    <!-- Contoured EVA Torso -->
+                    <path d="M124 122 C124 112 140 108 160 108 C180 108 196 112 196 122 L192 208 C192 214 178 218 160 218 C142 218 128 214 128 208 Z" fill="url(#suitWhite)" stroke="#0f172a" stroke-width="2" />
+
+                    <!-- Illuminated Chest Telemetry Module -->
+                    <rect x="140" y="130" width="40" height="28" rx="5" fill="#0f172a" stroke="#60a5fa" stroke-width="1.6" />
+                    <circle cx="150" cy="142" r="3.2" fill="#22d3ee" class="animate-pulse-glow" />
+                    <circle cx="161" cy="142" r="3.2" fill="#f59e0b" />
+                    <rect x="168" y="137" width="6" height="12" rx="1.5" fill="#4ade80" />
+                    <line x1="146" y1="152" x2="174" y2="152" stroke="#38bdf8" stroke-width="1.6" />
+
+                    <!-- Bronze-and-Slate Chest Utility Pouches & Belt -->
+                    <rect x="128" y="172" width="64" height="10" rx="2" fill="#334155" />
+                    <rect x="132" y="168" width="16" height="20" rx="3" fill="url(#pouchBronze)" stroke="#0f172a" stroke-width="1.2" />
+                    <rect x="152" y="168" width="16" height="20" rx="3" fill="url(#pouchBronze)" stroke="#0f172a" stroke-width="1.2" />
+                    <rect x="172" y="168" width="16" height="20" rx="3" fill="url(#pouchBronze)" stroke="#0f172a" stroke-width="1.2" />
+
+                    <!-- Sleek Domed Helmet & Mirror-Chrome Visor -->
+                    <ellipse cx="160" cy="84" rx="34" ry="33" fill="url(#suitWhite)" stroke="#0f172a" stroke-width="2" />
+                    <!-- Neck Collar Ring -->
+                    <ellipse cx="160" cy="112" rx="24" ry="6" fill="#334155" stroke="#60a5fa" stroke-width="1.4" />
+                    <!-- Mirror-Chrome Visor Reflecting Cyan Nebula Streaks -->
+                    <path d="M134 82 C134 65 146 58 162 58 C178 58 188 66 188 82 C188 96 177 104 161 104 C145 104 134 96 134 82 Z" fill="url(#visorChrome)" stroke="#60a5fa" stroke-width="1.8" />
+                    <!-- Nebula & Starlight Reflection inside Visor -->
+                    <path d="M142 74 Q156 64 176 72" fill="none" stroke="#bae6fd" stroke-width="2.6" stroke-linecap="round" opacity="0.8" />
+                    <path d="M146 84 Q162 78 180 86" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-linecap="round" opacity="0.6" />
+                    <circle cx="172" cy="70" r="1.8" fill="#ffffff" />
+                  </g>
+                </svg>
+              </div>
+
+              <p class="text-slate-300 text-sm leading-relaxed text-center px-1">
+                Select the Astronaut for general repair services, screen replacements, board repairs, hardware upgrades, custom builds, virus removal, backup restorations, data recovery, and password recovery.
+              </p>
+            </div>
+
+            <div class="mt-6 flex justify-center">
+              <button type="button" onclick="event.stopPropagation(); selectHero('astronaut')" id="btn-astronaut" class="hex-btn px-10 py-2.5 font-display text-xs sm:text-sm font-bold tracking-widest uppercase bg-gradient-to-b from-blue-400/25 to-blue-600/30 border border-blue-400 text-blue-200 hover:bg-blue-400 hover:text-slate-950 shadow-lg shadow-blue-500/20">
+                Select
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Adaptive Begin Diagnostic CTA Bar -->
+      <div class="mt-10 flex flex-col items-center justify-center space-y-3">
+        <div id="lockedHeroStatus" class="font-mono text-xs sm:text-sm text-slate-400 tracking-wider uppercase text-center">
+          Select an avatar above or launch the interactive diagnostic directly
+        </div>
+        <button onclick="openDiagnostic()" id="beginDiagnosticBtn" class="hex-btn px-10 sm:px-14 py-4 font-display text-sm sm:text-base font-extrabold tracking-[0.18em] uppercase bg-gradient-to-r from-cyan-400 via-teal-300 to-amber-400 text-slate-950 hover:brightness-110 shadow-[0_0_28px_rgba(34,211,238,0.42)] flex items-center gap-3">
+          <span>Begin Diagnostic</span>
+          <span class="text-lg leading-none">&rarr;</span>
+        </button>
+      </div>
+
+      <!-- Save Money First Quick-Action Strip -->
+      <div class="mt-10 max-w-4xl mx-auto rounded-2xl bg-slate-900/75 border border-emerald-500/30 p-4 sm:p-5 backdrop-blur-md shadow-[0_0_30px_rgba(16,185,129,0.12)]">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="text-center md:text-left">
+            <span class="inline-block font-mono text-[10px] font-bold tracking-[0.2em] uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 mb-1">
+              Save Money First
+            </span>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Skip an unnecessary truck roll&mdash;run a free 60-second check or compare repair vs. replacement before booking.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+            <button onclick="openLabTab('triage')" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 font-display text-[11px] font-bold uppercase tracking-wider text-emerald-200 transition">
+              60-Sec Self-Check
+            </button>
+            <button onclick="openLabTab('repair')" class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 font-display text-[11px] font-bold uppercase tracking-wider text-cyan-200 transition">
+              Repair vs. Replace
+            </button>
+            <button onclick="switchView('kb')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 font-display text-[11px] font-bold uppercase tracking-wider text-amber-200 transition">
+              Light KB &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SERVICES ==================== -->
+    <!-- ==================== VIEW 3: LAB (MONEY-SAVING SELF-CHECK TOOLS & BENCH UTILITIES) ==================== -->
+    <section id="view-lab" class="view-section hidden">
+      <div class="text-center max-w-3xl mx-auto mb-7">
+        <p class="font-mono text-xs text-emerald-400 tracking-[0.25em] uppercase mb-2">Money-Saving Self-Checks &amp; R&amp;D Bench</p>
+        <h2 class="metallic-heading font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-wider">
+          TechTime Diagnostic Lab
+        </h2>
+        <p class="text-slate-300 mt-3 text-sm sm:text-base">
+          Five free browser tools to troubleshoot common issues, avoid unnecessary replacements, and prepare exact data before you pay for a dispatch.
+        </p>
+      </div>
+
+      <!-- Lab Sub-Tabs -->
+      <div class="flex flex-wrap justify-center gap-2.5 mb-8">
+        <button onclick="switchLabTab('triage')" data-labtab="triage" class="lab-tab-btn px-4 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider bg-emerald-500/20 border border-emerald-400 text-emerald-200 transition">
+          A. 60-Sec Self-Check
+        </button>
+        <button onclick="switchLabTab('repair')" data-labtab="repair" class="lab-tab-btn px-4 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-cyan-400 transition">
+          B. Repair vs. Replace
+        </button>
+        <button onclick="switchLabTab('inspector')" data-labtab="inspector" class="lab-tab-btn px-4 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-cyan-400 transition">
+          C. Device Inspector
+        </button>
+        <button onclick="switchLabTab('audit')" data-labtab="audit" class="lab-tab-btn px-4 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-cyan-400 transition">
+          D. 3-2-1 Risk Audit
+        </button>
+        <button onclick="switchLabTab('bench')" data-labtab="bench" class="lab-tab-btn px-4 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-cyan-400 transition">
+          E. Pro Bench Utils
+        </button>
+      </div>
+
+      <!-- ===== TAB A: "BEFORE YOU PAY" 60-SECOND SELF-CHECK TRIAGE ===== -->
+      <div id="lab-panel-triage" class="lab-panel max-w-4xl mx-auto">
+        <div class="rounded-2xl bg-slate-900/90 border border-emerald-500/35 p-6 sm:p-7 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <span class="font-mono text-[10px] px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase">Money-Saver Tool</span>
+              <h3 class="font-display text-xl font-bold text-white uppercase mt-2">&ldquo;Before You Pay&rdquo; 60-Second Self-Check</h3>
+            </div>
+            <div id="triageSavedBadge" class="hidden px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-200 font-mono text-xs font-bold">
+              Estimated Truck-Roll Saved: $125&ndash;$200
+            </div>
+          </div>
+
+          <!-- Symptom Selector Pills -->
+          <div id="triagePills" class="flex flex-wrap gap-2 mb-6"></div>
+
+          <!-- Progress Bar -->
+          <div class="mb-5">
+            <div class="flex justify-between font-mono text-xs text-slate-400 mb-1.5">
+              <span>Checklist Progress</span>
+              <span id="triageProgressText" class="text-emerald-300 font-bold">0 / 0 checked</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+              <div id="triageProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Actionable Checklist -->
+          <div id="triageChecklist" class="space-y-2.5 mb-6"></div>
+
+          <!-- Actions -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-800">
+            <button type="button" onclick="markTriageResolved()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 font-display text-xs font-bold uppercase tracking-wider text-emerald-200 transition">
+              That Fixed It! (Log Savings)
+            </button>
+            <button type="button" onclick="sendTriageToDispatch()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-amber-400 text-slate-950 font-display text-xs font-extrabold uppercase tracking-wider hover:brightness-110 transition">
+              Still Broken? Send Checked Steps to TechTime &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB B: REPAIR VS. REPLACE CALCULATOR (AGE-WEIGHTED 50% RULE) ===== -->
+      <div id="lab-panel-repair" class="lab-panel hidden max-w-5xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <!-- Inputs -->
+          <div class="lg:col-span-3 rounded-2xl bg-slate-900/90 border border-cyan-500/35 p-6 space-y-5">
+            <div>
+              <span class="font-mono text-[10px] px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 uppercase">Age-Weighted 50% Rule</span>
+              <h3 class="font-display text-xl font-bold text-white uppercase mt-2">Repair vs. Replace Calculator</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 uppercase mb-1">Device Type</label>
+                <select id="rvrType" onchange="calculateRepairVsReplace()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                  <option value="laptop">Laptop (4–5 yr lifespan)</option>
+                  <option value="desktop">Desktop PC (6–8 yr lifespan)</option>
+                  <option value="mac">MacBook / iMac (6 yr lifespan)</option>
+                  <option value="server">Business Server (6 yr lifespan)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-mono text-[11px] text-slate-400 uppercase mb-1">Equivalent New Machine ($)</label>
+                <input id="rvrNewCost" type="number" min="200" max="15000" step="50" value="950" oninput="calculateRepairVsReplace()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-sm text-cyan-200 focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-mono text-xs mb-1">
+                <span class="text-slate-300">Device Age</span>
+                <span id="rvrAgeVal" class="text-amber-300 font-bold">3 years</span>
+              </div>
+              <input id="rvrAge" type="range" min="0" max="10" step="0.5" value="3" oninput="calculateRepairVsReplace()" class="w-full accent-cyan-400 cursor-pointer" />
+            </div>
+
+            <div>
+              <label class="block font-mono text-[11px] text-slate-400 uppercase mb-2">Common Issue Quick-Fill Presets</label>
+              <div class="flex flex-wrap gap-2 mb-3">
+                <button type="button" onclick="setRepairPreset(100, 'Battery')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 font-mono text-[11px] text-slate-200">Battery ($100)</button>
+                <button type="button" onclick="setRepairPreset(175, 'SSD+RAM Revival')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400 font-mono text-[11px] text-emerald-200">SSD+RAM Revival ($175)</button>
+                <button type="button" onclick="setRepairPreset(260, 'Screen')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 font-mono text-[11px] text-slate-200">Screen ($260)</button>
+                <button type="button" onclick="setRepairPreset(125, 'Malware Cleanup')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 font-mono text-[11px] text-slate-200">Malware Cleanup ($125)</button>
+                <button type="button" onclick="setRepairPreset(350, 'Board/No Power')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400 font-mono text-[11px] text-amber-200">Board/No Power ($350)</button>
+              </div>
+              <label class="block font-mono text-[11px] text-slate-400 uppercase mb-1">Custom Repair Quote ($)</label>
+              <input id="rvrRepairCost" type="number" min="25" max="5000" step="10" value="175" oninput="calculateRepairVsReplace()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-sm text-amber-200 focus:outline-none focus:border-amber-400" />
+            </div>
+
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 cursor-pointer">
+              <div>
+                <div class="text-sm font-medium text-slate-200">Still receives OS security updates?</div>
+                <div class="text-xs text-slate-400">Windows 11, supported macOS, or maintained Linux LTS</div>
+              </div>
+              <input id="rvrOsSupported" type="checkbox" checked onchange="calculateRepairVsReplace()" class="w-5 h-5 accent-emerald-400 rounded cursor-pointer" />
+            </label>
+          </div>
+
+          <!-- Verdict Card -->
+          <div class="lg:col-span-2 rounded-2xl bg-slate-950/95 border border-slate-800 p-6 flex flex-col justify-between">
+            <div class="space-y-4">
+              <div class="font-mono text-[11px] text-slate-400 uppercase">TechTime Financial Verdict</div>
+              <div id="rvrVerdictBadge" class="inline-block px-4 py-1.5 rounded-full font-display text-sm font-extrabold uppercase border">
+                REPAIR IT
+              </div>
+              <p id="rvrExplanation" class="text-sm text-slate-300 leading-relaxed"></p>
+
+              <div class="grid grid-cols-2 gap-3 pt-2">
+                <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                  <div class="font-mono text-[10px] text-slate-400 uppercase">Max Sensible Spend</div>
+                  <div id="rvrMaxSpend" class="font-display text-xl font-extrabold text-cyan-300 mt-1">$0</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                  <div class="font-mono text-[10px] text-slate-400 uppercase">Est. Savings</div>
+                  <div id="rvrSavings" class="font-display text-xl font-extrabold text-emerald-400 mt-1">$0</div>
+                </div>
+              </div>
+
+              <div id="rvrOsWarning" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-200">
+                <strong>Security Alert:</strong> Unsupported operating systems no longer receive security patches. Even a cheap hardware repair leaves banking and business data exposed.
+              </div>
+            </div>
+
+            <button type="button" onclick="selectHero('astronaut'); openDiagnostic('Hardware Upgrade');" class="mt-6 w-full py-3 rounded-xl font-display text-xs font-bold uppercase tracking-widest bg-gradient-to-r from-blue-400 to-cyan-400 text-slate-950 hover:brightness-110">
+              Ask The Astronaut for a Quote &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB C: LIVE DEVICE & CONNECTION INSPECTOR ===== -->
+      <div id="lab-panel-inspector" class="lab-panel hidden max-w-4xl mx-auto">
+        <div class="rounded-2xl bg-slate-900/90 border border-cyan-500/35 p-6 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+              <span class="font-mono text-[10px] px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 uppercase">Zero-Install Browser Telemetry</span>
+              <h3 class="font-display text-xl font-bold text-white uppercase mt-2">Live Device &amp; Connection Inspector</h3>
+              <p class="text-xs text-slate-400 mt-1">Runs 100% locally in your browser&mdash;no downloads, no tracking, instant ticket snapshot.</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" onclick="runDeviceInspector()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-display text-xs font-extrabold uppercase tracking-wider hover:brightness-110">
+                Run Instant Check
+              </button>
+              <button type="button" id="copySnapshotBtn" onclick="copyInspectorSnapshot()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display text-xs uppercase tracking-wider text-cyan-200">
+                Copy System Snapshot
+              </button>
+            </div>
+          </div>
+
+          <div id="inspectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="sm:col-span-2 lg:col-span-3 p-8 text-center rounded-xl bg-slate-950/80 border border-slate-800 text-sm text-slate-400 font-mono">
+              Click &ldquo;Run Instant Check&rdquo; above to inspect your network, CPU, memory, storage, and browser responsiveness.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB D: 3-2-1 BACKUP & SECURITY RISK AUDIT ===== -->
+      <div id="lab-panel-audit" class="lab-panel hidden max-w-4xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div class="lg:col-span-3 rounded-2xl bg-slate-900/90 border border-emerald-500/35 p-6 space-y-3">
+            <div class="mb-3">
+              <span class="font-mono text-[10px] px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase">Disaster Prevention</span>
+              <h3 class="font-display text-xl font-bold text-white uppercase mt-2">3-2-1 Backup &amp; Security Risk Audit</h3>
+              <p class="text-xs text-slate-400 mt-1">Toggle the protections you currently have in place for your home or Houston office.</p>
+            </div>
+            <div id="auditToggles" class="space-y-2.5"></div>
+          </div>
+
+          <div class="lg:col-span-2 rounded-2xl bg-slate-950/95 border border-slate-800 p-6 flex flex-col justify-between">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-mono text-[10px] text-slate-400 uppercase">Readiness Score</div>
+                  <div id="auditScoreVal" class="font-display text-3xl font-black text-emerald-400">0%</div>
+                </div>
+                <div id="auditGradeBadge" class="w-14 h-14 rounded-2xl flex items-center justify-center font-display text-2xl font-black border">
+                  F
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="font-mono text-[10px] text-amber-300 uppercase mb-1">Best Next Low-Cost Action</div>
+                <div id="auditNextAction" class="text-sm text-slate-200 leading-relaxed"></div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                <div class="font-mono text-[10px] text-emerald-300 uppercase mb-1">Est. Recovery Cost Avoided</div>
+                <div id="auditCostAvoided" class="font-display text-xl font-extrabold text-emerald-300">$500&ndash;$3,500+</div>
+              </div>
+            </div>
+
+            <button type="button" onclick="selectHero('wizard'); openDiagnostic('Automated Backups');" class="mt-6 w-full py-3 rounded-xl font-display text-xs font-bold uppercase tracking-widest bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 hover:brightness-110">
+              Harden My Setup with The Wizard &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB E: PRO BENCH UTILITIES (IPV4 SUBNET & DOWNTIME ESTIMATOR) ===== -->
+      <div id="lab-panel-bench" class="lab-panel hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- TOOL A: Network & Subnet Triage Calculator -->
+          <div class="rounded-2xl bg-slate-900/90 border border-cyan-500/35 p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display text-lg font-bold text-cyan-300 uppercase">Network &amp; Subnet Triage Calculator</h3>
+                <span class="font-mono text-[10px] px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">IPV4 CIDR</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-4">Enter an IPv4 address and CIDR prefix to compute network boundaries, masks, and usable host ranges.</p>
+
+              <!-- Inputs -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                <div class="sm:col-span-2">
+                  <label class="block font-mono text-[11px] text-slate-400 uppercase mb-1">IPv4 Address</label>
+                  <input id="subnetIpInput" type="text" value="192.168.1.10" oninput="calculateSubnet()" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-sm text-cyan-200 focus:outline-none focus:border-cyan-400" />
+                </div>
+                <div>
+                  <label class="block font-mono text-[11px] text-slate-400 uppercase mb-1">CIDR Prefix</label>
+                  <input id="subnetCidrInput" type="number" min="0" max="32" value="24" oninput="calculateSubnet()" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-sm text-cyan-200 focus:outline-none focus:border-cyan-400" />
+                </div>
+              </div>
+
+              <!-- Quick Presets -->
+              <div class="flex flex-wrap gap-2 mb-4">
+                <span class="font-mono text-[11px] text-slate-500 self-center mr-1">PRESETS:</span>
+                <button type="button" onclick="applyCidrPreset(24)" class="px-3 py-1 rounded-md bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 font-mono text-xs text-cyan-300">/24</button>
+                <button type="button" onclick="applyCidrPreset(26)" class="px-3 py-1 rounded-md bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 font-mono text-xs text-cyan-300">/26</button>
+                <button type="button" onclick="applyCidrPreset(28)" class="px-3 py-1 rounded-md bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 font-mono text-xs text-cyan-300">/28</button>
+                <button type="button" onclick="applyCidrPreset(30)" class="px-3 py-1 rounded-md bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400 font-mono text-xs text-cyan-300">/30</button>
+              </div>
+
+              <!-- Results Readout -->
+              <div id="subnetOutput" class="rounded-xl bg-slate-950/95 border border-slate-800 p-4 font-mono text-xs space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- TOOL B: Business Downtime Impact Estimator -->
+          <div class="rounded-2xl bg-slate-900/90 border border-amber-500/35 p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display text-lg font-bold text-amber-400 uppercase">Business Downtime Impact Estimator</h3>
+                <span class="font-mono text-[10px] px-2.5 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">SLA RISK</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-4">Estimate real-time payroll + revenue burn during an IT outage and see your recommended MSP tier.</p>
+
+              <!-- Interactive Sliders -->
+              <div class="space-y-3.5 mb-5">
+                <div>
+                  <div class="flex justify-between text-xs font-mono mb-1">
+                    <span class="text-slate-300">Affected Staff Count</span>
+                    <span id="staffVal" class="text-cyan-300 font-bold">12 staff</span>
+                  </div>
+                  <input id="staffSlider" type="range" min="1" max="100" value="12" oninput="calculateDowntime()" class="w-full accent-cyan-400 cursor-pointer" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-mono mb-1">
+                    <span class="text-slate-300">Average Hourly Wage</span>
+                    <span id="rateVal" class="text-amber-300 font-bold">$45 / hr</span>
+                  </div>
+                  <input id="rateSlider" type="range" min="15" max="200" step="5" value="45" oninput="calculateDowntime()" class="w-full accent-amber-400 cursor-pointer" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-mono mb-1">
+                    <span class="text-slate-300">Lost Revenue / Hr</span>
+                    <span id="revVal" class="text-emerald-300 font-bold">$250 / hr</span>
+                  </div>
+                  <input id="revSlider" type="range" min="0" max="2500" step="50" value="250" oninput="calculateDowntime()" class="w-full accent-emerald-400 cursor-pointer" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-mono mb-1">
+                    <span class="text-slate-300">Outage Duration</span>
+                    <span id="hoursVal" class="text-rose-300 font-bold">4 hours</span>
+                  </div>
+                  <input id="hoursSlider" type="range" min="1" max="48" value="4" oninput="calculateDowntime()" class="w-full accent-rose-400 cursor-pointer" />
+                </div>
+              </div>
+
+              <!-- Live Loss & SLA Tier Output -->
+              <div class="rounded-xl bg-slate-950/95 border border-slate-800 p-4 flex items-center justify-between mb-4">
+                <div>
+                  <div class="font-mono text-[10px] text-slate-400 uppercase">Total Outage Burn</div>
+                  <div id="downtimeLoss" class="font-display text-2xl sm:text-3xl font-black text-amber-400">$3,160</div>
+                </div>
+                <div class="text-right">
+                  <div class="font-mono text-[10px] text-slate-400 uppercase">SLA Risk Tier</div>
+                  <div id="slaTierBadge" class="inline-block mt-1 px-3 py-1 rounded-full font-display text-xs font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                    Elevated
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="selectHero('wizard'); openDiagnostic('Managed MSP');" class="w-full py-3 rounded-xl font-display text-xs font-bold uppercase tracking-widest bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 hover:brightness-110 shadow-lg shadow-cyan-500/20">
+              Launch The Wizard (MSP Prevention) &rarr;
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3.5: LIGHT KNOWLEDGE BASE (KB) ==================== -->
+    <section id="view-kb" class="view-section hidden">
+      <div class="text-center max-w-3xl mx-auto mb-8">
+        <p class="font-mono text-xs text-amber-400 tracking-[0.25em] uppercase mb-2">Fast, Scannable DIY Field Guides</p>
+        <h2 class="metallic-heading font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-wider">
+          TechTime Light KB
+        </h2>
+        <p class="text-slate-300 mt-3 text-sm sm:text-base">
+          Practical, no-fluff fixes and critical &ldquo;stop before you break it&rdquo; rules from 15 years of Greater Houston IT support.
+        </p>
+      </div>
+
+      <!-- Search + Category Filters -->
+      <div class="max-w-4xl mx-auto mb-8 space-y-4">
+        <div class="relative">
+          <input id="kbSearchInput" type="text" oninput="renderKB()" placeholder="Search guides (e.g. DNS, slow PC, clicking drive, printer, ransomware, Wi-Fi)..." class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-900/90 border border-cyan-500/35 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 shadow-lg" />
+          <svg class="w-5 h-5 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+          </svg>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2.5">
+          <button onclick="setKbCategory('all')" data-kbcat="all" class="kb-cat-btn px-4 py-2 rounded-full font-display text-xs tracking-wider uppercase bg-cyan-500/20 border border-cyan-400 text-cyan-200">All (9)</button>
+          <button onclick="setKbCategory('quick')" data-kbcat="quick" class="kb-cat-btn px-4 py-2 rounded-full font-display text-xs tracking-wider uppercase bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-emerald-400">Quick Fixes</button>
+          <button onclick="setKbCategory('wizard')" data-kbcat="wizard" class="kb-cat-btn px-4 py-2 rounded-full font-display text-xs tracking-wider uppercase bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-cyan-400">The Wizard (MSP)</button>
+          <button onclick="setKbCategory('rogue')" data-kbcat="rogue" class="kb-cat-btn px-4 py-2 rounded-full font-display text-xs tracking-wider uppercase bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-amber-400">The Rogue (Net/Sec)</button>
+          <button onclick="setKbCategory('astronaut')" data-kbcat="astronaut" class="kb-cat-btn px-4 py-2 rounded-full font-display text-xs tracking-wider uppercase bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-blue-400">The Astronaut (Repair)</button>
+        </div>
+      </div>
+
+      <!-- Expandable KB Cards -->
+      <div id="kbList" class="max-w-4xl mx-auto space-y-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: CONTACT ==================== -->
+    <section id="view-contact" class="view-section hidden">
+      <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-5 gap-6">
+        <!-- Info Column -->
+        <div class="md:col-span-2 rounded-2xl bg-slate-900/90 border border-cyan-500/30 p-6 flex flex-col justify-between">
+          <div>
+            <span class="inline-block font-mono text-[11px] px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-4">
+              Greater Houston Area &bull; 15+ Years
+            </span>
+            <h2 class="font-display text-2xl font-extrabold text-white uppercase tracking-wide mb-3">
+              Houston Dispatch
+            </h2>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">
+              Home and small business IT support across Houston, Katy, Sugar Land, The Woodlands, Pearland, and surrounding communities.
+            </p>
+            <div class="space-y-3 font-mono text-xs text-slate-300">
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-cyan-400 uppercase mb-0.5">Service Area</div>
+                <div>Greater Houston Metro, TX</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-amber-400 uppercase mb-0.5">Dispatch Options</div>
+                <div>Remote Triage &bull; On-Site &bull; Bench Repair</div>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="switchView('home')" class="mt-6 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display text-xs uppercase tracking-widest text-cyan-300">
+            &larr; Back to Choose Your Hero
+          </button>
+        </div>
+
+        <!-- Form Column -->
+        <div class="md:col-span-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 p-6">
+          <div id="contactFormWrapper">
+            <h3 class="font-display text-lg font-bold text-cyan-300 uppercase mb-4">Submit Dispatch Ticket</h3>
+            <form id="contactForm" onsubmit="submitContactForm(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-mono uppercase text-slate-400 mb-1">Name *</label>
+                  <input id="cName" type="text" required placeholder="Alex Rivera" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-mono uppercase text-slate-400 mb-1">Email or Phone *</label>
+                  <input id="cContact" type="text" required placeholder="(713) 555-0199" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-mono uppercase text-slate-400 mb-1">Houston Area Zip / Neighborhood</label>
+                  <input id="cZip" type="text" placeholder="77002 / Katy / Heights" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-mono uppercase text-slate-400 mb-1">Hero Class</label>
+                  <select id="cHero" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    <option value="The Wizard (The Keeper)">The Wizard (The Keeper)</option>
+                    <option value="The Rogue (The Tracker)">The Rogue (The Tracker)</option>
+                    <option value="The Astronaut (The Traveller)">The Astronaut (The Traveller)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-mono uppercase text-slate-400 mb-1">Mission Brief / Message *</label>
+                <textarea id="cMsg" rows="5" required placeholder="Describe your IT issue, office environment, or repair request..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"></textarea>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl font-display text-sm font-bold uppercase tracking-widest bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 hover:brightness-110 shadow-lg shadow-cyan-500/20">
+                Send to Houston Dispatch
+              </button>
+            </form>
+          </div>
+
+          <!-- Confirmation Panel -->
+          <div id="contactConfirm" class="hidden space-y-4">
+            <div class="p-5 rounded-xl bg-emerald-500/15 border border-emerald-400/40">
+              <div class="font-mono text-xs text-emerald-300 uppercase mb-1">Dispatch Confirmed</div>
+              <div id="confirmTicketNum" class="font-display text-2xl font-extrabold text-white mb-3">TT-HOU-0000</div>
+              <div id="confirmSummary" class="text-sm text-slate-200 space-y-1.5"></div>
+            </div>
+            <button type="button" onclick="resetContactForm()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display text-xs uppercase tracking-widest text-cyan-300">
+              Start a New Ticket
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 4-STEP INTERACTIVE DIAGNOSTIC WIZARD MODAL ==================== -->
+  <div id="diagnosticModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-cyan-500/40 shadow-[0_0_50px_rgba(34,211,238,0.2)]">
+      <!-- Modal Header -->
+      <div class="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-slate-950/95 border-b border-slate-800">
+        <div>
+          <p class="font-mono text-[10px] text-cyan-400 tracking-[0.2em] uppercase">TechTime Interactive Triage</p>
+          <h3 class="font-display text-lg font-bold text-white uppercase">Mission Diagnostic</h3>
+        </div>
+        <button onclick="closeDiagnostic()" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close modal">
+          &#10005;
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="px-6 pt-4">
+        <div class="grid grid-cols-4 gap-2">
+          <div id="prog-1" class="h-1.5 rounded-full bg-cyan-400"></div>
+          <div id="prog-2" class="h-1.5 rounded-full bg-slate-700"></div>
+          <div id="prog-3" class="h-1.5 rounded-full bg-slate-700"></div>
+          <div id="prog-4" class="h-1.5 rounded-full bg-slate-700"></div>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <!-- STEP 1: Confirm / Switch Hero -->
+        <div id="diag-step-1" class="diag-step space-y-4">
+          <h4 class="font-display text-base font-bold text-slate-100 uppercase">Step 1: Confirm Hero Discipline</h4>
+          <p class="text-sm text-slate-400">Select or switch the discipline that best matches your current IT objective.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" onclick="selectHero('wizard'); renderDiagStep1();" id="diag-hero-wizard" class="p-4 rounded-xl border text-left transition">
+              <div class="font-display text-sm font-bold text-cyan-300 uppercase">The Wizard</div>
+              <div class="font-mono text-[11px] text-slate-400">The Keeper &bull; MSP</div>
+            </button>
+            <button type="button" onclick="selectHero('rogue'); renderDiagStep1();" id="diag-hero-rogue" class="p-4 rounded-xl border text-left transition">
+              <div class="font-display text-sm font-bold text-amber-400 uppercase">The Rogue</div>
+              <div class="font-mono text-[11px] text-slate-400">The Tracker &bull; Full Stack</div>
+            </button>
+            <button type="button" onclick="selectHero('astronaut'); renderDiagStep1();" id="diag-hero-astronaut" class="p-4 rounded-xl border text-left transition">
+              <div class="font-display text-sm font-bold text-blue-300 uppercase">The Astronaut</div>
+              <div class="font-mono text-[11px] text-slate-400">The Traveller &bull; Repair</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: Multi-Select Issue Chips -->
+        <div id="diag-step-2" class="diag-step hidden space-y-4">
+          <h4 class="font-display text-base font-bold text-slate-100 uppercase">Step 2: Select Symptoms &amp; Objectives</h4>
+          <p class="text-sm text-slate-400">Choose one or more areas for <span id="diagHeroLabel" class="font-semibold text-cyan-300"></span>.</p>
+          <div id="diagChipsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- STEP 3: Environment, Urgency & Notes -->
+        <div id="diag-step-3" class="diag-step hidden space-y-4">
+          <h4 class="font-display text-base font-bold text-slate-100 uppercase">Step 3: Environment &amp; Urgency</h4>
+
+          <div>
+            <label class="block font-mono text-xs uppercase text-slate-400 mb-1.5">Environment</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setEnv('Home')" data-env="Home" class="env-btn py-2 px-3 rounded-lg border border-cyan-400 bg-cyan-500/20 text-cyan-200 font-display text-xs uppercase">Home</button>
+              <button type="button" onclick="setEnv('Small Business')" data-env="Small Business" class="env-btn py-2 px-3 rounded-lg border border-slate-700 bg-slate-950 text-slate-300 font-display text-xs uppercase">Small Business</button>
+              <button type="button" onclick="setEnv('Specialized Lab')" data-env="Specialized Lab" class="env-btn py-2 px-3 rounded-lg border border-slate-700 bg-slate-950 text-slate-300 font-display text-xs uppercase">Specialized Lab</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono text-xs uppercase text-slate-400 mb-1.5">Urgency Level</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setUrgency('Standard')" data-urg="Standard" class="urg-btn py-2 px-3 rounded-lg border border-cyan-400 bg-cyan-500/20 text-cyan-200 font-display text-xs uppercase">Standard</button>
+              <button type="button" onclick="setUrgency('Priority')" data-urg="Priority" class="urg-btn py-2 px-3 rounded-lg border border-slate-700 bg-slate-950 text-slate-300 font-display text-xs uppercase">Priority</button>
+              <button type="button" onclick="setUrgency('Emergency Down')" data-urg="Emergency Down" class="urg-btn py-2 px-3 rounded-lg border border-slate-700 bg-slate-950 text-slate-300 font-display text-xs uppercase">Emergency Down</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono text-xs uppercase text-slate-400 mb-1">Optional Notes</label>
+            <textarea id="diagNotes" rows="3" placeholder="Error messages, affected equipment, or preferred callback window..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"></textarea>
+          </div>
+        </div>
+
+        <!-- STEP 4: TechTime Mission Brief -->
+        <div id="diag-step-4" class="diag-step hidden space-y-4">
+          <div class="rounded-xl bg-slate-950 border border-cyan-500/40 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <div class="font-mono text-[11px] text-cyan-400 uppercase">TechTime Mission Brief</div>
+                <div id="ticketIdDisplay" class="font-display text-xl font-extrabold text-white">TT-HOU-0000</div>
+              </div>
+              <span id="ticketHeroBadge" class="px-3 py-1 rounded-full font-display text-xs font-bold uppercase border"></span>
+            </div>
+
+            <div id="ticketSummary" class="text-sm text-slate-300 space-y-2"></div>
+
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button type="button" onclick="copyBrief()" id="copyBriefBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display text-xs uppercase tracking-wider text-cyan-200">
+                Copy Brief
+              </button>
+              <button type="button" onclick="sendBriefToDispatch()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-400 text-slate-950 font-display text-xs font-bold uppercase tracking-wider hover:brightness-110">
+                Send to Houston Dispatch &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-6 flex items-center justify-between border-t border-slate-800 pt-4">
+          <button type="button" id="diagBackBtn" onclick="prevDiagStep()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-display text-xs uppercase tracking-wider">
+            &larr; Back
+          </button>
+          <button type="button" id="diagNextBtn" onclick="nextDiagStep()" class="px-6 py-2.5 rounded-lg bg-cyan-500 text-slate-950 hover:bg-cyan-400 font-display text-xs font-bold uppercase tracking-wider">
+            Next Step &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CLEAN FOOTER WITH HOUSTON SKYLINE (ZERO EXTERNAL LOGOS) ==================== -->
+  <footer class="relative z-10 mt-auto w-full overflow-hidden">
+    <!-- Sleek Dark Houston Downtown Skyline Silhouette -->
+    <div class="w-full leading-none pointer-events-none">
+      <svg viewBox="0 0 1440 155" class="w-full h-24 sm:h-32 md:h-36 block" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="houstonGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.16" />
+            <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="#040710" stop-opacity="0.98" />
+          </linearGradient>
+          <linearGradient id="skylineFill" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#172033" />
+            <stop offset="100%" stop-color="#040710" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="20" width="1440" height="135" fill="url(#houstonGlow)" />
+        <g fill="url(#skylineFill)" stroke="#24314a" stroke-width="0.6">
+          <rect x="0" y="122" width="94" height="33" />
+          <rect x="98" y="96" width="56" height="59" />
+          <rect x="162" y="78" width="64" height="77" />
+          <rect x="234" y="106" width="50" height="49" />
+          <rect x="292" y="62" width="66" height="93" />
+          <!-- Stepped Gable Tower -->
+          <polygon points="374,155 374,70 392,52 410,70 428,52 446,70 446,155" />
+          <rect x="460" y="88" width="58" height="67" />
+          <!-- Tallest 5-Sided Downtown Tower -->
+          <polygon points="534,155 534,18 578,10 610,20 610,155" />
+          <rect x="622" y="72" width="60" height="83" />
+          <!-- Curved-Crown Tower -->
+          <path d="M696 155 V38 Q732 20 768 38 V155 Z" />
+          <rect x="782" y="84" width="62" height="71" />
+          <rect x="858" y="50" width="68" height="105" />
+          <rect x="940" y="92" width="56" height="63" />
+          <rect x="1008" y="66" width="66" height="89" />
+          <rect x="1088" y="100" width="58" height="55" />
+          <rect x="1160" y="78" width="68" height="77" />
+          <rect x="1242" y="108" width="64" height="47" />
+          <rect x="1318" y="92" width="122" height="63" />
+        </g>
+        <!-- Subtle Glowing Building Windows -->
+        <g fill="#fde68a" opacity="0.55">
+          <rect x="550" y="32" width="4" height="4" /><rect x="564" y="32" width="4" height="4" /><rect x="576" y="44" width="4" height="4" />
+          <rect x="550" y="58" width="4" height="4" /><rect x="586" y="70" width="4" height="4" /><rect x="560" y="88" width="4" height="4" />
+          <rect x="714" y="50" width="4" height="4" /><rect x="730" y="50" width="4" height="4" /><rect x="746" y="64" width="4" height="4" />
+          <rect x="722" y="80" width="4" height="4" /><rect x="874" y="68" width="4" height="4" /><rect x="896" y="82" width="4" height="4" />
+          <rect x="1024" y="84" width="4" height="4" /><rect x="1046" y="98" width="4" height="4" />
+        </g>
+        <g fill="#38bdf8" opacity="0.5">
+          <rect x="178" y="94" width="4" height="4" /><rect x="400" y="78" width="4" height="4" />
+          <rect x="638" y="88" width="4" height="4" /><rect x="798" y="100" width="4" height="4" />
+          <rect x="1178" y="94" width="4" height="4" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- Clean TechTime-Only Footer Bar -->
+    <div class="bg-[#040710] border-t border-slate-800/80 py-6 px-4 sm:px-8">
+      <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+        <div>
+          <div class="font-display text-base font-extrabold tracking-[0.2em] text-amber-300 uppercase">
+            TECHTIME IT SERVICES LLC
+          </div>
+          <div class="font-mono text-[11px] text-slate-400 mt-1">
+            Serving the Greater Houston Area &bull; 15+ Years of Home &amp; Small Business IT
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-6 font-display text-xs uppercase tracking-widest text-slate-400">
+          <button onclick="switchView('home')" class="hover:text-cyan-300 transition-colors">Home</button>
+          <button onclick="switchView('services')" class="hover:text-cyan-300 transition-colors">Services</button>
+          <button onclick="switchView('lab')" class="hover:text-cyan-300 transition-colors">Lab</button>
+          <button onclick="switchView('kb')" class="hover:text-cyan-300 transition-colors">KB</button>
+          <button onclick="switchView('contact')" class="hover:text-cyan-300 transition-colors">Contact</button>
+        </div>
+
+        <div class="font-mono text-[11px] text-slate-500">
+          &copy; <span id="footerYear">2026</span> TechTime IT Services LLC. All rights reserved.
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    const HEROES = {
+      wizard: {
+        name: 'The Wizard',
+        subtitle: 'The Keeper',
+        selectLabel: 'The Wizard (The Keeper)',
+        colorClass: 'text-cyan-300',
+        badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
+        ctaGradient: 'from-cyan-400 via-teal-300 to-amber-300 shadow-[0_0_28px_rgba(34,211,238,0.5)]',
+        chips: [
+          'Automated Backups',
+          'Server Admin',
+          'Office Network / Wi-Fi',
+          'M365 / Cloud',
+          'Web & Hosting',
+          'Managed MSP',
+        ],
+      },
+      rogue: {
+        name: 'The Rogue',
+        subtitle: 'The Tracker',
+        selectLabel: 'The Rogue (The Tracker)',
+        colorClass: 'text-amber-400',
+        badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+        ctaGradient: 'from-amber-400 via-orange-400 to-emerald-400 shadow-[0_0_28px_rgba(245,158,11,0.5)]',
+        chips: [
+          'Mysterious Crashes / Glitches',
+          'Ransomware / Malware',
+          'Network Bottlenecks',
+          'Custom Integration',
+          'Lab / Audio / CNC Equipment',
+          'Full-Stack Audit',
+        ],
+      },
+      astronaut: {
+        name: 'The Astronaut',
+        subtitle: 'The Traveller',
+        selectLabel: 'The Astronaut (The Traveller)',
+        colorClass: 'text-blue-300',
+        badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-400/40',
+        ctaGradient: 'from-blue-400 via-sky-300 to-slate-200 shadow-[0_0_28px_rgba(96,165,250,0.5)]',
+        chips: [
+          'Cracked Screen',
+          'Board / Solder Repair',
+          'Hardware Upgrade',
+          'Custom PC Build',
+          'Data Recovery',
+          'Password / Boot Recovery',
+        ],
+      },
+    };
+
+    const SERVICES_CATALOG = [
+      {
+        hero: 'wizard',
+        title: 'Managed MSP & Server Admin',
+        chip: 'Managed MSP',
+        turnaround: '24/7 Monitoring',
+        desc: 'Proactive patching, Windows/Linux server administration, and predictable small-business IT governance.',
+      },
+      {
+        hero: 'wizard',
+        title: 'Automated 3-2-1 Backups & Cloud',
+        chip: 'Automated Backups',
+        turnaround: 'Same-Day Setup',
+        desc: 'Encrypted local + offsite cloud backups, Microsoft 365 / Azure management, and verified restore drills.',
+      },
+      {
+        hero: 'rogue',
+        title: 'Ransomware & Mystery Glitch Triage',
+        chip: 'Ransomware / Malware',
+        turnaround: 'Emergency Dispatch',
+        desc: 'Root-cause detective work for recurring office crashes, malware eradication, and packet-level network fixes.',
+      },
+      {
+        hero: 'rogue',
+        title: 'Lab, Audio & CNC Integrations',
+        chip: 'Lab / Audio / CNC Equipment',
+        turnaround: 'Custom Scope',
+        desc: 'Full-stack custom bridges, legacy controller networking, and specialized industrial or studio hardware setups.',
+      },
+      {
+        hero: 'astronaut',
+        title: 'Screen, Board & Component Repair',
+        chip: 'Board / Solder Repair',
+        turnaround: '24–72 Hours',
+        desc: 'Precision screen replacements, micro-soldering board repairs, thermal overhauls, and hardware upgrades.',
+      },
+      {
+        hero: 'astronaut',
+        title: 'Data & Password Recovery',
+        chip: 'Data Recovery',
+        turnaround: 'Priority Bench',
+        desc: 'Failing drive imaging, Windows data recovery, password/boot rescue, and custom workstation builds.',
+      },
+    ];
+
+    let selectedHero = null;
+    let currentDiagStep = 1;
+    let selectedChips = new Set();
+    let selectedEnv = 'Small Business';
+    let selectedUrgency = 'Standard';
+    let lastBriefData = null;
+
+    // ==================== LAB & KB DATA ====================
+    const TRIAGE_SYMPTOMS = {
+      internet: {
+        label: 'No Internet / Wi-Fi',
+        hero: 'rogue',
+        steps: [
+          'Check if your phone (on Wi-Fi, cellular off) also fails to load pages—this separates a single PC issue from a router/ISP outage.',
+          'Power-cycle the modem and router: unplug BOTH for a full 30 seconds, plug the modem in first, wait 2 minutes, then plug in the router.',
+          'Check for loose Ethernet cables or a blinking red/amber WAN/Internet light on your modem.',
+          'On Windows, open Command Prompt and run: ipconfig /flushdns to clear stale DNS cache.',
+          'Test a wired Ethernet connection directly to the router if Wi-Fi is unstable.'
+        ]
+      },
+      slow: {
+        label: 'Slow Computer',
+        hero: 'astronaut',
+        steps: [
+          'Perform a true Restart (Start → Power → Restart), not Shut Down, to clear Windows Fast Startup memory.',
+          'Press Ctrl+Shift+Esc → Performance tab: check if Disk is stuck at 100% (classic failing/old mechanical HDD).',
+          'In Task Manager → Startup Apps, disable heavy non-essential apps (chat clients, updaters, launchers).',
+          'Check free drive space: keep at least 15% free on C: so Windows virtual memory can breathe.',
+          'Check for loud fans or hot vents—dust buildup causes thermal throttling.'
+        ]
+      },
+      nopower: {
+        label: "Won't Turn On",
+        hero: 'astronaut',
+        steps: [
+          'Verify the wall outlet works by plugging in a lamp or phone charger (bypass suspect power strips).',
+          'Perform a 30-second Hard Power Drain: unplug power cable, hold the Power button for 30 seconds, plug back in, and press Power.',
+          'Inspect the charger LED and USB-C/barrel port for bent pins or loose wiggle.',
+          'Listen for fans/beeps or Caps Lock light—if it powers on with a black screen, test an external monitor via HDMI.'
+        ]
+      },
+      printer: {
+        label: 'Printer Offline',
+        hero: 'wizard',
+        steps: [
+          'Confirm the printer screen shows it is connected to the SAME Wi-Fi network (not a Guest SSID).',
+          'Restart the Windows Print Spooler: open Admin CMD and run net stop spooler && net start spooler.',
+          'Open Printers & Scanners → Open Print Queue → cancel all stuck jobs and uncheck "Use Printer Offline".',
+          'Power-cycle the printer for 20 seconds so it re-registers on the local network.'
+        ]
+      },
+      scam: {
+        label: 'Scam Pop-Up / Virus',
+        hero: 'rogue',
+        steps: [
+          'DO NOT call any phone number on the screen and DO NOT download remote-access tools (AnyDesk, TeamViewer, etc.).',
+          'Press Ctrl+Shift+Esc to open Task Manager, select your browser (Chrome/Edge), and click End Task.',
+          'Reopen the browser WITHOUT restoring previous tabs, then go to Settings → Privacy & Security → Site Settings → Notifications and remove unknown sites.',
+          'Run a full Windows Security (Defender) scan and disconnect Ethernet/Wi-Fi immediately if files start renaming themselves.'
+        ]
+      }
+    };
+
+    const AUDIT_ITEMS = [
+      { id: 'mfa', label: 'MFA enabled on email, banking & admin logins', points: 20, action: 'Turn on app-based MFA (Authenticator) on your primary email and financial accounts today—free and blocks 99% of credential theft.' },
+      { id: 'cloud', label: 'Automated daily cloud backup running', points: 20, action: 'Set up an automated encrypted cloud backup ($6–$10/mo) so Houston storms, fire, or theft cannot wipe out your files.' },
+      { id: 'offline', label: 'Offline / external backup copy (3-2-1 rule)', points: 15, action: 'Add a $60–$90 external USB drive for weekly offline backups disconnected from the network to defeat ransomware.' },
+      { id: 'restore', label: 'Tested a file restore in the last 6 months', points: 15, action: 'Test restoring one random folder from your backup right now—an untested backup is just a wish.' },
+      { id: 'ups', label: 'Surge protector / UPS battery backup on key gear', points: 15, action: 'Put your modem, router, and desktop/server on a $65–$140 UPS battery backup to survive Houston grid flickers.' },
+      { id: 'patching', label: 'Automatic OS & browser security patching enabled', points: 15, action: 'Enable automatic Windows/macOS and Chrome/Edge updates so zero-day flaws are closed automatically.' }
+    ];
+
+    const KB_ARTICLES = [
+      {
+        id: 'kb-dns',
+        cat: 'quick',
+        hero: 'rogue',
+        badge: '2-Min Check • Saves $125',
+        title: 'Internet Down vs. Bad DNS: 2-Minute Flush Test',
+        summary: 'Quickly prove whether your ISP is actually down or your computer just has a corrupted DNS/Winsock table.',
+        steps: [
+          'Open Command Prompt as Administrator (Start → type cmd → Right-click → Run as administrator).',
+          'Run the ping test below. If you get replies from 1.1.1.1 but websites still fail, your internet is UP—only DNS is broken.',
+          'Run the DNS flush and Winsock reset commands, then restart your PC.'
+        ],
+        command: 'ping 1.1.1.1 -t\nipconfig /flushdns\nnetsh winsock reset',
+        diyVsCall: 'DIY if the flush restores browsing. Call TechTime (The Rogue) if packet loss continues or multiple office PCs drop simultaneously.'
+      },
+      {
+        id: 'kb-slow',
+        cat: 'astronaut',
+        hero: 'astronaut',
+        badge: 'Saves $700+ vs. New PC',
+        title: 'Slow PC? Check Startup & Disk 100% Before Buying New',
+        summary: 'Most "old, slow" PCs just have a mechanical hard drive pegged at 100% or clogged thermal vents.',
+        steps: [
+          'Press Ctrl+Shift+Esc → Performance tab and watch Disk 0 Active Time for 30 seconds.',
+          'If Disk stays at 95–100% while idle, cloning to an NVMe/SATA SSD + RAM upgrade ($175 range) makes it feel 5x faster.',
+          'Disable unnecessary Startup apps and blow out dust from intake vents with compressed air.'
+        ],
+        command: null,
+        diyVsCall: 'DIY startup cleanup and dusting. Call TechTime (The Astronaut) for a clean SSD/RAM revival without losing your programs or files.'
+      },
+      {
+        id: 'kb-clicking',
+        cat: 'astronaut',
+        hero: 'astronaut',
+        badge: 'Critical • Saves $1,000+',
+        title: 'Clicking Hard Drive or Missing Files? Critical Stop Rules',
+        summary: 'What you do in the first 60 seconds after hearing a clicking drive decides whether recovery costs $200 or $1,500+.',
+        steps: [
+          'POWER OFF IMMEDIATELY if you hear rhythmic clicking, grinding, or beeping from a hard drive.',
+          'DO NOT run chkdsk, Windows Repair, or free "data recovery" tools directly on a failing drive—they shred remaining sectors.',
+          'Do not install software or save new files onto the same drive where files disappeared.'
+        ],
+        command: null,
+        diyVsCall: 'Never DIY mechanical drive failures. Call TechTime (The Astronaut) immediately for safe sector-by-sector imaging.'
+      },
+      {
+        id: 'kb-scam',
+        cat: 'quick',
+        hero: 'rogue',
+        badge: 'Zero-Cost Fix',
+        title: 'Fake "Windows Defender / Virus Detected" Fullscreen Pop-Ups',
+        summary: 'Loud alarm pop-ups telling you to call Microsoft Support are browser scareware—not real infections.',
+        steps: [
+          'Never call the number or click anything inside the pop-up window.',
+          'Press Ctrl+Shift+Esc → select Google Chrome or Microsoft Edge → click End Task.',
+          'Reopen the browser, decline "Restore Pages", then open Settings → Site Settings → Notifications and remove any shady domains.'
+        ],
+        command: null,
+        diyVsCall: 'DIY if you closed it without letting anyone connect. Call TechTime (The Rogue) immediately if you gave someone remote access or typed a password.'
+      },
+      {
+        id: 'kb-printer',
+        cat: 'quick',
+        hero: 'wizard',
+        badge: '1-Min Fix • Saves $125',
+        title: 'Printer Stuck "Offline" on Windows 10/11',
+        summary: 'Reset the Windows Print Spooler and stop your router from changing your printer’s IP address.',
+        steps: [
+          'Open Command Prompt as Administrator and restart the Print Spooler service using the command below.',
+          'Check Settings → Bluetooth & devices → Printers & scanners → Open print queue and clear stuck jobs.',
+          'For permanent reliability in an office, assign the printer a Static DHCP Lease in your router.'
+        ],
+        command: 'net stop spooler && net start spooler',
+        diyVsCall: 'DIY spooler restarts. Call TechTime (The Wizard) to lock down static DHCP leases and shared office print servers.'
+      },
+      {
+        id: 'kb-powerdrain',
+        cat: 'astronaut',
+        hero: 'astronaut',
+        badge: '30-Sec Fix • Free',
+        title: "Laptop Won't Power On: 30-Second Hard Power Drain",
+        summary: 'Static charge ("flea power") can lock a laptop’s embedded controller so it acts completely dead.',
+        steps: [
+          'Unplug the AC charger and all USB devices/dongles from the laptop.',
+          'Press and HOLD the Power button continuously for 30 full seconds to bleed residual capacitor charge.',
+          'Plug the charger back in, wait 10 seconds, and press Power normally. If lights turn on with a dark screen, test an HDMI monitor.'
+        ],
+        command: null,
+        diyVsCall: 'DIY the power drain and HDMI check. Call TechTime (The Astronaut) for DC jack, battery, or motherboard micro-soldering.'
+      },
+      {
+        id: 'kb-321',
+        cat: 'wizard',
+        hero: 'wizard',
+        badge: 'Houston Storm Ready',
+        title: '3-2-1 Backup Rule for Houston Storm & Power Outage Season',
+        summary: 'Protect your business and family photos from hurricanes, brownouts, and sudden drive failure.',
+        steps: [
+          '3 Copies of your data (1 live working copy + 2 backups).',
+          '2 Different Media types (e.g. local NAS/external drive + encrypted cloud).',
+          '1 Copy Offsite (cloud or rotated drive outside the building) + a UPS battery backup so brownouts don’t corrupt your filesystem.'
+        ],
+        command: null,
+        diyVsCall: 'DIY for a single home PC. Call TechTime (The Wizard) for automated small-business 3-2-1 backups with monthly restore verification.'
+      },
+      {
+        id: 'kb-ransomware',
+        cat: 'rogue',
+        hero: 'rogue',
+        badge: 'Emergency Playbook',
+        title: 'Ransomware & Phishing: First 5 Minutes Containment Playbook',
+        summary: 'Fast isolation stops ransomware from spreading across shared office drives and servers.',
+        steps: [
+          'UNPLUG the Ethernet cable and turn off Wi-Fi on the affected machine immediately—do NOT shut it down yet (forensics may live in RAM).',
+          'Alert coworkers to disconnect if shared network folders show strange file extensions or ransom notes.',
+          'Verify your offline/immutable backups are untouched before attempting any cleanup.'
+        ],
+        command: null,
+        diyVsCall: 'Always call TechTime (The Rogue) for active ransomware or business email compromise containment and clean recovery.'
+      },
+      {
+        id: 'kb-wifi',
+        cat: 'rogue',
+        hero: 'rogue',
+        badge: 'Stops Wasted Gear Spend',
+        title: 'Small Business Wi-Fi Dead Zones: Repeater Myth vs. Wired Access Points',
+        summary: 'Cheap plug-in Wi-Fi extenders cut your bandwidth in half and create roaming drops.',
+        steps: [
+          'On 2.4GHz networks, only use non-overlapping channels 1, 6, or 11 to avoid self-interference.',
+          'Avoid wireless repeaters in commercial offices—run Cat6 to ceiling-mounted wired Access Points (APs) with PoE.',
+          'Separate Guest Wi-Fi onto its own isolated VLAN so visitor phones cannot reach office printers or servers.'
+        ],
+        command: null,
+        diyVsCall: 'DIY channel tweaks at home. Call TechTime (The Rogue) for wired PoE Access Points, VLANs, and rock-solid office roaming.'
+      }
+    ];
+
+    let activeTriageKey = 'internet';
+    let triageChecked = new Set();
+    let activeKbCategory = 'all';
+    let auditState = { mfa: true, cloud: false, offline: false, restore: false, ups: true, patching: true };
+    let lastInspectorSnapshot = '';
+
+    // ==================== NAVIGATION ====================
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-link').forEach(link => {
+        const active = link.dataset.nav === viewName;
+        link.classList.toggle('text-cyan-300', active);
+        link.classList.toggle('border-cyan-400', active);
+        link.classList.toggle('text-slate-300', !active);
+        link.classList.toggle('border-transparent', !active);
+      });
+
+      if (viewName === 'lab') {
+        calculateSubnet();
+        calculateDowntime();
+        calculateRepairVsReplace();
+      }
+      if (viewName === 'kb') {
+        renderKB();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openLabTab(tabKey) {
+      switchView('lab');
+      switchLabTab(tabKey);
+    }
+
+    function switchLabTab(tabKey) {
+      document.querySelectorAll('.lab-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById(`lab-panel-${tabKey}`);
+      if (panel) panel.classList.remove('hidden');
+
+      document.querySelectorAll('.lab-tab-btn').forEach(btn => {
+        const active = btn.dataset.labtab === tabKey;
+        btn.className = active
+          ? 'lab-tab-btn px-4 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider bg-emerald-500/20 border border-emerald-400 text-emerald-200 transition shadow-md shadow-emerald-500/10'
+          : 'lab-tab-btn px-4 py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-wider bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-cyan-400 transition';
+      });
+
+      if (tabKey === 'bench') {
+        calculateSubnet();
+        calculateDowntime();
+      }
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    // ==================== LAB TAB A: 60-SEC SELF-CHECK TRIAGE ====================
+    function renderTriage() {
+      const pills = document.getElementById('triagePills');
+      pills.innerHTML = '';
+      Object.entries(TRIAGE_SYMPTOMS).forEach(([key, item]) => {
+        const active = key === activeTriageKey;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'px-4 py-2 rounded-full font-display text-xs font-bold uppercase tracking-wider bg-emerald-500/20 border border-emerald-400 text-emerald-200'
+          : 'px-4 py-2 rounded-full font-display text-xs font-bold uppercase tracking-wider bg-slate-950 border border-slate-700 text-slate-300 hover:border-emerald-400';
+        btn.textContent = item.label;
+        btn.onclick = () => {
+          activeTriageKey = key;
+          triageChecked.clear();
+          document.getElementById('triageSavedBadge').classList.add('hidden');
+          renderTriage();
+        };
+        pills.appendChild(btn);
+      });
+
+      const current = TRIAGE_SYMPTOMS[activeTriageKey];
+      const list = document.getElementById('triageChecklist');
+      list.innerHTML = '';
+      current.steps.forEach((step, idx) => {
+        const isChecked = triageChecked.has(idx);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = isChecked
+          ? 'w-full text-left p-3.5 rounded-xl border border-emerald-400/60 bg-emerald-500/10 text-emerald-100 flex items-start gap-3 transition'
+          : 'w-full text-left p-3.5 rounded-xl border border-slate-800 bg-slate-950/90 hover:border-slate-600 text-slate-200 flex items-start gap-3 transition';
+        row.innerHTML = `
+          <span class="mt-0.5 w-5 h-5 shrink-0 rounded flex items-center justify-center font-mono text-xs ${isChecked ? 'bg-emerald-400 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${isChecked ? '✓' : idx + 1}</span>
+          <span class="text-sm leading-relaxed">${step}</span>
+        `;
+        row.onclick = () => {
+          if (triageChecked.has(idx)) triageChecked.delete(idx);
+          else triageChecked.add(idx);
+          renderTriage();
+        };
+        list.appendChild(row);
+      });
+
+      const pct = Math.round((triageChecked.size / current.steps.length) * 100);
+      document.getElementById('triageProgressText').textContent = `${triageChecked.size} / ${current.steps.length} checked`;
+      document.getElementById('triageProgressBar').style.width = `${pct}%`;
+    }
+
+    function markTriageResolved() {
+      document.getElementById('triageSavedBadge').classList.remove('hidden');
+    }
+
+    function sendTriageToDispatch() {
+      const current = TRIAGE_SYMPTOMS[activeTriageKey];
+      const h = HEROES[current.hero];
+      const checkedLines = current.steps
+        .filter((_, idx) => triageChecked.has(idx))
+        .map((s, i) => `  [x] ${i + 1}. ${s}`);
+      const brief = [
+        `SELF-CHECK TRIAGE HANDOFF — ${current.label}`,
+        `Steps Already Checked (${checkedLines.length}/${current.steps.length}):`,
+        checkedLines.length ? checkedLines.join('\n') : '  (None checked yet — requesting direct triage)',
+        '',
+        'Issue still persists. Please assist without repeating the checked steps above.'
+      ].join('\n');
+
+      resetContactForm();
+      switchView('contact');
+      document.getElementById('cHero').value = h.selectLabel;
+      document.getElementById('cMsg').value = brief;
+      document.getElementById('cName').focus();
+    }
+
+    // ==================== LAB TAB B: REPAIR VS. REPLACE CALCULATOR ====================
+    function setRepairPreset(cost) {
+      document.getElementById('rvrRepairCost').value = cost;
+      calculateRepairVsReplace();
+    }
+
+    function calculateRepairVsReplace() {
+      const type = document.getElementById('rvrType').value;
+      const newCost = Math.max(100, Number(document.getElementById('rvrNewCost').value) || 0);
+      const age = Number(document.getElementById('rvrAge').value) || 0;
+      const repairCost = Math.max(0, Number(document.getElementById('rvrRepairCost').value) || 0);
+      const osSupported = document.getElementById('rvrOsSupported').checked;
+
+      document.getElementById('rvrAgeVal').textContent = `${age} ${age === 1 ? 'year' : 'years'}`;
+
+      const lifespans = { laptop: 4.5, desktop: 7, mac: 6, server: 6 };
+      const maxLife = lifespans[type] || 5;
+      const remainingRatio = Math.max(0.15, (maxLife - age) / maxLife);
+      const maxSensibleSpend = Math.round(newCost * 0.5 * remainingRatio);
+
+      const badge = document.getElementById('rvrVerdictBadge');
+      const exp = document.getElementById('rvrExplanation');
+      const osWarn = document.getElementById('rvrOsWarning');
+      osWarn.classList.toggle('hidden', osSupported);
+
+      let verdict = 'REPAIR IT';
+      let savings = Math.max(0, newCost - repairCost);
+
+      if (!osSupported && age >= maxLife - 1) {
+        verdict = 'REPLACE & MIGRATE DATA';
+        badge.className = 'inline-block px-4 py-1.5 rounded-full font-display text-sm font-extrabold uppercase border bg-rose-500/20 text-rose-300 border-rose-400/50';
+        exp.textContent = `At ${age} years old with no OS security updates, putting $${repairCost} into this machine is poor value. Replace it and have TechTime migrate your files cleanly.`;
+        savings = repairCost;
+      } else if (repairCost <= maxSensibleSpend) {
+        if (repairCost <= 200 && age >= 2 && age <= maxLife) {
+          verdict = 'UPGRADE INSTEAD';
+          badge.className = 'inline-block px-4 py-1.5 rounded-full font-display text-sm font-extrabold uppercase border bg-cyan-500/20 text-cyan-200 border-cyan-400/50';
+          exp.textContent = `A $${repairCost} repair or SSD/RAM revival is well under your $${maxSensibleSpend} age-adjusted threshold and can extend this machine's useful life by 2–3 years.`;
+        } else {
+          verdict = 'REPAIR IT';
+          badge.className = 'inline-block px-4 py-1.5 rounded-full font-display text-sm font-extrabold uppercase border bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+          exp.textContent = `Your $${repairCost} quote is below the age-weighted 50% threshold ($${maxSensibleSpend}). Repairing saves roughly $${savings.toLocaleString()} compared to buying a $${newCost.toLocaleString()} replacement.`;
+        }
+      } else {
+        verdict = 'REPLACE & MIGRATE DATA';
+        badge.className = 'inline-block px-4 py-1.5 rounded-full font-display text-sm font-extrabold uppercase border bg-amber-500/20 text-amber-300 border-amber-400/50';
+        exp.textContent = `Repairing for $${repairCost} exceeds the age-adjusted 50% limit ($${maxSensibleSpend}) for a ${age}-year-old ${type}. Put that money toward a new machine and migrate your data.`;
+        savings = repairCost;
+      }
+
+      badge.textContent = verdict;
+      document.getElementById('rvrMaxSpend').textContent = `$${maxSensibleSpend.toLocaleString()}`;
+      document.getElementById('rvrSavings').textContent = `$${savings.toLocaleString()}`;
+    }
+
+    // ==================== LAB TAB C: LIVE DEVICE & CONNECTION INSPECTOR ====================
+    async function runDeviceInspector() {
+      const grid = document.getElementById('inspectorGrid');
+      const ua = navigator.userAgent;
+      let os = 'Unknown OS';
+      if (ua.includes('Win')) os = 'Windows';
+      else if (ua.includes('Mac')) os = 'macOS / iOS';
+      else if (ua.includes('Android')) os = 'Android';
+      else if (ua.includes('Linux')) os = 'Linux';
+
+      let browser = 'Browser';
+      if (ua.includes('Edg/')) browser = 'Microsoft Edge';
+      else if (ua.includes('Chrome/')) browser = 'Google Chrome';
+      else if (ua.includes('Firefox/')) browser = 'Firefox';
+      else if (ua.includes('Safari/')) browser = 'Safari';
+
+      const online = navigator.onLine;
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const netType = conn && conn.effectiveType ? conn.effectiveType.toUpperCase() : 'N/A (Browser Restricted)';
+      const downlink = conn && conn.downlink ? `${conn.downlink} Mbps` : 'N/A';
+      const rtt = conn && typeof conn.rtt === 'number' ? `${conn.rtt} ms` : 'N/A';
+
+      const cores = navigator.hardwareConcurrency || 'N/A';
+      const mem = navigator.deviceMemory ? `${navigator.deviceMemory} GB (approx)` : 'N/A';
+      const screenInfo = `${window.screen.width}×${window.screen.height} @ ${window.devicePixelRatio || 1}x DPR`;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+      const localTime = new Date().toLocaleTimeString();
+
+      let storageText = 'Not exposed by browser';
+      let storageStatus = 'amber';
+      if (navigator.storage && navigator.storage.estimate) {
+        try {
+          const est = await navigator.storage.estimate();
+          if (est.quota) {
+            const usedMB = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
+            const quotaGB = (est.quota / (1024 * 1024 * 1024)).toFixed(1);
+            storageText = `${usedMB} MB used / ${quotaGB} GB quota`;
+            storageStatus = 'green';
+          }
+        } catch (e) {}
+      }
+
+      // Safe non-CORS event-loop responsiveness timing check
+      const t0 = performance.now();
+      await new Promise(r => requestAnimationFrame(r));
+      const frameLatency = Math.max(1, Math.round(performance.now() - t0));
+
+      const cards = [
+        { label: 'Network Status', val: online ? 'Online' : 'Offline', sub: `Type: ${netType} • RTT: ${rtt}`, status: online ? 'green' : 'red' },
+        { label: 'Est. Downlink', val: downlink, sub: 'Browser Network Information API', status: conn && conn.downlink >= 5 ? 'green' : 'amber' },
+        { label: 'CPU & Memory', val: `${cores} Cores`, sub: `Device RAM: ${mem}`, status: typeof cores === 'number' && cores >= 4 ? 'green' : 'amber' },
+        { label: 'OS & Browser', val: `${os}`, sub: `${browser} • ${screenInfo}`, status: 'green' },
+        { label: 'Clock & Timezone', val: localTime, sub: tz, status: 'green' },
+        { label: 'Browser Storage & UI', val: `${frameLatency} ms frame`, sub: storageText, status: frameLatency < 40 ? storageStatus : 'amber' }
+      ];
+
+      const pillStyles = {
+        green: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+        amber: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+        red: 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+      };
+
+      grid.innerHTML = cards.map(c => `
+        <div class="p-4 rounded-xl bg-slate-950/95 border border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] text-slate-400 uppercase">${c.label}</span>
+            <span class="px-2 py-0.5 rounded-full font-mono text-[9px] uppercase border ${pillStyles[c.status]}">${c.status === 'green' ? 'OK' : c.status === 'amber' ? 'NOTE' : 'ALERT'}</span>
+          </div>
+          <div class="font-display text-base font-bold text-white">${c.val}</div>
+          <div class="font-mono text-[11px] text-slate-400">${c.sub}</div>
+        </div>
+      `).join('');
+
+      lastInspectorSnapshot = [
+        'TECHTIME SYSTEM SNAPSHOT',
+        `Online: ${online ? 'Yes' : 'No'} | Net: ${netType} | Downlink: ${downlink} | RTT: ${rtt}`,
+        `OS/Browser: ${os} / ${browser} | Screen: ${screenInfo}`,
+        `CPU Cores: ${cores} | RAM: ${mem} | Frame Timing: ${frameLatency}ms`,
+        `Timezone: ${tz} (${localTime}) | Storage: ${storageText}`
+      ].join('\n');
+    }
+
+    function copyInspectorSnapshot() {
+      const btn = document.getElementById('copySnapshotBtn');
+      if (!lastInspectorSnapshot) {
+        runDeviceInspector().then(() => copyTextWithFeedback(lastInspectorSnapshot, btn, 'Copy System Snapshot'));
+        return;
+      }
+      copyTextWithFeedback(lastInspectorSnapshot, btn, 'Copy System Snapshot');
+    }
+
+    // ==================== LAB TAB D: 3-2-1 BACKUP & SECURITY RISK AUDIT ====================
+    function renderAudit() {
+      const container = document.getElementById('auditToggles');
+      container.innerHTML = '';
+      let score = 0;
+      let nextAction = 'Outstanding posture! Keep testing your restores twice a year and keep your UPS batteries fresh.';
+
+      for (const item of AUDIT_ITEMS) {
+        const checked = !!auditState[item.id];
+        if (checked) score += item.points;
+        else if (nextAction.startsWith('Outstanding')) nextAction = item.action;
+
+        const row = document.createElement('label');
+        row.className = 'flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-slate-700 cursor-pointer';
+        row.innerHTML = `
+          <div>
+            <div class="text-sm font-medium text-slate-200">${item.label}</div>
+            <div class="font-mono text-[10px] text-slate-500 uppercase">+${item.points} Readiness Points</div>
+          </div>
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleAuditItem('${item.id}')" class="w-5 h-5 accent-emerald-400 rounded cursor-pointer shrink-0" />
+        `;
+        container.appendChild(row);
+      }
+
+      document.getElementById('auditScoreVal').textContent = `${score}%`;
+      const gradeEl = document.getElementById('auditGradeBadge');
+      let grade = 'F', cls = 'bg-rose-500/20 text-rose-300 border-rose-400/50';
+      if (score >= 90) { grade = 'A'; cls = 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'; }
+      else if (score >= 75) { grade = 'B'; cls = 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50'; }
+      else if (score >= 55) { grade = 'C'; cls = 'bg-amber-500/20 text-amber-300 border-amber-400/50'; }
+      else if (score >= 35) { grade = 'D'; cls = 'bg-orange-500/20 text-orange-300 border-orange-400/50'; }
+
+      gradeEl.textContent = grade;
+      gradeEl.className = `w-14 h-14 rounded-2xl flex items-center justify-center font-display text-2xl font-black border ${cls}`;
+      document.getElementById('auditNextAction').textContent = nextAction;
+      document.getElementById('auditCostAvoided').textContent = score >= 75 ? '$2,000–$3,500+' : score >= 40 ? '$1,000–$2,500' : '$500–$1,500';
+    }
+
+    function toggleAuditItem(id) {
+      auditState[id] = !auditState[id];
+      renderAudit();
+    }
+
+    // ==================== LIGHT KNOWLEDGE BASE (KB) ====================
+    function setKbCategory(cat) {
+      activeKbCategory = cat;
+      document.querySelectorAll('.kb-cat-btn').forEach(btn => {
+        const active = btn.dataset.kbcat === cat;
+        btn.className = active
+          ? 'kb-cat-btn px-4 py-2 rounded-full font-display text-xs tracking-wider uppercase bg-cyan-500/20 border border-cyan-400 text-cyan-200'
+          : 'kb-cat-btn px-4 py-2 rounded-full font-display text-xs tracking-wider uppercase bg-slate-900/80 border border-slate-700 text-slate-300 hover:border-cyan-400';
+      });
+      renderKB();
+    }
+
+    function renderKB() {
+      const q = (document.getElementById('kbSearchInput')?.value || '').trim().toLowerCase();
+      const list = document.getElementById('kbList');
+      const filtered = KB_ARTICLES.filter(a => {
+        const matchCat = activeKbCategory === 'all' || a.cat === activeKbCategory || a.hero === activeKbCategory;
+        const haystack = `${a.title} ${a.summary} ${a.steps.join(' ')} ${a.command || ''}`.toLowerCase();
+        return matchCat && (!q || haystack.includes(q));
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="p-8 text-center rounded-2xl bg-slate-900/80 border border-slate-800 text-slate-400 font-mono text-sm">No KB guides matched &ldquo;${q}&rdquo;. Try searching DNS, printer, slow, or Wi-Fi.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(a => {
+        const h = HEROES[a.hero];
+        const cmdBlock = a.command ? `
+          <div class="mt-3 rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-start justify-between gap-3">
+            <pre class="font-mono text-xs text-cyan-300 overflow-x-auto whitespace-pre-wrap">${a.command}</pre>
+            <button type="button" onclick="copyKbCommand(this, '${a.id}')" class="shrink-0 px-3 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 font-mono text-[10px] uppercase text-cyan-200">Copy</button>
+          </div>
+        ` : '';
+        return `
+          <details class="group rounded-2xl bg-slate-900/90 border border-slate-800 open:border-cyan-500/45 transition overflow-hidden">
+            <summary class="list-none cursor-pointer p-5 flex items-center justify-between gap-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">${a.badge}</span>
+                  <span class="px-2.5 py-0.5 rounded-full font-display text-[10px] font-bold uppercase border ${h.badgeClass}">${h.name}</span>
+                </div>
+                <h3 class="font-display text-base sm:text-lg font-bold text-white group-open:text-cyan-300 transition">${a.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">${a.summary}</p>
+              </div>
+              <span class="shrink-0 w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center font-mono text-cyan-300 group-open:rotate-180 transition-transform">&#9662;</span>
+            </summary>
+            <div class="px-5 pb-5 pt-2 border-t border-slate-800/80 space-y-4">
+              <ol class="list-decimal list-inside space-y-2 text-sm text-slate-200 leading-relaxed">
+                ${a.steps.map(s => `<li>${s}</li>`).join('')}
+              </ol>
+              ${cmdBlock}
+              <div class="p-3.5 rounded-xl bg-slate-950/90 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p class="text-xs text-slate-300"><strong class="text-amber-300 uppercase font-mono">DIY vs. Call TechTime:</strong> ${a.diyVsCall}</p>
+                <button type="button" onclick="selectHero('${a.hero}'); openDiagnostic();" class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-amber-400 text-slate-950 font-display text-[11px] font-extrabold uppercase tracking-wider hover:brightness-110">
+                  Diagnose with ${h.name} &rarr;
+                </button>
+              </div>
+            </div>
+          </details>
+        `;
+      }).join('');
+    }
+
+    function copyKbCommand(btn, articleId) {
+      const art = KB_ARTICLES.find(a => a.id === articleId);
+      if (art && art.command) copyTextWithFeedback(art.command, btn, 'Copy');
+    }
+
+    function copyTextWithFeedback(text, btn, defaultLabel) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
+      } catch (e) {
+        btn.textContent = 'Copy Failed';
+      }
+    }
+
+    // ==================== HERO SELECTION ====================
+    function selectHero(heroKey) {
+      selectedHero = heroKey;
+      selectedChips.clear();
+
+      ['wizard', 'rogue', 'astronaut'].forEach(key => {
+        const card = document.getElementById(`card-${key}`);
+        const badge = document.getElementById(`badge-${key}`);
+        const btn = document.getElementById(`btn-${key}`);
+        const active = key === heroKey;
+
+        card.classList.toggle('is-selected', active);
+        badge.classList.toggle('hidden', !active);
+        btn.textContent = active ? 'Selected ✓' : 'Select';
+      });
+
+      const h = HEROES[heroKey];
+      document.getElementById('lockedHeroStatus').innerHTML =
+        `Locked In: <span class="${h.colorClass} font-bold">${h.name} (${h.subtitle})</span>`;
+
+      const cta = document.getElementById('beginDiagnosticBtn');
+      cta.className = `hex-btn px-10 sm:px-14 py-4 font-display text-sm sm:text-base font-extrabold tracking-[0.18em] uppercase bg-gradient-to-r ${h.ctaGradient} text-slate-950 hover:brightness-110 flex items-center gap-3`;
+    }
+
+    // ==================== DIAGNOSTIC WIZARD ====================
+    function openDiagnostic(preselectChip = null) {
+      if (!selectedHero) {
+        selectHero('wizard');
+      }
+      selectedChips.clear();
+      if (preselectChip) {
+        selectedChips.add(preselectChip);
+        currentDiagStep = 2;
+      } else {
+        currentDiagStep = 1;
+      }
+      document.getElementById('diagnosticModal').classList.remove('hidden');
+      renderDiagStep();
+    }
+
+    function closeDiagnostic() {
+      document.getElementById('diagnosticModal').classList.add('hidden');
+    }
+
+    function renderDiagStep1() {
+      ['wizard', 'rogue', 'astronaut'].forEach(key => {
+        const el = document.getElementById(`diag-hero-${key}`);
+        const active = selectedHero === key;
+        el.className = active
+          ? 'p-4 rounded-xl border-2 border-cyan-400 bg-cyan-500/15 text-left transition shadow-lg shadow-cyan-500/15'
+          : 'p-4 rounded-xl border border-slate-700 bg-slate-950/80 hover:border-slate-500 text-left transition';
+      });
+    }
+
+    function renderDiagStep2() {
+      const h = HEROES[selectedHero];
+      document.getElementById('diagHeroLabel').textContent = `${h.name} (${h.subtitle})`;
+      const container = document.getElementById('diagChipsContainer');
+      container.innerHTML = '';
+
+      h.chips.forEach(chip => {
+        const active = selectedChips.has(chip);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'p-3 rounded-xl border border-cyan-400 bg-cyan-500/20 text-cyan-100 text-left text-sm font-medium flex items-center justify-between'
+          : 'p-3 rounded-xl border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 text-left text-sm font-medium flex items-center justify-between';
+        btn.innerHTML = `<span>${chip}</span><span class="font-mono text-xs">${active ? '✓' : '+'}</span>`;
+        btn.onclick = () => {
+          if (selectedChips.has(chip)) selectedChips.delete(chip);
+          else selectedChips.add(chip);
+          renderDiagStep2();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function setEnv(env) {
+      selectedEnv = env;
+      document.querySelectorAll('.env-btn').forEach(btn => {
+        const active = btn.dataset.env === env;
+        btn.className = active
+          ? 'env-btn py-2 px-3 rounded-lg border border-cyan-400 bg-cyan-500/20 text-cyan-200 font-display text-xs uppercase'
+          : 'env-btn py-2 px-3 rounded-lg border border-slate-700 bg-slate-950 text-slate-300 font-display text-xs uppercase';
+      });
+    }
+
+    function setUrgency(level) {
+      selectedUrgency = level;
+      document.querySelectorAll('.urg-btn').forEach(btn => {
+        const active = btn.dataset.urg === level;
+        btn.className = active
+          ? 'urg-btn py-2 px-3 rounded-lg border border-cyan-400 bg-cyan-500/20 text-cyan-200 font-display text-xs uppercase'
+          : 'urg-btn py-2 px-3 rounded-lg border border-slate-700 bg-slate-950 text-slate-300 font-display text-xs uppercase';
+      });
+    }
+
+    function generateBrief() {
+      const h = HEROES[selectedHero];
+      const ticketId = `TT-HOU-${Math.floor(1000 + Math.random() * 9000)}`;
+      const issues = selectedChips.size > 0 ? Array.from(selectedChips) : ['General IT Consultation'];
+      const notes = document.getElementById('diagNotes').value.trim() || 'None provided';
+
+      let eta = 'Within 1 Business Day';
+      if (selectedUrgency === 'Priority') eta = 'Same-Day (2–4 Hours)';
+      if (selectedUrgency === 'Emergency Down') eta = 'Immediate Triage (< 1 Hour)';
+
+      document.getElementById('ticketIdDisplay').textContent = ticketId;
+      const badge = document.getElementById('ticketHeroBadge');
+      badge.textContent = `${h.name} • ${selectedUrgency}`;
+      badge.className = `px-3 py-1 rounded-full font-display text-xs font-bold uppercase border ${h.badgeClass}`;
+
+      document.getElementById('ticketSummary').innerHTML = `
+        <div><span class="text-slate-400 font-mono text-xs">DISCIPLINE :</span> ${h.name} (${h.subtitle})</div>
+        <div><span class="text-slate-400 font-mono text-xs">ENVIRONMENT:</span> ${selectedEnv}</div>
+        <div><span class="text-slate-400 font-mono text-xs">ISSUES     :</span> ${issues.join(', ')}</div>
+        <div><span class="text-slate-400 font-mono text-xs">EST. ETA   :</span> <span class="text-emerald-400 font-semibold">${eta}</span></div>
+        <div><span class="text-slate-400 font-mono text-xs">NOTES      :</span> ${notes}</div>
+      `;
+
+      const textBrief = [
+        `TECHTIME MISSION BRIEF [${ticketId}]`,
+        `Hero Discipline: ${h.name} (${h.subtitle})`,
+        `Environment: ${selectedEnv}`,
+        `Urgency: ${selectedUrgency} (Est. Response: ${eta})`,
+        `Selected Issues: ${issues.join(', ')}`,
+        `Notes: ${notes}`,
+      ].join('\n');
+
+      lastBriefData = {
+        ticketId,
+        heroSelect: h.selectLabel,
+        textBrief,
+      };
+    }
+
+    function renderDiagStep() {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`diag-step-${i}`).classList.toggle('hidden', i !== currentDiagStep);
+        document.getElementById(`prog-${i}`).className =
+          i <= currentDiagStep ? 'h-1.5 rounded-full bg-cyan-400' : 'h-1.5 rounded-full bg-slate-700';
+      }
+      if (currentDiagStep === 1) renderDiagStep1();
+      if (currentDiagStep === 2) renderDiagStep2();
+      if (currentDiagStep === 3) { setEnv(selectedEnv); setUrgency(selectedUrgency); }
+      if (currentDiagStep === 4) generateBrief();
+
+      document.getElementById('diagBackBtn').classList.toggle('invisible', currentDiagStep === 1);
+      const nextBtn = document.getElementById('diagNextBtn');
+      if (currentDiagStep === 4) nextBtn.textContent = 'Close';
+      else if (currentDiagStep === 3) nextBtn.textContent = 'Generate Brief →';
+      else nextBtn.textContent = 'Next Step →';
+    }
+
+    function nextDiagStep() {
+      if (currentDiagStep === 4) {
+        closeDiagnostic();
+        return;
+      }
+      currentDiagStep++;
+      renderDiagStep();
+    }
+
+    function prevDiagStep() {
+      if (currentDiagStep > 1) {
+        currentDiagStep--;
+        renderDiagStep();
+      }
+    }
+
+    function copyBrief() {
+      if (!lastBriefData) return;
+      const btn = document.getElementById('copyBriefBtn');
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = lastBriefData.textBrief;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => { btn.textContent = 'Copy Brief'; }, 2000);
+      } catch (e) {
+        btn.textContent = 'Copy Failed';
+      }
+    }
+
+    function sendBriefToDispatch() {
+      if (!lastBriefData) return;
+      closeDiagnostic();
+      resetContactForm();
+      switchView('contact');
+      document.getElementById('cHero').value = lastBriefData.heroSelect;
+      document.getElementById('cMsg').value = lastBriefData.textBrief;
+      document.getElementById('cName').focus();
+    }
+
+    // ==================== SERVICES CATALOG ====================
+    function renderServices(filter = 'all') {
+      const grid = document.getElementById('servicesGrid');
+      grid.innerHTML = '';
+
+      SERVICES_CATALOG.filter(s => filter === 'all' || s.hero === filter).forEach(s => {
+        const h = HEROES[s.hero];
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/40 p-6 flex flex-col justify-between transition shadow-xl';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-1 rounded-full font-display text-[10px] font-bold uppercase border ${h.badgeClass}">${h.name}</span>
+              <span class="font-mono text-[10px] px-2.5 py-1 rounded bg-slate-800 text-slate-300">${s.turnaround}</span>
+            </div>
+            <h3 class="font-display text-lg font-bold text-white mb-2">${s.title}</h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">${s.desc}</p>
+          </div>
+          <button type="button" onclick="selectHero('${s.hero}'); openDiagnostic('${s.chip}');" class="w-full py-2.5 rounded-xl font-display text-xs font-bold uppercase tracking-widest bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-700 hover:border-cyan-400 text-cyan-200 transition">
+            Diagnose This &rarr;
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterServices(discipline) {
+      document.querySelectorAll('.service-filter').forEach(btn => {
+        const active = btn.dataset.filter === discipline;
+        btn.className = active
+          ? 'service-filter px-5 py-2 rounded-full font-display text-xs tracking-widest uppercase bg-cyan-500/20 border border-cyan-400 text-cyan-200'
+          : 'service-filter px-5 py-2 rounded-full font-display text-xs tracking-widest uppercase bg-slate-800/80 border border-slate-700 text-slate-300 hover:border-cyan-400';
+      });
+      renderServices(discipline);
+    }
+
+    // ==================== LAB TOOL A: IPV4 SUBNET TRIAGE CALCULATOR ====================
+    function intToIp(int) {
+      return [(int >>> 24) & 255, (int >>> 16) & 255, (int >>> 8) & 255, int & 255].join('.');
+    }
+
+    function applyCidrPreset(cidr) {
+      document.getElementById('subnetCidrInput').value = cidr;
+      calculateSubnet();
+    }
+
+    function calculateSubnet() {
+      const ipStr = document.getElementById('subnetIpInput').value.trim();
+      const cidr = parseInt(document.getElementById('subnetCidrInput').value, 10);
+      const out = document.getElementById('subnetOutput');
+
+      const parts = ipStr.split('.').map(n => Number(n));
+      const validIp = parts.length === 4 && parts.every(n => !isNaN(n) && n >= 0 && n <= 255 && ipStr.split('.').every(p => p !== ''));
+
+      if (!validIp || isNaN(cidr) || cidr < 0 || cidr > 32) {
+        out.innerHTML = `<div class="text-rose-400">Enter a valid IPv4 address (e.g. 192.168.1.10) and CIDR prefix (0–32).</div>`;
+        return;
+      }
+
+      const ipInt = (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
+      const maskInt = cidr === 0 ? 0 : (~0 << (32 - cidr)) >>> 0;
+      const wildcardInt = (~maskInt) >>> 0;
+      const networkInt = (ipInt & maskInt) >>> 0;
+      const broadcastInt = (networkInt | wildcardInt) >>> 0;
+
+      const totalHosts = Math.pow(2, 32 - cidr);
+      let usableHosts = Math.max(0, totalHosts - 2);
+      let firstHost = cidr <= 30 ? intToIp((networkInt + 1) >>> 0) : intToIp(networkInt);
+      let lastHost = cidr <= 30 ? intToIp((broadcastInt - 1) >>> 0) : intToIp(broadcastInt);
+
+      if (cidr === 31) usableHosts = 2;
+      if (cidr === 32) usableHosts = 1;
+
+      out.innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-500">NETWORK ADDR :</span><span class="text-cyan-300 font-bold">${intToIp(networkInt)}/${cidr}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">BROADCAST    :</span><span class="text-white">${intToIp(broadcastInt)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">SUBNET MASK  :</span><span class="text-white">${intToIp(maskInt)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">WILDCARD MASK:</span><span class="text-slate-300">${intToIp(wildcardInt)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">USABLE RANGE :</span><span class="text-emerald-400">${firstHost} – ${lastHost}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">USABLE HOSTS :</span><span class="text-amber-300 font-bold">${usableHosts.toLocaleString()}</span></div>
+      `;
+    }
+
+    // ==================== LAB TOOL B: BUSINESS DOWNTIME IMPACT ESTIMATOR ====================
+    function calculateDowntime() {
+      const staff = parseInt(document.getElementById('staffSlider').value, 10);
+      const rate = parseInt(document.getElementById('rateSlider').value, 10);
+      const rev = parseInt(document.getElementById('revSlider').value, 10);
+      const hours = parseInt(document.getElementById('hoursSlider').value, 10);
+
+      document.getElementById('staffVal').textContent = `${staff} staff`;
+      document.getElementById('rateVal').textContent = `$${rate} / hr`;
+      document.getElementById('revVal').textContent = `$${rev.toLocaleString()} / hr`;
+      document.getElementById('hoursVal').textContent = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+
+      const loss = (staff * rate + rev) * hours;
+      document.getElementById('downtimeLoss').textContent = `$${loss.toLocaleString()}`;
+
+      const badge = document.getElementById('slaTierBadge');
+      if (loss >= 10000) {
+        badge.textContent = 'Critical Exposure';
+        badge.className = 'inline-block mt-1 px-3 py-1 rounded-full font-display text-xs font-bold uppercase bg-rose-500/20 text-rose-300 border border-rose-400/40';
+      } else if (loss >= 2500) {
+        badge.textContent = 'Elevated Risk';
+        badge.className = 'inline-block mt-1 px-3 py-1 rounded-full font-display text-xs font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40';
+      } else {
+        badge.textContent = 'Manageable';
+        badge.className = 'inline-block mt-1 px-3 py-1 rounded-full font-display text-xs font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      }
+    }
+
+    // ==================== CONTACT FORM ====================
+    function submitContactForm(e) {
+      e.preventDefault();
+      const name = document.getElementById('cName').value.trim();
+      const contact = document.getElementById('cContact').value.trim();
+      const zip = document.getElementById('cZip').value.trim() || 'Greater Houston';
+      const hero = document.getElementById('cHero').value;
+      const ticketRef = lastBriefData ? lastBriefData.ticketId : `TT-HOU-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      document.getElementById('confirmTicketNum').textContent = ticketRef;
+      document.getElementById('confirmSummary').innerHTML = `
+        <div><span class="font-mono text-xs text-emerald-300">CLIENT:</span> ${name} (${contact})</div>
+        <div><span class="font-mono text-xs text-emerald-300">AREA  :</span> ${zip}</div>
+        <div><span class="font-mono text-xs text-emerald-300">HERO  :</span> ${hero}</div>
+        <div class="pt-2 text-xs text-slate-300">Our Greater Houston dispatch team has logged your request and will reach out shortly.</div>
+      `;
+
+      document.getElementById('contactFormWrapper').classList.add('hidden');
+      document.getElementById('contactConfirm').classList.remove('hidden');
+    }
+
+    function resetContactForm() {
+      document.getElementById('contactForm').reset();
+      document.getElementById('contactConfirm').classList.add('hidden');
+      document.getElementById('contactFormWrapper').classList.remove('hidden');
+    }
+
+    // ==================== STARFIELD CANVAS ====================
+    function initStarfield() {
+      const canvas = document.getElementById('starfield');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = Array.from({ length: 115 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.35 + 0.3,
+          a: Math.random(),
+          da: (Math.random() * 0.014 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+        }));
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.a += s.da;
+          if (s.a <= 0.1 || s.a >= 0.95) s.da *= -1;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(226, 232, 240, ${s.a})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      animate();
+    }
+
+    window.onload = function () {
+      document.getElementById('footerYear').textContent = new Date().getFullYear();
+      initStarfield();
+      renderServices('all');
+      renderTriage();
+      calculateRepairVsReplace();
+      renderAudit();
+      renderKB();
+      calculateSubnet();
+      calculateDowntime();
+    };
+  </script>
+</body>
+</html>
