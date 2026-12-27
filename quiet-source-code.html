@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SOURCE CODE // [!q]uiet — [!q]uiet FrameWorks</title>
+  <style>
+    :root {
+      --bg-void: #040507;
+      --bg-panel: #0a0d12;
+      --bg-card: #10151e;
+      --bg-elev: #171e29;
+      --border: #1e2736;
+      --border-hi: #2f3d54;
+      --text: #dce6f2;
+      --text-muted: #7b8ba3;
+      --text-dim: #4c5a70;
+
+      --cyan: #00f0ff;
+      --magenta: #ff2a85;
+      --lime: #39ff14;
+      --amber: #ffb800;
+      --violet: #b042ff;
+      --danger: #ff3b4e;
+
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-void);
+      color: var(--text);
+      font-family: var(--font-mono);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background: radial-gradient(circle at 42% 45%, #0b1018 0%, #040507 72%);
+    }
+
+    /* ================= TOP BAR ================= */
+    .topbar {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: rgba(8, 11, 16, 0.96);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-q {
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+    }
+
+    .brand-sub {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: var(--text-dim);
+      border-left: 1px solid var(--border);
+      padding-left: 8px;
+    }
+
+    .fidelity-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+    }
+
+    .fidelity-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-select, .ctrl-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      outline: none;
+    }
+
+    .ctrl-select:hover, .ctrl-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.22);
+    }
+
+    .ctrl-btn.lime.active {
+      background: rgba(57, 255, 20, 0.14);
+      border-color: var(--lime);
+      color: var(--lime);
+      box-shadow: 0 0 10px rgba(57, 255, 20, 0.22);
+    }
+
+    .bpm-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .bpm-wrap input[type="range"] {
+      width: 58px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* ================= MAIN WORKSPACE ================= */
+    .workspace {
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Center 3D Grid Stage */
+    .stage-wrap {
+      flex: 1 1 auto;
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #0d131d 0%, #040507 78%);
+    }
+
+    #gridCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Floating Directive Overlay (Top-Left) */
+    .directive-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      max-width: 285px;
+      background: rgba(8, 11, 16, 0.88);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 8px 10px;
+      backdrop-filter: blur(6px);
+      z-index: 15;
+      pointer-events: auto;
+    }
+
+    .dir-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .dir-desc {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.38;
+      margin-bottom: 6px;
+    }
+
+    .dir-checks {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 9.5px;
+    }
+
+    .dir-check {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-dim);
+    }
+
+    .dir-check.done {
+      color: var(--lime);
+    }
+
+    /* Floating Floor Elevator (Left-Mid) */
+    .floor-hud {
+      position: absolute;
+      left: 10px;
+      bottom: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: rgba(8, 11, 16, 0.9);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 6px;
+      z-index: 15;
+    }
+
+    .floor-lbl {
+      font-size: 9px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    .floor-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--cyan);
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+    }
+
+    .floor-pips {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 3px;
+      margin: 2px 0;
+    }
+
+    .floor-pip {
+      width: 24px;
+      height: 5px;
+      border-radius: 2px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .floor-pip.active {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .hud-mini-btn {
+      width: 28px;
+      height: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .hud-mini-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Floating Scale Zoom & Camera (Top-Right of Stage) */
+    .zoom-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: rgba(8, 11, 16, 0.9);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 7px 9px;
+      z-index: 15;
+      width: 162px;
+    }
+
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .zoom-hud input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .cam-row {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .cam-row .hud-mini-btn {
+      flex: 1;
+      width: auto;
+      font-size: 9.5px;
+    }
+
+    /* Floating Shape Palette (Bottom-Center of Stage) */
+    .shape-dock {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(8, 11, 16, 0.93);
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      padding: 5px 7px;
+      z-index: 15;
+      max-width: calc(100% - 20px);
+      overflow-x: auto;
+    }
+
+    .shape-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .shape-btn:hover { border-color: var(--border-hi); color: var(--text); }
+    .shape-btn.active {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+    }
+
+    .shape-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* ================= RIGHT INSPECTOR PANEL ================= */
+    .inspector {
+      flex: 0 0 330px;
+      width: 330px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px;
+      gap: 9px;
+      z-index: 20;
+    }
+
+    .inspector::-webkit-scrollbar { width: 5px; }
+    .inspector::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+
+    .insp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .insp-title {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .fault-pill {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(255, 59, 78, 0.18);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      animation: pulseFault 1s infinite;
+    }
+    @keyframes pulseFault {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    /* 3x3 + Z±1 Neighborhood Radar */
+    .radar-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .radar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 24px);
+      grid-template-rows: repeat(3, 24px);
+      gap: 3px;
+    }
+
+    .radar-cell {
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--text-dim);
+    }
+
+    .radar-cell.center {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+    }
+
+    .radar-cell.occ {
+      border-color: var(--lime);
+      color: var(--lime);
+      background: rgba(57, 255, 20, 0.12);
+    }
+
+    .radar-z {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .z-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 7px;
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 9.5px;
+      color: var(--text-dim);
+    }
+    .z-slot.occ {
+      border-color: var(--violet);
+      color: var(--violet);
+      background: rgba(176, 66, 255, 0.12);
+    }
+
+    /* Feature Assignment Cards */
+    .feat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .feat-card {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .feat-card.unlocked {
+      border-color: var(--border-hi);
+    }
+    .feat-card.unlocked:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.06);
+    }
+    .feat-card.assigned {
+      border-color: var(--lime);
+      background: rgba(57, 255, 20, 0.1);
+      box-shadow: 0 0 10px rgba(57, 255, 20, 0.16);
+    }
+    .feat-card.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .feat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .feat-tag {
+      font-size: 8.5px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .feat-req {
+      font-size: 9px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+    .feat-card.locked .feat-req { color: #8c6b75; }
+
+    /* Oscilloscope Strip */
+    #scopeCanvas {
+      width: 100%;
+      height: 44px;
+      background: #040609;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      display: block;
+    }
+
+    /* ================= BOTTOM NEXT-STEP CHAIN BUS ================= */
+    .chain-bus {
+      flex: 0 0 auto;
+      background: rgba(7, 10, 15, 0.98);
+      border-top: 1px solid var(--border-hi);
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 25;
+    }
+
+    .bus-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10px;
+    }
+
+    .bus-title {
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+    }
+
+    .bus-steps {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .step-node-pill {
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    .step-node-pill.lit {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.14);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+    }
+
+    .bus-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bus-btn {
+      background: #0a0e14;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 6px 9px;
+      border-radius: 4px;
+      cursor: not-allowed;
+      transition: all 0.15s ease;
+    }
+
+    .bus-btn.ready {
+      cursor: pointer;
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.28);
+    }
+    .bus-btn.ready:hover {
+      background: rgba(0, 240, 255, 0.24);
+      transform: translateY(-1px);
+    }
+    .bus-btn.ready.mag {
+      color: var(--magenta); border-color: var(--magenta);
+      background: rgba(255, 42, 133, 0.14); box-shadow: 0 0 12px rgba(255, 42, 133, 0.28);
+    }
+    .bus-btn.ready.lime {
+      color: var(--lime); border-color: var(--lime);
+      background: rgba(57, 255, 20, 0.14); box-shadow: 0 0 12px rgba(57, 255, 20, 0.28);
+    }
+    .bus-btn.ready.vio {
+      color: var(--violet); border-color: var(--violet);
+      background: rgba(176, 66, 255, 0.16); box-shadow: 0 0 12px rgba(176, 66, 255, 0.32);
+    }
+
+    /* Toast Message Box (No alert()) */
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(6, 10, 16, 0.95);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 5px;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.35);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Responsive Mobile */
+    @media (max-width: 900px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .stage-wrap {
+        flex: 1 1 56%;
+        min-height: 260px;
+      }
+      .inspector {
+        flex: 0 0 38%;
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .brand-sub { display: none; }
+      .directive-hud { max-width: 210px; padding: 6px 8px; }
+      .zoom-hud { width: 132px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark">
+          <span class="brand-q">[!q]uiet</span>
+          <span>// SOURCE CODE</span>
+        </div>
+        <span class="brand-sub">[!q]uiet FrameWorks</span>
+        <div class="fidelity-badge" id="fidelityBadge">
+          <span class="fidelity-dot"></span>
+          <span id="fidelityText">SCALE 2: MESO · STANDARD</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <select class="ctrl-select" id="directiveSelect" title="Select Directive or Sandbox">
+          <option value="0">DIR 01 // FIRST CIRCUIT</option>
+          <option value="1">DIR 02 // NEIGHBORHOOD MUTATION</option>
+          <option value="2">DIR 03 // ELEVATE THE FRAME</option>
+          <option value="3">DIR 04 // FIDELITY SHIFT</option>
+          <option value="4">DIR 05 // 3-FLOOR CASCADE</option>
+          <option value="5">DIR 06 // [!q]UIET CONVERGENCE</option>
+          <option value="6">SANDBOX // FREE ARCHITECT</option>
+        </select>
+        <button class="ctrl-btn" id="btnDemo">LOAD DEMO STACK</button>
+        <button class="ctrl-btn" id="btnClear">CLEAR</button>
+        <button class="ctrl-btn active" id="btnAudio">AUDIO: ON</button>
+        <button class="ctrl-btn lime active" id="btnPlay">▶ RUN</button>
+        <button class="ctrl-btn" id="btnStep">STEP →</button>
+        <div class="bpm-wrap">
+          <span>BPM</span>
+          <input type="range" id="bpmSlider" min="60" max="170" value="112" />
+          <span id="bpmVal">112</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- 3D DARK TRON GRID STAGE -->
+      <section class="stage-wrap">
+        <canvas id="gridCanvas"></canvas>
+
+        <!-- Directive Live Checklist HUD -->
+        <div class="directive-hud" id="directiveHud">
+          <div class="dir-head">
+            <span id="dirTitle">01 // FIRST CIRCUIT</span>
+            <span id="dirStatus" style="color:var(--amber);">ACTIVE</span>
+          </div>
+          <div class="dir-desc" id="dirDesc">Spawn a CUBE + PRISM neighbor to unlock &amp; assign CLOCK + RELAY.</div>
+          <div class="dir-checks" id="dirChecks"></div>
+        </div>
+
+        <!-- Sliding Floor Elevator (Z = 0..5) -->
+        <div class="floor-hud">
+          <span class="floor-lbl">FLOOR</span>
+          <button class="hud-mini-btn" id="btnFloorUp" title="Slide Floor Up (W / Up)">▲</button>
+          <div class="floor-val" id="floorVal">Z0</div>
+          <div class="floor-pips" id="floorPips"></div>
+          <button class="hud-mini-btn" id="btnFloorDown" title="Slide Floor Down (S / Down)">▼</button>
+        </div>
+
+        <!-- Zoom = Scale = Fidelity & Camera HUD -->
+        <div class="zoom-hud">
+          <div class="zoom-row">
+            <span>SCALE ZOOM</span>
+            <span id="zoomVal" style="color:var(--cyan);font-weight:800;">1.05x</span>
+          </div>
+          <input type="range" id="zoomSlider" min="0.65" max="2.30" step="0.02" value="1.05" />
+          <div class="cam-row">
+            <button class="hud-mini-btn" id="btnYawL" title="Rotate Camera Left (Q)">⟲ Q</button>
+            <button class="hud-mini-btn" id="btnYawR" title="Rotate Camera Right (E)">E ⟳</button>
+            <button class="hud-mini-btn" id="btnPanMode" title="Toggle Pan / Build">BUILD</button>
+          </div>
+        </div>
+
+        <!-- Bottom Shape Spawner Dock -->
+        <div class="shape-dock" id="shapeDock">
+          <button class="shape-btn active" data-shape="CUBE">■ CUBE</button>
+          <button class="shape-btn" data-shape="PRISM">▶ PRISM</button>
+          <button class="shape-btn" data-shape="TRIAD">▲ TRIAD</button>
+          <button class="shape-btn" data-shape="TORUS">◎ TORUS</button>
+          <button class="shape-btn" data-shape="HEX">⬡ HEX</button>
+          <div class="shape-sep"></div>
+          <button class="shape-btn" id="btnRotate" title="Rotate Selected (R)">↻ ROT (R)</button>
+          <button class="shape-btn" id="btnDelete" style="color:var(--danger);" title="Delete Selected (Del)">✕ DEL</button>
+        </div>
+      </section>
+
+      <!-- RIGHT INSPECTOR PANEL -->
+      <aside class="inspector">
+        <!-- Oscilloscope -->
+        <div class="insp-card">
+          <div class="insp-title">
+            <span>[!q] AUDIO OSCILLOSCOPE</span>
+            <span id="stepTelemetry" style="color:var(--cyan);">STEP 0 · 0 LINKS</span>
+          </div>
+          <canvas id="scopeCanvas"></canvas>
+        </div>
+
+        <!-- Selected Piece & Neighborhood Radar -->
+        <div class="insp-card">
+          <div class="insp-title">
+            <span>NODE INSPECTOR</span>
+            <span id="selCoords">NONE SELECTED</span>
+          </div>
+          <div class="sel-header">
+            <span id="selTitle">CLICK A GRID PIECE</span>
+            <span id="selFault" class="fault-pill" style="display:none;">TOPOLOGY FAULT</span>
+          </div>
+          <div class="radar-wrap">
+            <div class="radar-grid" id="radarGrid"></div>
+            <div class="radar-z">
+              <div class="z-slot" id="zAbove"><span>Z+1 ABOVE</span><span>—</span></div>
+              <div class="z-slot" id="zBelow"><span>Z-1 BELOW</span><span>—</span></div>
+              <div style="font-size:8.5px;color:var(--text-dim);margin-top:2px;">
+                Change surrounding pieces or zoom scale to unlock new features.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Assignment Cards -->
+        <div class="insp-card" style="flex:1;">
+          <div class="insp-title">
+            <span>NEIGHBORHOOD FEATURES</span>
+            <span id="unlockCount" style="color:var(--lime);">0 UNLOCKED</span>
+          </div>
+          <div class="feat-list" id="featList"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM NEXT-STEP CHAIN BUS -->
+    <footer class="chain-bus">
+      <div class="bus-meta">
+        <span class="bus-title">NEXT-STEP CHAIN BUS</span>
+        <div class="bus-steps" id="busSteps">
+          <span class="step-node-pill">NO ACTIVE CHAIN</span>
+        </div>
+      </div>
+      <div class="bus-actions" id="busActions">
+        <button class="bus-btn" data-act="PULSE" title="Requires energized CLOCK or RELAY">⚡ STEP PULSE</button>
+        <button class="bus-btn" data-act="BOOST" title="Requires energized SPLIT or OVERCLOCK">» CASCADE BOOST</button>
+        <button class="bus-btn" data-act="ELEVATE" title="Requires energized LIFT or TORUS">▲ Z-ELEVATE CLONE</button>
+        <button class="bus-btn" data-act="INVERT" title="Requires energized PHASE or MIRROR">⇄ PHASE INVERT</button>
+        <button class="bus-btn" data-act="SURGE" title="Requires energized FILTER or LATCH">◈ FIDELITY SURGE</button>
+        <button class="bus-btn" data-act="QUIET" title="Requires energized SILENT EDGE [!q]">[!q] SNAPSHOT</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS, SCALES, SHAPES & NEIGHBORHOOD-DRIVEN FEATURES
+      // =========================================================================
+      const GRID_SIZE = 8;
+      const MAX_Z = 6; // Z = 0..5
+
+      const SCALE_TIERS = [
+        { id: 1, name: 'MACRO', fidelity: 'COARSE', min: 0.65, max: 0.90, color: '#ffb800', subDiv: 1, cutoff: 750, octaveShift: -12 },
+        { id: 2, name: 'MESO', fidelity: 'STANDARD', min: 0.90, max: 1.30, color: '#00f0ff', subDiv: 1, cutoff: 1700, octaveShift: 0 },
+        { id: 3, name: 'MICRO', fidelity: 'HIGH', min: 1.30, max: 1.75, color: '#ff2a85', subDiv: 2, cutoff: 3200, octaveShift: 0 },
+        { id: 4, name: 'QUANTUM', fidelity: 'EXACT [!q]', min: 1.75, max: 2.31, color: '#b042ff', subDiv: 4, cutoff: 5200, octaveShift: 12 }
+      ];
+
+      const SHAPES = {
+        CUBE:  { label: 'CUBE (NODE)',   short: 'C', color: '#00f0ff', noteOffset: 0 },
+        PRISM: { label: 'PRISM (VECTOR)', short: 'P', color: '#39ff14', noteOffset: 3 },
+        TRIAD: { label: 'TRIAD (TETRA)', short: 'T', color: '#ff2a85', noteOffset: 5 },
+        TORUS: { label: 'TORUS (RING)',  short: 'O', color: '#b042ff', noteOffset: 7 },
+        HEX:   { label: 'HEX (NEXUS)',   short: 'H', color: '#ffb800', noteOffset: 10 }
+      };
+
+      // Phrygian / dark-minor scale (C, Db, Eb, F, G, Ab, Bb)
+      const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
+
+      // 10 Neighborhood + Scale-Fidelity Features
+      const FEATURES = [
+        {
+          id: 'CLOCK', name: 'CLOCK', color: '#00f0ff', minScale: 1,
+          reqText: 'CUBE or HEX · ≥1 neighbor on same floor (Scale ≥1)',
+          check: (p, nb, sc) => (p.shape === 'CUBE' || p.shape === 'HEX') && nb.planar >= 1 && sc >= 1
+        },
+        {
+          id: 'RELAY', name: 'RELAY', color: '#39ff14', minScale: 1,
+          reqText: 'Any shape · ≥1 orthogonal neighbor (Scale ≥1)',
+          check: (p, nb, sc) => nb.ortho >= 1 && sc >= 1
+        },
+        {
+          id: 'SPLIT', name: 'SPLIT', color: '#ff2a85', minScale: 1,
+          reqText: 'TRIAD or HEX · ≥2 planar neighbors (Scale ≥1)',
+          check: (p, nb, sc) => (p.shape === 'TRIAD' || p.shape === 'HEX') && nb.planar >= 2 && sc >= 1
+        },
+        {
+          id: 'PHASE', name: 'PHASE', color: '#ffb800', minScale: 2,
+          reqText: 'PRISM, TRIAD, or CUBE · ≥1 diagonal OR ≥2 distinct neighbor shapes (Scale ≥2 MESO)',
+          check: (p, nb, sc) => ['PRISM', 'TRIAD', 'CUBE'].includes(p.shape) && (nb.diag >= 1 || nb.distinctShapes >= 2) && sc >= 2
+        },
+        {
+          id: 'LIFT', name: 'LIFT', color: '#b042ff', minScale: 1,
+          reqText: 'TORUS, CUBE, or HEX · ≥1 vertical neighbor at Z±1 (Scale ≥1)',
+          check: (p, nb, sc) => ['TORUS', 'CUBE', 'HEX'].includes(p.shape) && nb.vertical >= 1 && sc >= 1
+        },
+        {
+          id: 'FILTER', name: 'FILTER', color: '#00f0ff', minScale: 2,
+          reqText: 'Any shape · ≥2 orthogonal neighbors (Scale ≥2 MESO)',
+          check: (p, nb, sc) => nb.ortho >= 2 && sc >= 2
+        },
+        {
+          id: 'MIRROR', name: 'MIRROR', color: '#ff2a85', minScale: 3,
+          reqText: 'PRISM, TRIAD, or TORUS · opposite orthogonal pair (N+S or E+W) (Scale ≥3 MICRO)',
+          check: (p, nb, sc) => ['PRISM', 'TRIAD', 'TORUS'].includes(p.shape) && nb.hasOppositePair && sc >= 3
+        },
+        {
+          id: 'OVERCLOCK', name: 'OVERCLOCK', color: '#39ff14', minScale: 3,
+          reqText: 'HEX or PRISM · ≥2 distinct neighbor shapes + ≥2 total neighbors (Scale ≥3 MICRO)',
+          check: (p, nb, sc) => (p.shape === 'HEX' || p.shape === 'PRISM') && nb.distinctShapes >= 2 && nb.total >= 2 && sc >= 3
+        },
+        {
+          id: 'LATCH', name: 'LATCH', color: '#ffb800', minScale: 3,
+          reqText: 'CUBE or TORUS · ≥3 total neighbors including Z±1 (Scale ≥3 MICRO)',
+          check: (p, nb, sc) => (p.shape === 'CUBE' || p.shape === 'TORUS') && nb.total >= 3 && nb.vertical >= 1 && sc >= 3
+        },
+        {
+          id: 'SILENT_EDGE', name: 'SILENT EDGE [!q]', color: '#b042ff', minScale: 4,
+          reqText: 'HEX or TORUS · ≥2 planar neighbors + ≥1 vertical Z±1 neighbor (Scale 4 QUANTUM)',
+          check: (p, nb, sc) => (p.shape === 'HEX' || p.shape === 'TORUS') && nb.planar >= 2 && nb.vertical >= 1 && sc >= 4
+        }
+      ];
+
+      // 6 Curated Directives + Sandbox
+      const DIRECTIVES = [
+        {
+          title: '01 // FIRST CIRCUIT',
+          desc: 'Spawn a CUBE + PRISM neighbor on Z0 to unlock & assign CLOCK + RELAY, forming a 2-step neon chain.',
+          checks: (st) => [
+            { label: 'Assign CLOCK on a CUBE', ok: st.pieces.some(p => p.shape === 'CUBE' && p.feature === 'CLOCK' && !p.fault) },
+            { label: 'Assign RELAY on a neighbor', ok: st.pieces.some(p => p.feature === 'RELAY' && !p.fault) },
+            { label: 'Active neon chain ≥ 2 nodes', ok: st.chainNodes.size >= 2 }
+          ]
+        },
+        {
+          title: '02 // NEIGHBORHOOD MUTATION',
+          desc: 'Surround a piece with neighbors (diagonal or 2 shapes) at MESO+ scale to unlock & assign PHASE or SPLIT.',
+          checks: (st) => [
+            { label: 'Scale ≥ 2 (MESO)', ok: st.scaleTier.id >= 2 },
+            { label: 'Assign PHASE or SPLIT (no fault)', ok: st.pieces.some(p => (p.feature === 'PHASE' || p.feature === 'SPLIT') && !p.fault) },
+            { label: 'Chain links ≥ 2', ok: st.chainLinks.length >= 2 }
+          ]
+        },
+        {
+          title: '03 // ELEVATE THE FRAME',
+          desc: 'Slide the floor up to Z1 (W / ▲), stack a TORUS vertically above a piece, and assign LIFT.',
+          checks: (st) => [
+            { label: 'Slide floor to Z ≥ 1', ok: st.activeZ >= 1 || st.pieces.some(p => p.z >= 1) },
+            { label: 'Stack a TORUS with vertical neighbor', ok: st.pieces.some(p => p.shape === 'TORUS' && evaluateNeighborhood(p).vertical >= 1) },
+            { label: 'Assign LIFT & link Z0 ↔ Z1', ok: st.pieces.some(p => p.feature === 'LIFT' && !p.fault) && st.chainLinks.some(l => l.a.z !== l.b.z) }
+          ]
+        },
+        {
+          title: '04 // FIDELITY SHIFT',
+          desc: 'Zoom into Scale 3 (MICRO / HIGH fidelity) and satisfy a strict neighborhood to unlock MIRROR or OVERCLOCK.',
+          checks: (st) => [
+            { label: 'Zoom to Scale ≥ 3 (MICRO)', ok: st.scaleTier.id >= 3 },
+            { label: 'Assign MIRROR or OVERCLOCK', ok: st.pieces.some(p => (p.feature === 'MIRROR' || p.feature === 'OVERCLOCK') && !p.fault) }
+          ]
+        },
+        {
+          title: '05 // 3-FLOOR CASCADE',
+          desc: 'Build a continuous neon chain spanning Z0, Z1, and Z2 with at least 4 linked nodes.',
+          checks: (st) => {
+            const zs = new Set([...st.chainNodes].map(p => p.z));
+            return [
+              { label: 'Chain spans Z0, Z1, and Z2', ok: zs.has(0) && zs.has(1) && zs.has(2) },
+              { label: 'Chain length ≥ 4 nodes', ok: st.chainNodes.size >= 4 }
+            ];
+          }
+        },
+        {
+          title: '06 // [!q]UIET CONVERGENCE',
+          desc: 'Zoom to Scale 4 (QUANTUM) and assemble a vertical + planar hub to unlock & assign SILENT EDGE [!q].',
+          checks: (st) => [
+            { label: 'Zoom to Scale 4 (QUANTUM)', ok: st.scaleTier.id === 4 },
+            { label: 'Assign SILENT EDGE [!q] (no fault)', ok: st.pieces.some(p => p.feature === 'SILENT_EDGE' && !p.fault) },
+            { label: 'Active chain ≥ 3 nodes', ok: st.chainNodes.size >= 3 }
+          ]
+        },
+        {
+          title: 'SANDBOX // FREE ARCHITECT',
+          desc: 'Open [!q]uiet FrameWorks grid. Stack across Z0–Z5, zoom across scales, and sculpt generative neon audio chains.',
+          checks: (st) => [
+            { label: `Pieces placed: ${st.pieces.length}`, ok: st.pieces.length > 0 },
+            { label: `Active neon links: ${st.chainLinks.length}`, ok: st.chainLinks.length > 0 }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        pieces: [],
+        nextId: 1,
+        selectedId: null,
+        spawnShape: 'CUBE',
+        activeZ: 0,
+        visualZ: 0,
+        zoom: 1.05,
+        scaleTier: SCALE_TIERS[1],
+        yaw: 0.785, // 45 deg
+        targetYaw: 0.785,
+        panX: 0,
+        panY: 20,
+        panMode: false,
+        hoverCell: null,
+
+        // Chain & Step Sequencer
+        playing: true,
+        bpm: 112,
+        stepIndex: 0,
+        maxStepDepth: 0,
+        chainNodes: new Set(),
+        chainDepth: new Map(), // pieceId -> hop depth
+        chainLinks: [],        // { a, b, color, depth }
+        pulses: [],            // animated neon packets along links
+        directiveIdx: 0,
+        directiveCompleted: new Set(),
+        time: 0
+      };
+
+      function getScaleTier(z) {
+        for (const t of SCALE_TIERS) {
+          if (z >= t.min && z < t.max) return t;
+        }
+        return SCALE_TIERS[SCALE_TIERS.length - 1];
+      }
+
+      function getPieceAt(x, y, z) {
+        return state.pieces.find(p => p.x === x && p.y === y && p.z === z) || null;
+      }
+
+      function getSelectedPiece() {
+        return state.pieces.find(p => p.id === state.selectedId) || null;
+      }
+
+      // =========================================================================
+      // 3. GENERATIVE WEB AUDIO MODULAR SYNTH
+      // =========================================================================
+      const audio = {
+        ctx: null,
+        master: null,
+        comp: null,
+        delay: null,
+        delayFb: null,
+        analyser: null,
+        enabled: true,
+        initialized: false,
+        waveData: new Uint8Array(128)
+      };
+
+      function initAudio() {
+        if (audio.initialized) {
+          if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume();
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audio.ctx = new AC();
+        audio.comp = audio.ctx.createDynamicsCompressor();
+        audio.comp.threshold.value = -16;
+        audio.comp.ratio.value = 6;
+
+        audio.master = audio.ctx.createGain();
+        audio.master.gain.value = audio.enabled ? 0.52 : 0;
+
+        audio.delay = audio.ctx.createDelay(1.0);
+        audio.delay.delayTime.value = 0.27;
+        audio.delayFb = audio.ctx.createGain();
+        audio.delayFb.gain.value = 0.28;
+        const delayFlt = audio.ctx.createBiquadFilter();
+        delayFlt.type = 'lowpass';
+        delayFlt.frequency.value = 1400;
+
+        audio.analyser = audio.ctx.createAnalyser();
+        audio.analyser.fftSize = 256;
+        audio.waveData = new Uint8Array(audio.analyser.frequencyBinCount);
+
+        audio.comp.connect(audio.master);
+        audio.comp.connect(audio.delay);
+        audio.delay.connect(delayFlt);
+        delayFlt.connect(audio.delayFb);
+        audio.delayFb.connect(audio.delay);
+        delayFlt.connect(audio.master);
+
+        audio.master.connect(audio.analyser);
+        audio.analyser.connect(audio.ctx.destination);
+        audio.initialized = true;
+      }
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      function playActionSound(type, extra = 0) {
+        if (!audio.enabled) return;
+        initAudio();
+        if (!audio.ctx) return;
+        const now = audio.ctx.currentTime;
+        const osc = audio.ctx.createOscillator();
+        const g = audio.ctx.createGain();
+        osc.connect(g);
+        g.connect(audio.comp);
+
+        if (type === 'spawn') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(140 + extra * 25, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.17);
+        } else if (type === 'delete') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.18);
+          g.gain.setValueAtTime(0.18, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.21);
+        } else if (type === 'rotate') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.exponentialRampToValueAtTime(860, now + 0.05);
+          g.gain.setValueAtTime(0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (type === 'select') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(920, now);
+          g.gain.setValueAtTime(0.07, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.start(now); osc.stop(now + 0.05);
+        } else if (type === 'floorUp' || type === 'floorDown') {
+          osc.type = 'triangle';
+          const f0 = type === 'floorUp' ? 180 + extra * 35 : 320 + extra * 35;
+          const f1 = type === 'floorUp' ? f0 * 1.42 : f0 * 0.7;
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f1, now + 0.16);
+          g.gain.setValueAtTime(0.18, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.19);
+        } else if (type === 'scaleShift') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(110 * extra, now);
+          osc.frequency.exponentialRampToValueAtTime(220 * extra, now + 0.22);
+          g.gain.setValueAtTime(0.15, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.26);
+        } else if (type === 'fault') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(92, now);
+          osc.frequency.linearRampToValueAtTime(78, now + 0.18);
+          g.gain.setValueAtTime(0.16, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.21);
+        } else if (type === 'complete') {
+          [48, 55, 60, 63, 67].forEach((m, i) => {
+            const o = audio.ctx.createOscillator();
+            const gn = audio.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.value = midiToFreq(m);
+            o.connect(gn); gn.connect(audio.comp);
+            gn.gain.setValueAtTime(0.001, now + i * 0.06);
+            gn.gain.linearRampToValueAtTime(0.16, now + i * 0.06 + 0.03);
+            gn.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.75);
+            o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.78);
+          });
+        }
+      }
+
+      // Synthesize a linked chain node: Shape timbre + Scale filter + Feature articulation + Step pitch
+      function playNodeStepSound(piece, depth) {
+        if (!audio.enabled || !audio.ctx) return;
+        const now = audio.ctx.currentTime;
+        const tier = state.scaleTier;
+        const deg = PHRYGIAN[(piece.x + piece.y + depth) % PHRYGIAN.length];
+        const baseMidi = 48 + deg + piece.z * 5 + Math.round(tier.octaveShift * 0.5);
+        const freq = midiToFreq(Math.max(32, Math.min(92, baseMidi)));
+
+        const flt = audio.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(tier.cutoff, now);
+        flt.Q.value = piece.feature === 'FILTER' ? 7.5 : 2.2;
+
+        const g = audio.ctx.createGain();
+        flt.connect(g);
+        g.connect(audio.comp);
+
+        const osc = audio.ctx.createOscillator();
+        // Shape timbre
+        if (piece.shape === 'CUBE') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * 0.5, now);
+        } else if (piece.shape === 'PRISM') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+        } else if (piece.shape === 'TRIAD') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq * 1.5, now);
+        } else if (piece.shape === 'TORUS') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          const mod = audio.ctx.createOscillator();
+          const mg = audio.ctx.createGain();
+          mod.frequency.value = freq * 2.01;
+          mg.gain.value = freq * 0.35;
+          mod.connect(mg); mg.connect(osc.frequency);
+          mod.start(now); mod.stop(now + 0.35);
+        } else {
+          // HEX: stacked fifth
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+          const o2 = audio.ctx.createOscillator();
+          o2.type = 'triangle';
+          o2.frequency.setValueAtTime(freq * 1.498, now);
+          o2.connect(flt);
+          o2.start(now); o2.stop(now + 0.32);
+        }
+
+        // Feature articulation
+        let dur = 0.24;
+        let peak = 0.18;
+        if (piece.feature === 'CLOCK') {
+          dur = 0.12; peak = 0.22;
+        } else if (piece.feature === 'LIFT') {
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.24);
+          dur = 0.28;
+        } else if (piece.feature === 'PHASE') {
+          osc.detune.setValueAtTime(-28, now);
+          osc.detune.linearRampToValueAtTime(28, now + 0.26);
+          dur = 0.3;
+        } else if (piece.feature === 'OVERCLOCK') {
+          flt.frequency.setValueAtTime(tier.cutoff * 1.8, now);
+          flt.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+          peak = 0.22;
+        } else if (piece.feature === 'SILENT_EDGE') {
+          osc.frequency.setValueAtTime(freq * 0.5, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.45);
+          flt.frequency.setValueAtTime(420, now);
+          dur = 0.48; peak = 0.28;
+        } else if (piece.feature === 'SPLIT') {
+          setTimeout(() => {
+            if (!audio.ctx || !audio.enabled) return;
+            const o = audio.ctx.createOscillator();
+            const gn = audio.ctx.createGain();
+            o.type = 'triangle'; o.frequency.value = freq * 2;
+            o.connect(gn); gn.connect(audio.comp);
+            const t2 = audio.ctx.currentTime;
+            gn.gain.setValueAtTime(0.11, t2);
+            gn.gain.exponentialRampToValueAtTime(0.001, t2 + 0.12);
+            o.start(t2); o.stop(t2 + 0.13);
+          }, 70);
+        }
+
+        osc.connect(flt);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      // =========================================================================
+      // 4. NEIGHBORHOOD EVALUATION & NEON CHAIN PROPAGATION
+      // =========================================================================
+      function evaluateNeighborhood(p) {
+        const slots = {};
+        let ortho = 0, diag = 0, vertical = 0;
+        const shapeSet = new Set();
+
+        const dirs = [
+          ['NW', -1, -1], ['N', 0, -1], ['NE', 1, -1],
+          ['W', -1, 0],                 ['E', 1, 0],
+          ['SW', -1, 1],  ['S', 0, 1],  ['SE', 1, 1]
+        ];
+
+        for (const [k, dx, dy] of dirs) {
+          const n = getPieceAt(p.x + dx, p.y + dy, p.z);
+          slots[k] = n;
+          if (n) {
+            shapeSet.add(n.shape);
+            if (dx === 0 || dy === 0) ortho++;
+            else diag++;
+          }
+        }
+
+        const above = getPieceAt(p.x, p.y, p.z + 1);
+        const below = getPieceAt(p.x, p.y, p.z - 1);
+        if (above) { vertical++; shapeSet.add(above.shape); }
+        if (below) { vertical++; shapeSet.add(below.shape); }
+
+        const hasOppositePair = Boolean((slots.N && slots.S) || (slots.E && slots.W));
+        return {
+          slots, above, below,
+          ortho, diag, planar: ortho + diag, vertical,
+          total: ortho + diag + vertical,
+          distinctShapes: shapeSet.size,
+          hasOppositePair
+        };
+      }
+
+      function validateAllFaults() {
+        let newFault = false;
+        const sc = state.scaleTier.id;
+        for (const p of state.pieces) {
+          if (!p.feature) { p.fault = false; continue; }
+          const f = FEATURES.find(x => x.id === p.feature);
+          const nb = evaluateNeighborhood(p);
+          const ok = f ? f.check(p, nb, sc) : false;
+          if (!ok && !p.fault) newFault = true;
+          p.fault = !ok;
+        }
+        if (newFault) playActionSound('fault');
+      }
+
+      function rebuildNeonChains() {
+        validateAllFaults();
+        state.chainNodes = new Set();
+        state.chainDepth = new Map();
+        state.chainLinks = [];
+
+        // Roots: valid CLOCK or SILENT_EDGE pieces
+        let roots = state.pieces.filter(p => !p.fault && (p.feature === 'CLOCK' || p.feature === 'SILENT_EDGE'));
+        if (roots.length === 0 && state.pieces.length > 0) {
+          // Fallback: any piece with an assigned valid feature
+          const fPiece = state.pieces.find(p => p.feature && !p.fault);
+          if (fPiece) roots = [fPiece];
+        }
+
+        const queue = [];
+        for (const r of roots) {
+          state.chainNodes.add(r);
+          state.chainDepth.set(r.id, 0);
+          queue.push(r);
+        }
+
+        const linkKeys = new Set();
+        while (queue.length) {
+          const cur = queue.shift();
+          const depth = state.chainDepth.get(cur.id);
+          if (cur.fault) continue;
+
+          // Determine valid outgoing neighbor offsets based on geometry + feature
+          const candidates = [];
+          if (cur.shape === 'PRISM') {
+            // Directional forward + side if SPLIT/MIRROR
+            const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+            const [dx, dy] = dirs[cur.rot % 4];
+            candidates.push([dx, dy, 0]);
+            if (cur.feature === 'MIRROR') candidates.push([-dx, -dy, 0]);
+          } else {
+            candidates.push([1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]);
+          }
+
+          if (cur.shape === 'TRIAD' || cur.shape === 'HEX' || cur.feature === 'PHASE' || cur.feature === 'SPLIT') {
+            candidates.push([1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0]);
+          }
+
+          if (cur.shape === 'TORUS' || cur.shape === 'HEX' || cur.feature === 'LIFT' || cur.feature === 'LATCH' || cur.feature === 'SILENT_EDGE') {
+            candidates.push([0, 0, 1], [0, 0, -1]);
+          }
+
+          for (const [dx, dy, dz] of candidates) {
+            const nxt = getPieceAt(cur.x + dx, cur.y + dy, cur.z + dz);
+            if (!nxt || nxt.fault) continue;
+            // Allow linking into pieces that have a feature OR are TORUS/HEX conduits
+            if (!nxt.feature && nxt.shape !== 'TORUS' && nxt.shape !== 'HEX') continue;
+
+            const lk = cur.id < nxt.id ? `${cur.id}-${nxt.id}` : `${nxt.id}-${cur.id}`;
+            if (!linkKeys.has(lk)) {
+              linkKeys.add(lk);
+              const fObj = FEATURES.find(f => f.id === cur.feature);
+              state.chainLinks.push({
+                a: cur, b: nxt,
+                color: fObj ? fObj.color : SHAPES[cur.shape].color,
+                depth
+              });
+            }
+
+            if (!state.chainDepth.has(nxt.id)) {
+              state.chainNodes.add(nxt);
+              state.chainDepth.set(nxt.id, depth + 1);
+              queue.push(nxt);
+            }
+          }
+        }
+
+        let maxD = 0;
+        for (const d of state.chainDepth.values()) if (d > maxD) maxD = d;
+        state.maxStepDepth = maxD;
+        updateNextStepBus();
+        updateDirectiveHUD();
+      }
+
+      // =========================================================================
+      // 5. STEP CLOCK & NEXT-STEP CHAIN BUS
+      // =========================================================================
+      function advanceStep(manual = false) {
+        if (manual) initAudio();
+        if (state.chainNodes.size === 0) return;
+
+        const mod = state.maxStepDepth + 1;
+        state.stepIndex = (state.stepIndex + 1) % Math.max(1, mod);
+
+        // Energize all nodes at current stepIndex
+        for (const p of state.chainNodes) {
+          if (state.chainDepth.get(p.id) === state.stepIndex) {
+            p.energy = 1.0;
+            playNodeStepSound(p, state.stepIndex);
+          }
+        }
+
+        // Spawn neon pulses along outgoing links from this step
+        for (const l of state.chainLinks) {
+          if (l.depth === state.stepIndex) {
+            state.pulses.push({ a: l.a, b: l.b, t: 0, color: l.color });
+          }
+        }
+
+        document.getElementById('stepTelemetry').textContent =
+          `STEP ${state.stepIndex + 1}/${mod} · ${state.chainLinks.length} LINKS`;
+        updateNextStepBus();
+      }
+
+      function updateNextStepBus() {
+        const stepsEl = document.getElementById('busSteps');
+        if (state.chainNodes.size === 0) {
+          stepsEl.innerHTML = `<span class="step-node-pill">NO ACTIVE CHAIN</span>`;
+        } else {
+          let html = '';
+          for (let d = 0; d <= state.maxStepDepth; d++) {
+            const lit = d === state.stepIndex ? 'lit' : '';
+            html += `<span class="step-node-pill ${lit}">S${d + 1}</span>`;
+          }
+          stepsEl.innerHTML = html;
+        }
+
+        // Determine energized features on active chain
+        const activeFeats = new Set();
+        const activeShapes = new Set();
+        for (const p of state.chainNodes) {
+          if (!p.fault) {
+            if (p.feature) activeFeats.add(p.feature);
+            activeShapes.add(p.shape);
+          }
+        }
+
+        const rules = {
+          PULSE:  { ok: activeFeats.has('CLOCK') || activeFeats.has('RELAY'), cls: '' },
+          BOOST:  { ok: activeFeats.has('SPLIT') || activeFeats.has('OVERCLOCK'), cls: 'mag' },
+          ELEVATE:{ ok: activeFeats.has('LIFT') || activeShapes.has('TORUS'), cls: 'vio' },
+          INVERT: { ok: activeFeats.has('PHASE') || activeFeats.has('MIRROR'), cls: 'lime' },
+          SURGE:  { ok: activeFeats.has('FILTER') || activeFeats.has('LATCH'), cls: '' },
+          QUIET:  { ok: activeFeats.has('SILENT_EDGE'), cls: 'vio' }
+        };
+
+        document.querySelectorAll('#busActions .bus-btn').forEach(btn => {
+          const act = btn.dataset.act;
+          const r = rules[act];
+          btn.className = 'bus-btn' + (r && r.ok ? ` ready ${r.cls}` : '');
+        });
+      }
+
+      function fireNextStepAction(act) {
+        initAudio();
+        if (act === 'PULSE') {
+          advanceStep(true);
+          showToast('⚡ STEP PULSE FIRED DOWN CHAIN');
+        } else if (act === 'BOOST') {
+          state.bpm = Math.min(170, state.bpm + 16);
+          document.getElementById('bpmSlider').value = state.bpm;
+          document.getElementById('bpmVal').textContent = state.bpm;
+          advanceStep(true);
+          showToast('» CASCADE BOOST: CLOCK ACCELERATED');
+        } else if (act === 'ELEVATE') {
+          const sel = getSelectedPiece() || [...state.chainNodes][0];
+          if (sel && sel.z < MAX_Z - 1 && !getPieceAt(sel.x, sel.y, sel.z + 1)) {
+            const np = spawnPiece(sel.x, sel.y, sel.z + 1, 'TORUS', 'LIFT');
+            setFloor(sel.z + 1);
+            state.selectedId = np.id;
+            showToast(`▲ Z-ELEVATE CLONE → (${sel.x},${sel.y},Z${sel.z + 1})`);
+          } else {
+            showToast('▲ SELECT A PIECE WITH FREE Z+1 SLOT');
+          }
+        } else if (act === 'INVERT') {
+          for (const p of state.chainNodes) {
+            if (p.shape === 'PRISM') p.rot = (p.rot + 2) % 4;
+          }
+          playActionSound('rotate');
+          rebuildNeonChains();
+          showToast('⇄ PHASE INVERT: VECTOR CONDUITS FLIPPED');
+        } else if (act === 'SURGE') {
+          const nextZoom = Math.min(2.25, state.zoom + 0.42);
+          setZoom(nextZoom);
+          showToast(`◈ FIDELITY SURGE → ${state.scaleTier.name}`);
+        } else if (act === 'QUIET') {
+          playActionSound('complete');
+          for (const p of state.chainNodes) p.energy = 1.0;
+          showToast('[!q]UIET SNAPSHOT CAPTURED — HARMONIC LOCK');
+        }
+        renderInspector();
+      }
+
+      // =========================================================================
+      // 6. 3D PROJECTION & DARK TRON CANVAS RENDERER
+      // =========================================================================
+      const canvas = document.getElementById('gridCanvas');
+      const ctx = canvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const sCtx = scopeCanvas.getContext('2d');
+      let cW = 800, cH = 600;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const r = canvas.parentElement.getBoundingClientRect();
+        cW = r.width; cH = r.height;
+        canvas.width = Math.floor(cW * dpr);
+        canvas.height = Math.floor(cH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const sr = scopeCanvas.getBoundingClientRect();
+        scopeCanvas.width = Math.floor(sr.width * dpr);
+        scopeCanvas.height = Math.floor(sr.height * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function project(gx, gy, gz) {
+        const cx = gx - (GRID_SIZE - 1) / 2;
+        const cy = gy - (GRID_SIZE - 1) / 2;
+        const cos = Math.cos(state.yaw);
+        const sin = Math.sin(state.yaw);
+        const rx = cx * cos - cy * sin;
+        const ry = cx * sin + cy * cos;
+
+        const base = Math.min(cW, cH) * 0.068 * state.zoom;
+        const sx = cW * 0.5 + state.panX + rx * base * 1.15;
+        const sy = cH * 0.54 + state.panY + ry * base * 0.58 - (gz - state.visualZ) * base * 1.12;
+        return { x: sx, y: sy, depth: ry - gz * 0.15 };
+      }
+
+      function unprojectToActiveFloor(sx, sy) {
+        const base = Math.min(cW, cH) * 0.068 * state.zoom;
+        const rx = (sx - (cW * 0.5 + state.panX)) / (base * 1.15);
+        const ry = (sy - (cH * 0.54 + state.panY)) / (base * 0.58);
+        const cos = Math.cos(-state.yaw);
+        const sin = Math.sin(-state.yaw);
+        const cx = rx * cos - ry * sin;
+        const cy = rx * sin + ry * cos;
+        const gx = Math.round(cx + (GRID_SIZE - 1) / 2);
+        const gy = Math.round(cy + (GRID_SIZE - 1) / 2);
+        if (gx >= 0 && gx < GRID_SIZE && gy >= 0 && gy < GRID_SIZE) {
+          return { x: gx, y: gy };
+        }
+        return null;
+      }
+
+      function drawGridPlane(z, isActive) {
+        const tier = state.scaleTier;
+        const alpha = isActive ? 0.52 : Math.max(0.05, 0.16 - Math.abs(z - state.visualZ) * 0.04);
+
+        // Outer floor perimeter
+        const c0 = project(-0.5, -0.5, z);
+        const c1 = project(GRID_SIZE - 0.5, -0.5, z);
+        const c2 = project(GRID_SIZE - 0.5, GRID_SIZE - 0.5, z);
+        const c3 = project(-0.5, GRID_SIZE - 0.5, z);
+
+        ctx.beginPath();
+        ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y);
+        ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y);
+        ctx.closePath();
+
+        if (isActive) {
+          ctx.fillStyle = 'rgba(10, 15, 24, 0.55)';
+          ctx.fill();
+        }
+
+        // Main grid lines
+        ctx.strokeStyle = isActive ? `rgba(0, 240, 255, ${alpha * 0.45})` : `rgba(100, 116, 139, ${alpha})`;
+        ctx.lineWidth = isActive ? 1 : 0.7;
+        ctx.beginPath();
+        for (let i = 0; i <= GRID_SIZE; i++) {
+          const pA = project(i - 0.5, -0.5, z);
+          const pB = project(i - 0.5, GRID_SIZE - 0.5, z);
+          ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y);
+          const pC = project(-0.5, i - 0.5, z);
+          const pD = project(GRID_SIZE - 0.5, i - 0.5, z);
+          ctx.moveTo(pC.x, pC.y); ctx.lineTo(pD.x, pD.y);
+        }
+        ctx.stroke();
+
+        // Sub-grid micro-divisions for MICRO (Scale 3) and QUANTUM (Scale 4)
+        if (isActive && tier.subDiv > 1) {
+          ctx.strokeStyle = tier.id === 4 ? 'rgba(176, 66, 255, 0.14)' : 'rgba(255, 42, 133, 0.12)';
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          const step = 1 / tier.subDiv;
+          for (let i = 0; i < GRID_SIZE; i++) {
+            for (let s = 1; s < tier.subDiv; s++) {
+              const u = i - 0.5 + s * step;
+              const a1 = project(u, -0.5, z), b1 = project(u, GRID_SIZE - 0.5, z);
+              ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y);
+              const a2 = project(-0.5, u, z), b2 = project(GRID_SIZE - 0.5, u, z);
+              ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y);
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Sharp glowing perimeter on active floor
+        ctx.beginPath();
+        ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y);
+        ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y);
+        ctx.closePath();
+        ctx.strokeStyle = isActive ? tier.color : `rgba(100, 116, 139, ${alpha * 1.4})`;
+        ctx.lineWidth = isActive ? 1.8 : 0.8;
+        if (isActive) { ctx.shadowColor = tier.color; ctx.shadowBlur = 10; }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      function drawPiece(p) {
+        const isSel = p.id === state.selectedId;
+        const onActive = p.z === state.activeZ;
+        const alpha = onActive ? 1.0 : Math.max(0.28, 0.72 - Math.abs(p.z - state.visualZ) * 0.18);
+        const fObj = FEATURES.find(f => f.id === p.feature);
+        const baseCol = p.fault ? '#ff3b4e' : (fObj ? fObj.color : SHAPES[p.shape].color);
+        const glow = p.energy > 0.05 ? 16 * p.energy : (isSel ? 12 : 4);
+
+        const base = project(p.x, p.y, p.z);
+        const top = project(p.x, p.y, p.z + 0.52);
+        const sz = Math.min(cW, cH) * 0.024 * state.zoom;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = baseCol;
+        ctx.fillStyle = p.fault
+          ? `rgba(255, 59, 78, ${0.22 + Math.sin(state.time * 16) * 0.14})`
+          : `rgba(10, 14, 22, 0.92)`;
+        ctx.lineWidth = isSel ? 2.4 : 1.5;
+        ctx.shadowColor = baseCol;
+        ctx.shadowBlur = glow;
+
+        if (p.shape === 'CUBE') {
+          const pts = [
+            project(p.x - 0.34, p.y - 0.34, p.z + 0.48),
+            project(p.x + 0.34, p.y - 0.34, p.z + 0.48),
+            project(p.x + 0.34, p.y + 0.34, p.z + 0.48),
+            project(p.x - 0.34, p.y + 0.34, p.z + 0.48)
+          ];
+          const bPts = [
+            project(p.x - 0.34, p.y - 0.34, p.z),
+            project(p.x + 0.34, p.y - 0.34, p.z),
+            project(p.x + 0.34, p.y + 0.34, p.z),
+            project(p.x - 0.34, p.y + 0.34, p.z)
+          ];
+          ctx.beginPath();
+          pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            ctx.moveTo(bPts[i].x, bPts[i].y); ctx.lineTo(pts[i].x, pts[i].y);
+          }
+          ctx.stroke();
+        } else if (p.shape === 'PRISM') {
+          const dirs = [[0.42, 0], [0, 0.42], [-0.42, 0], [0, -0.42]];
+          const [dx, dy] = dirs[p.rot % 4];
+          const tip = project(p.x + dx, p.y + dy, p.z + 0.28);
+          const lft = project(p.x - dx * 0.7 - dy * 0.7, p.y - dy * 0.7 + dx * 0.7, p.z + 0.28);
+          const rgt = project(p.x - dx * 0.7 + dy * 0.7, p.y - dy * 0.7 - dx * 0.7, p.z + 0.28);
+          ctx.beginPath();
+          ctx.moveTo(tip.x, tip.y); ctx.lineTo(lft.x, lft.y); ctx.lineTo(rgt.x, rgt.y);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+        } else if (p.shape === 'TRIAD') {
+          const a = project(p.x, p.y - 0.36, p.z);
+          const b = project(p.x + 0.34, p.y + 0.3, p.z);
+          const c = project(p.x - 0.34, p.y + 0.3, p.z);
+          ctx.beginPath();
+          ctx.moveTo(top.x, top.y - 4); ctx.lineTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(top.x, top.y - 4); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (p.shape === 'TORUS') {
+          ctx.beginPath();
+          ctx.ellipse(top.x, top.y, sz * 1.15, sz * 0.62, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(top.x, top.y, sz * 0.52, sz * 0.28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // HEX
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + state.yaw;
+            const pt = project(p.x + Math.cos(ang) * 0.38, p.y + Math.sin(ang) * 0.38, p.z + 0.36);
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+
+        // Feature micro-label
+        if (p.feature || isSel) {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = p.fault ? '#ff3b4e' : '#ffffff';
+          ctx.font = '700 8.5px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.fault ? 'FAULT' : (p.feature === 'SILENT_EDGE' ? '[!q]' : p.feature || p.shape), top.x, top.y - sz - 5);
+        }
+        ctx.restore();
+      }
+
+      function renderCanvas(dt) {
+        ctx.clearRect(0, 0, cW, cH);
+
+        // Smooth floor slide & camera yaw
+        state.visualZ += (state.activeZ - state.visualZ) * Math.min(1, dt * 11);
+        state.yaw += (state.targetYaw - state.yaw) * Math.min(1, dt * 10);
+
+        // Draw ghost strata below & above active floor
+        for (let z = 0; z < MAX_Z; z++) {
+          if (z !== state.activeZ) drawGridPlane(z, false);
+        }
+        drawGridPlane(state.activeZ, true);
+
+        // Hover reticle on active floor
+        if (state.hoverCell && !state.panMode) {
+          const { x, y } = state.hoverCell;
+          const p0 = project(x - 0.45, y - 0.45, state.activeZ);
+          const p1 = project(x + 0.45, y - 0.45, state.activeZ);
+          const p2 = project(x + 0.45, y + 0.45, state.activeZ);
+          const p3 = project(x - 0.45, y + 0.45, state.activeZ);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+          ctx.fill();
+          ctx.strokeStyle = '#00f0ff';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+
+        // Draw neon chain links
+        for (const l of state.chainLinks) {
+          const pA = project(l.a.x, l.a.y, l.a.z + 0.28);
+          const pB = project(l.b.x, l.b.y, l.b.z + 0.28);
+          ctx.save();
+          ctx.strokeStyle = l.color;
+          ctx.lineWidth = l.a.z !== l.b.z ? 2.4 : 1.9;
+          ctx.shadowColor = l.color;
+          ctx.shadowBlur = 10;
+          if (l.a.z !== l.b.z) ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Depth-sorted pieces
+        const sorted = state.pieces.slice().sort((a, b) => {
+          const da = project(a.x, a.y, a.z).depth;
+          const db = project(b.x, b.y, b.z).depth;
+          return da - db;
+        });
+        for (const p of sorted) {
+          p.energy = Math.max(0, (p.energy || 0) - dt * 2.2);
+          drawPiece(p);
+        }
+
+        // Animated neon packets
+        for (let i = state.pulses.length - 1; i >= 0; i--) {
+          const pk = state.pulses[i];
+          pk.t += dt * 3.2;
+          if (pk.t >= 1) { state.pulses.splice(i, 1); continue; }
+          const pA = project(pk.a.x, pk.a.y, pk.a.z + 0.28);
+          const pB = project(pk.b.x, pk.b.y, pk.b.z + 0.28);
+          const x = pA.x + (pB.x - pA.x) * pk.t;
+          const y = pA.y + (pB.y - pA.y) * pk.t;
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = pk.color;
+          ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function renderScope() {
+        const w = scopeCanvas.clientWidth || 300;
+        const h = scopeCanvas.clientHeight || 44;
+        sCtx.clearRect(0, 0, w, h);
+        sCtx.strokeStyle = 'rgba(0, 240, 255, 0.16)';
+        sCtx.beginPath(); sCtx.moveTo(0, h / 2); sCtx.lineTo(w, h / 2); sCtx.stroke();
+
+        sCtx.strokeStyle = state.scaleTier.color;
+        sCtx.lineWidth = 1.6;
+        sCtx.beginPath();
+        if (audio.analyser && audio.initialized && audio.enabled) {
+          audio.analyser.getByteTimeDomainData(audio.waveData);
+          for (let i = 0; i < audio.waveData.length; i++) {
+            const x = (i / (audio.waveData.length - 1)) * w;
+            const y = ((audio.waveData[i] - 128) / 128) * (h * 0.46) + h / 2;
+            if (i === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+          }
+        } else {
+          for (let x = 0; x <= w; x += 4) {
+            const y = h / 2 + Math.sin(x * 0.05 + state.time * 4) * 3;
+            if (x === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+          }
+        }
+        sCtx.stroke();
+      }
+
+      // =========================================================================
+      // 7. INSPECTOR, DIRECTIVE HUD & PIECE MUTATIONS
+      // =========================================================================
+      function spawnPiece(x, y, z, shape, feature = null, rot = 0) {
+        const p = { id: state.nextId++, x, y, z, shape, feature, rot, fault: false, energy: 0.9 };
+        state.pieces.push(p);
+        state.selectedId = p.id;
+        playActionSound('spawn', z);
+        rebuildNeonChains();
+        renderInspector();
+        return p;
+      }
+
+      function deleteSelected() {
+        if (!state.selectedId) return;
+        state.pieces = state.pieces.filter(p => p.id !== state.selectedId);
+        state.selectedId = null;
+        playActionSound('delete');
+        rebuildNeonChains();
+        renderInspector();
+      }
+
+      function rotateSelected() {
+        const p = getSelectedPiece();
+        if (!p) return;
+        p.rot = (p.rot + 1) % 4;
+        playActionSound('rotate');
+        rebuildNeonChains();
+        renderInspector();
+      }
+
+      function setFloor(newZ) {
+        const clamped = Math.max(0, Math.min(MAX_Z - 1, newZ));
+        if (clamped === state.activeZ) return;
+        const dir = clamped > state.activeZ ? 'floorUp' : 'floorDown';
+        state.activeZ = clamped;
+        playActionSound(dir, clamped);
+        document.getElementById('floorVal').textContent = `Z${clamped}`;
+        renderFloorPips();
+        updateDirectiveHUD();
+      }
+
+      function setZoom(val) {
+        const prevTier = state.scaleTier.id;
+        state.zoom = Math.max(0.65, Math.min(2.30, val));
+        state.scaleTier = getScaleTier(state.zoom);
+        document.getElementById('zoomSlider').value = state.zoom.toFixed(2);
+        document.getElementById('zoomVal').textContent = `${state.zoom.toFixed(2)}x`;
+
+        const badge = document.getElementById('fidelityBadge');
+        badge.style.color = state.scaleTier.color;
+        badge.style.borderColor = state.scaleTier.color;
+        badge.querySelector('.fidelity-dot').style.background = state.scaleTier.color;
+        document.getElementById('fidelityText').textContent =
+          `SCALE ${state.scaleTier.id}: ${state.scaleTier.name} · ${state.scaleTier.fidelity}`;
+
+        if (state.scaleTier.id !== prevTier) {
+          playActionSound('scaleShift', state.scaleTier.id);
+          rebuildNeonChains();
+          renderInspector();
+        }
+      }
+
+      function renderFloorPips() {
+        const el = document.getElementById('floorPips');
+        el.innerHTML = '';
+        for (let z = 0; z < MAX_Z; z++) {
+          const pip = document.createElement('div');
+          pip.className = 'floor-pip' + (z === state.activeZ ? ' active' : '');
+          pip.title = `Jump to Frame Z${z}`;
+          pip.onclick = () => setFloor(z);
+          el.appendChild(pip);
+        }
+      }
+
+      function renderInspector() {
+        const p = getSelectedPiece();
+        const coordsEl = document.getElementById('selCoords');
+        const titleEl = document.getElementById('selTitle');
+        const faultEl = document.getElementById('selFault');
+        const radarEl = document.getElementById('radarGrid');
+        const zAboveEl = document.getElementById('zAbove');
+        const zBelowEl = document.getElementById('zBelow');
+        const featEl = document.getElementById('featList');
+        const unlockEl = document.getElementById('unlockCount');
+
+        if (!p) {
+          coordsEl.textContent = 'NONE SELECTED';
+          titleEl.textContent = 'CLICK A GRID PIECE';
+          faultEl.style.display = 'none';
+          radarEl.innerHTML = '<div class="radar-cell">·</div>'.repeat(9);
+          zAboveEl.className = 'z-slot'; zAboveEl.innerHTML = '<span>Z+1 ABOVE</span><span>—</span>';
+          zBelowEl.className = 'z-slot'; zBelowEl.innerHTML = '<span>Z-1 BELOW</span><span>—</span>';
+          featEl.innerHTML = '<div style="font-size:10px;color:var(--text-dim);padding:6px 0;">Spawn or click any piece on the grid to inspect its neighborhood and assign unlocked features.</div>';
+          unlockEl.textContent = '0 UNLOCKED';
+          return;
+        }
+
+        coordsEl.textContent = `(${p.x}, ${p.y}, Z${p.z})`;
+        titleEl.textContent = SHAPES[p.shape].label;
+        faultEl.style.display = p.fault ? 'inline-block' : 'none';
+
+        const nb = evaluateNeighborhood(p);
+        const order = ['NW', 'N', 'NE', 'W', 'CENTER', 'E', 'SW', 'S', 'SE'];
+        radarEl.innerHTML = order.map(k => {
+          if (k === 'CENTER') return `<div class="radar-cell center">${SHAPES[p.shape].short}</div>`;
+          const n = nb.slots[k];
+          return n
+            ? `<div class="radar-cell occ" title="${n.shape}">${SHAPES[n.shape].short}</div>`
+            : `<div class="radar-cell">·</div>`;
+        }).join('');
+
+        zAboveEl.className = 'z-slot' + (nb.above ? ' occ' : '');
+        zAboveEl.innerHTML = `<span>Z+1 ABOVE</span><span>${nb.above ? nb.above.shape : '—'}</span>`;
+        zBelowEl.className = 'z-slot' + (nb.below ? ' occ' : '');
+        zBelowEl.innerHTML = `<span>Z-1 BELOW</span><span>${nb.below ? nb.below.shape : '—'}</span>`;
+
+        let unlockedCount = 0;
+        const sc = state.scaleTier.id;
+        featEl.innerHTML = '';
+        for (const f of FEATURES) {
+          const ok = f.check(p, nb, sc);
+          if (ok) unlockedCount++;
+          const assigned = p.feature === f.id;
+          const card = document.createElement('div');
+          card.className = 'feat-card ' + (assigned ? 'assigned' : ok ? 'unlocked' : 'locked');
+          card.innerHTML = `
+            <div class="feat-top">
+              <span style="color:${ok || assigned ? f.color : 'var(--text-muted)'}">${f.name}</span>
+              <span class="feat-tag">${assigned ? 'ACTIVE' : ok ? 'ASSIGN' : `LOCKED · S${f.minScale}+`}</span>
+            </div>
+            <div class="feat-req">${f.reqText}</div>
+          `;
+          if (ok) {
+            card.onclick = () => {
+              initAudio();
+              p.feature = assigned ? null : f.id;
+              p.fault = false;
+              playActionSound('select');
+              rebuildNeonChains();
+              renderInspector();
+            };
+          }
+          featEl.appendChild(card);
+        }
+        unlockEl.textContent = `${unlockedCount} UNLOCKED`;
+      }
+
+      function updateDirectiveHUD() {
+        const d = DIRECTIVES[state.directiveIdx];
+        document.getElementById('dirTitle').textContent = d.title;
+        document.getElementById('dirDesc').textContent = d.desc;
+        const checks = d.checks(state);
+        const allDone = state.directiveIdx < 6 && checks.every(c => c.ok);
+        document.getElementById('dirStatus').textContent = allDone ? 'COMPLETE ✓' : (state.directiveIdx === 6 ? 'SANDBOX' : 'ACTIVE');
+        document.getElementById('dirStatus').style.color = allDone ? 'var(--lime)' : 'var(--amber)';
+
+        document.getElementById('dirChecks').innerHTML = checks.map(c =>
+          `<div class="dir-check ${c.ok ? 'done' : ''}"><span>${c.ok ? '■' : '□'}</span><span>${c.label}</span></div>`
+        ).join('');
+
+        if (allDone && !state.directiveCompleted.has(state.directiveIdx)) {
+          state.directiveCompleted.add(state.directiveIdx);
+          playActionSound('complete');
+          showToast(`DIRECTIVE COMPLETE: ${d.title}`);
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function loadDemoStack() {
+        state.pieces = [];
+        state.selectedId = null;
+        setFloor(0);
+        setZoom(1.05);
+        const p1 = spawnPiece(3, 3, 0, 'CUBE', 'CLOCK');
+        spawnPiece(4, 3, 0, 'PRISM', 'RELAY', 0);
+        spawnPiece(5, 3, 0, 'TRIAD', 'SPLIT');
+        spawnPiece(5, 4, 0, 'TORUS', 'LIFT');
+        spawnPiece(5, 4, 1, 'HEX', 'LIFT');
+        state.selectedId = p1.id;
+        rebuildNeonChains();
+        renderInspector();
+        showToast('DEMO STACK LOADED · [!q]uiet FrameWorks');
+      }
+
+      // =========================================================================
+      // 8. INPUT & EVENT BINDINGS
+      // =========================================================================
+      let dragging = false, dragStartX = 0, dragStartY = 0, dragMoved = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        initAudio();
+        if (e.button === 2) {
+          const rect = canvas.getBoundingClientRect();
+          const cell = unprojectToActiveFloor(e.clientX - rect.left, e.clientY - rect.top);
+          if (cell) {
+            const p = getPieceAt(cell.x, cell.y, state.activeZ);
+            if (p) { state.selectedId = p.id; deleteSelected(); }
+          }
+          return;
+        }
+        dragging = true;
+        dragMoved = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        if (dragging) {
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          if (Math.hypot(dx, dy) > 6) dragMoved = true;
+          if (dragMoved) {
+            state.panX += dx;
+            state.panY += dy;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+          }
+        } else {
+          state.hoverCell = unprojectToActiveFloor(sx, sy);
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!dragging) return;
+        dragging = false;
+        if (!dragMoved && !state.panMode) {
+          const rect = canvas.getBoundingClientRect();
+          const cell = unprojectToActiveFloor(e.clientX - rect.left, e.clientY - rect.top);
+          if (cell) {
+            const existing = getPieceAt(cell.x, cell.y, state.activeZ);
+            if (existing) {
+              state.selectedId = existing.id;
+              playActionSound('select');
+              renderInspector();
+            } else {
+              spawnPiece(cell.x, cell.y, state.activeZ, state.spawnShape);
+            }
+          }
+        }
+      });
+
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        setZoom(state.zoom - e.deltaY * 0.0012);
+      }, { passive: false });
+
+      // Buttons & Keyboard
+      document.getElementById('btnFloorUp').onclick = () => setFloor(state.activeZ + 1);
+      document.getElementById('btnFloorDown').onclick = () => setFloor(state.activeZ - 1);
+      document.getElementById('zoomSlider').oninput = (e) => setZoom(parseFloat(e.target.value));
+      document.getElementById('btnYawL').onclick = () => { state.targetYaw -= Math.PI / 6; };
+      document.getElementById('btnYawR').onclick = () => { state.targetYaw += Math.PI / 6; };
+      document.getElementById('btnPanMode').onclick = (e) => {
+        state.panMode = !state.panMode;
+        e.target.textContent = state.panMode ? 'PAN' : 'BUILD';
+        e.target.style.color = state.panMode ? 'var(--amber)' : '';
+      };
+
+      document.querySelectorAll('#shapeDock .shape-btn[data-shape]').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#shapeDock .shape-btn[data-shape]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.spawnShape = btn.dataset.shape;
+          playActionSound('select');
+        };
+      });
+
+      document.getElementById('btnRotate').onclick = rotateSelected;
+      document.getElementById('btnDelete').onclick = deleteSelected;
+      document.getElementById('btnDemo').onclick = loadDemoStack;
+      document.getElementById('btnClear').onclick = () => {
+        state.pieces = []; state.selectedId = null;
+        rebuildNeonChains(); renderInspector();
+        showToast('GRID CLEARED');
+      };
+
+      document.getElementById('directiveSelect').onchange = (e) => {
+        state.directiveIdx = parseInt(e.target.value, 10);
+        updateDirectiveHUD();
+      };
+
+      document.getElementById('btnAudio').onclick = (e) => {
+        audio.enabled = !audio.enabled;
+        if (audio.master) audio.master.gain.value = audio.enabled ? 0.52 : 0;
+        e.target.textContent = audio.enabled ? 'AUDIO: ON' : 'AUDIO: OFF';
+        e.target.classList.toggle('active', audio.enabled);
+      };
+
+      document.getElementById('btnPlay').onclick = (e) => {
+        initAudio();
+        state.playing = !state.playing;
+        e.target.textContent = state.playing ? '▶ RUN' : '⏸ PAUSE';
+        e.target.classList.toggle('active', state.playing);
+      };
+
+      document.getElementById('btnStep').onclick = () => advanceStep(true);
+      document.getElementById('bpmSlider').oninput = (e) => {
+        state.bpm = parseInt(e.target.value, 10);
+        document.getElementById('bpmVal').textContent = state.bpm;
+      };
+
+      document.querySelectorAll('#busActions .bus-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (btn.classList.contains('ready')) fireNextStepAction(btn.dataset.act);
+        };
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') setFloor(state.activeZ + 1);
+        else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') setFloor(state.activeZ - 1);
+        else if (e.key === 'q' || e.key === 'Q') state.targetYaw -= Math.PI / 6;
+        else if (e.key === 'e' || e.key === 'E') state.targetYaw += Math.PI / 6;
+        else if (e.key === 'r' || e.key === 'R') rotateSelected();
+        else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+      });
+
+      window.addEventListener('resize', resize);
+
+      // =========================================================================
+      // 9. MAIN 60FPS ANIMATION & STEP LOOP
+      // =========================================================================
+      let lastT = performance.now();
+      let stepAccum = 0;
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        state.time += dt;
+
+        if (state.playing && state.chainNodes.size > 0) {
+          stepAccum += dt;
+          const stepDur = 60 / state.bpm;
+          if (stepAccum >= stepDur) {
+            stepAccum -= stepDur;
+            advanceStep(false);
+          }
+        }
+
+        renderCanvas(dt);
+        renderScope();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        resize();
+        renderFloorPips();
+        loadDemoStack();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
