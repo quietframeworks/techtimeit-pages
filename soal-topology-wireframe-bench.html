@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>SOAL Topology Wireframe Bench (SKIN: NULL // OPACITY ONLY)</title>
+<title>[!q]uiet Labs &middot; SOAL Topology Wireframe Bench (SKIN: NULL // OPACITY ONLY)</title>
 <style>
 :root{
   --bg:#050a0f;
@@ -168,6 +168,13 @@ pre#soalJson{
   .stage-wrap.split{grid-template-columns:1fr}
   .canvas-box.pane-2d{border-left:none;border-top:1px solid var(--edge);min-height:280px}
 }
+
+/* House branding: [!q]uiet Labs */
+.badge-quiet{font:700 11px/1 var(--mono);letter-spacing:.14em;color:#39d353;border:1px solid #39d353;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.house-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--edge);background:var(--panel);font:12px/1.5 var(--mono);color:var(--muted)}
+.house-foot .motto{color:#39d353;font-style:italic}
+.house-foot a{color:#39d353;text-decoration:none}
+.house-foot a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -175,6 +182,7 @@ pre#soalJson{
   <header>
     <div class="brand">
       <h1>SOAL TOPOLOGY WIREFRAME BENCH</h1>
+      <span class="badge-quiet">[!q]uiet LABS &middot; !ROGUE</span>
       <span class="badge-null">SKIN: NULL (0% FILL)</span>
       <span class="badge-clock" id="clockBadge">FREE_SYNC_60Hz · TICK 0</span>
     </div>
@@ -1717,5 +1725,9 @@ window.onload = () => {
   requestAnimationFrame(frame);
 };
 </script>
+<footer class="house-foot">
+    <span class="motto">Politely mad scientists. Manners as impeccable as our output. Signatures....AND MANNERS</span>
+    <a href="index.html">[!q]uiet Labs</a>
+  </footer>
 </body>
 </html>
