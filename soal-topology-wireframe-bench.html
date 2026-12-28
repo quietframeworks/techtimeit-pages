@@ -1,0 +1,1721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SOAL Topology Wireframe Bench (SKIN: NULL // OPACITY ONLY)</title>
+<style>
+:root{
+  --bg:#050a0f;
+  --panel:#09121a;
+  --panel2:#0c1822;
+  --edge:#1b3142;
+  --edge-hi:#2c4f69;
+  --text:#e6f4f8;
+  --muted:#87a6b8;
+  --cyan:#38e8ff;
+  --magenta:#ff55b8;
+  --gold:#ffca5c;
+  --mint:#52f2b8;
+  --orange:#ff8a3d;
+  --purple:#b37dff;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:13px/1.4 var(--sans);height:100%;overflow-x:hidden}
+button,select,input{font:inherit;color:inherit}
+.app{display:flex;flex-direction:column;min-height:100vh}
+
+/* Header & Scene Tabs */
+header{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--edge);
+}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand h1{margin:0;font:700 14px/1.2 var(--mono);letter-spacing:.04em;color:var(--text)}
+.badge-null{
+  font:700 11px/1 var(--mono);letter-spacing:.08em;
+  padding:5px 8px;border-radius:6px;
+  border:1px solid var(--cyan);color:var(--cyan);background:#071b24;
+}
+.badge-clock{
+  font:600 11px/1 var(--mono);padding:5px 8px;border-radius:6px;
+  border:1px solid var(--edge-hi);color:var(--mint);background:#071918;
+}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{
+  background:var(--panel2);border:1px solid var(--edge);color:var(--muted);
+  padding:6px 10px;border-radius:7px;cursor:pointer;font:600 11px/1.2 var(--mono);
+  transition:border-color .15s,color .15s,background .15s;
+}
+.tab:hover{border-color:var(--edge-hi);color:var(--text)}
+.tab[aria-selected="true"]{
+  border-color:var(--cyan);color:var(--cyan);background:#0b2230;
+}
+
+/* Main Workspace */
+.workspace{
+  display:grid;grid-template-columns:minmax(0,1fr) 330px;
+  flex:1;min-height:0;
+}
+.viewport-col{
+  display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--edge);
+}
+.stage-wrap{
+  position:relative;flex:1;display:grid;grid-template-columns:1fr;min-height:460px;background:var(--bg);
+}
+.stage-wrap.split{grid-template-columns:minmax(0,1.35fr) minmax(240px,0.85fr)}
+.canvas-box{position:relative;min-width:0;min-height:360px;overflow:hidden}
+.canvas-box.pane-2d{border-left:1px solid var(--edge);background:#04080d}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#view3d{cursor:grab}
+#view3d:active{cursor:grabbing}
+
+/* HUD Overlays on Canvas */
+.hud-tl,.hud-bl,.hud-tr{
+  position:absolute;pointer-events:none;font:11px/1.35 var(--mono);color:var(--muted);
+  background:#050a0fcc;border:1px solid var(--edge);border-radius:6px;padding:6px 8px;
+}
+.hud-tl{top:10px;left:10px}
+.hud-tr{top:10px;right:10px;text-align:right}
+.hud-bl{bottom:10px;left:10px}
+.hud-val{color:var(--text);font-weight:600}
+.hud-cyan{color:var(--cyan)}
+.hud-mint{color:var(--mint)}
+.hud-gold{color:var(--gold)}
+.hud-mag{color:var(--magenta)}
+
+/* Transport & Camera Bar */
+.transport-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;background:var(--panel);border-top:1px solid var(--edge);
+}
+.btn-group{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+button.btn,select.btn{
+  background:var(--panel2);border:1px solid var(--edge-hi);color:var(--text);
+  padding:5px 9px;border-radius:6px;cursor:pointer;font:600 11px/1.2 var(--mono);
+  min-height:28px;
+}
+button.btn:hover,select.btn:hover{border-color:var(--cyan)}
+button.btn.primary{border-color:var(--mint);color:var(--mint);background:#08211c}
+button.btn[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan);background:#0a2433}
+
+/* Right Control Rack */
+.rack{
+  background:var(--panel);padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+}
+.card{
+  background:var(--panel2);border:1px solid var(--edge);border-radius:9px;padding:10px 11px;
+}
+.card-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;
+}
+.card-hd h2{
+  margin:0;font:700 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);
+}
+.card-hd small{font:10px/1 var(--mono);color:var(--muted)}
+
+.slider-row{margin-bottom:7px}
+.slider-row:last-child{margin-bottom:0}
+.slider-lbl{
+  display:flex;justify-content:space-between;align-items:center;
+  font:11px/1.2 var(--mono);color:var(--muted);margin-bottom:3px;
+}
+.slider-lbl output{color:var(--text);font-variant-numeric:tabular-nums}
+input[type="range"]{
+  width:100%;margin:0;height:16px;accent-color:var(--cyan);cursor:pointer;
+}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.presets button{
+  font:600 10px/1.1 var(--mono);padding:4px 7px;border-radius:5px;
+  background:#07121b;border:1px solid var(--edge-hi);color:var(--muted);cursor:pointer;
+}
+.presets button:hover{border-color:var(--cyan);color:var(--text)}
+
+.ctrl-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:7px}
+.ctrl-row:last-child{margin-bottom:0}
+label.chk{
+  display:inline-flex;align-items:center;gap:5px;font:11px/1.2 var(--mono);color:var(--text);cursor:pointer;
+}
+label.chk input{accent-color:var(--cyan);width:14px;height:14px;margin:0}
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.kv{background:#060e15;border:1px solid var(--edge);border-radius:6px;padding:5px 7px;font:11px/1.2 var(--mono)}
+.kv span{display:block;font-size:10px;color:var(--muted)}
+.kv strong{color:var(--mint);font-variant-numeric:tabular-nums}
+
+/* SOAL JSON Drawer */
+.drawer{background:var(--panel);border-top:1px solid var(--edge)}
+.drawer summary{
+  list-style:none;cursor:pointer;padding:8px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font:700 11px/1.2 var(--mono);letter-spacing:.06em;color:var(--mint);
+}
+.drawer summary::-webkit-details-marker{display:none}
+.drawer-body{padding:0 14px 12px}
+.drawer-tools{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+#toast{font:11px/1 var(--mono);color:var(--gold)}
+pre#soalJson{
+  margin:0;padding:10px;background:#04080d;border:1px solid var(--edge);border-radius:7px;
+  max-height:220px;overflow:auto;font:11px/1.35 var(--mono);color:#bfe8f5;
+  white-space:pre;
+}
+
+@media(max-width:960px){
+  .workspace{grid-template-columns:1fr}
+  .viewport-col{border-right:none;border-bottom:1px solid var(--edge)}
+  .stage-wrap.split{grid-template-columns:1fr}
+  .canvas-box.pane-2d{border-left:none;border-top:1px solid var(--edge);min-height:280px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>SOAL TOPOLOGY WIREFRAME BENCH</h1>
+      <span class="badge-null">SKIN: NULL (0% FILL)</span>
+      <span class="badge-clock" id="clockBadge">FREE_SYNC_60Hz · TICK 0</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Wireframe Scenes">
+      <button class="tab" role="tab" data-scene="01_TRIPLE_SLOPE_TORUS" aria-selected="true">01 · TRIPLE-SLOPE TORUS</button>
+      <button class="tab" role="tab" data-scene="02_DUAL_TORUS_NEXUS" aria-selected="false">02 · DUAL-TORUS NEXUS</button>
+      <button class="tab" role="tab" data-scene="03_TWIN_RULED_FUNNELS" aria-selected="false">03 · TWIN RULED FUNNELS</button>
+      <button class="tab" role="tab" data-scene="04_MODULAR_TORUS_WRAP" aria-selected="false">04 · MODULAR TORUS WRAP</button>
+      <button class="tab" role="tab" data-scene="05_ELLIPTIC_PINCH_SURFACE" aria-selected="false">05 · ELLIPTIC PINCH SURFACE</button>
+    </nav>
+  </header>
+
+  <div class="workspace">
+    <div class="viewport-col">
+      <div class="stage-wrap split" id="stageWrap">
+        <div class="canvas-box">
+          <canvas id="view3d" tabindex="0" aria-label="3D Wireframe Viewport. Drag to rotate, scroll to zoom, arrow keys to nudge."></canvas>
+          <div class="hud-tl" id="hudTL"></div>
+          <div class="hud-tr" id="hudTR"></div>
+          <div class="hud-bl">DRAG: ROTATE · SCROLL: ZOOM · ARROWS: NUDGE · ZERO FILL WIREFRAME</div>
+        </div>
+        <div class="canvas-box pane-2d" id="pane2dBox">
+          <canvas id="view2d" aria-label="2D Periodic or Cross-Section Wireframe Pane"></canvas>
+          <div class="hud-tl" id="hud2dTL">2D AUXILIARY VIEW</div>
+        </div>
+      </div>
+
+      <div class="transport-bar">
+        <div class="btn-group">
+          <button class="btn primary" id="btnPlay" aria-pressed="true">Ⅱ PAUSE</button>
+          <button class="btn" id="btnStep">STEP +1</button>
+          <button class="btn" id="btnResetTick">RESET TICK</button>
+          <select class="btn" id="selSpeed" aria-label="Clock Speed">
+            <option value="250">0.25×</option>
+            <option value="500">0.5×</option>
+            <option value="1000" selected>1×</option>
+            <option value="2000">2×</option>
+          </select>
+        </div>
+        <div class="btn-group">
+          <button class="btn" id="camOblique">OBLIQUE</button>
+          <button class="btn" id="camTop">TOP</button>
+          <button class="btn" id="camSide">SIDE</button>
+          <button class="btn" id="camThroat">THROUGH THROAT</button>
+          <button class="btn" id="camOrbit" aria-pressed="false">AUTO-ORBIT</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="rack">
+      <!-- NULL-SKIN OPACITY RACK (ALWAYS VISIBLE) -->
+      <section class="card">
+        <div class="card-hd">
+          <h2>NULL-SKIN OPACITY RACK</h2>
+          <small>PERMILLE (0..1000)</small>
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Master Opacity</span><output id="outOpMaster">1000</output></div>
+          <input type="range" id="opMaster" min="0" max="1000" step="10" value="1000">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Cage / Torus Mesh</span><output id="outOpCage">320</output></div>
+          <input type="range" id="opCage" min="0" max="1000" step="10" value="320">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Strands / Rulings</span><output id="outOpStrands">880</output></div>
+          <input type="range" id="opStrands" min="0" max="1000" step="10" value="880">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Inner Core / Pinch</span><output id="outOpCore">820</output></div>
+          <input type="range" id="opCore" min="0" max="1000" step="10" value="820">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Nodes / Sync Markers</span><output id="outOpNodes">950</output></div>
+          <input type="range" id="opNodes" min="0" max="1000" step="10" value="950">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Depth Attenuation (Z-Fade)</span><output id="outOpDepth">650</output></div>
+          <input type="range" id="opDepth" min="0" max="1000" step="10" value="650">
+        </div>
+        <div class="presets">
+          <button data-preset="balanced">All Balanced</button>
+          <button data-preset="strands">Strands Only</button>
+          <button data-preset="xray">Core X-Ray</button>
+          <button data-preset="ghost">Ghost Cage (15%)</button>
+          <button data-preset="seam">Seam Audit</button>
+        </div>
+      </section>
+
+      <!-- SCENE-SPECIFIC CONTROLS -->
+      <section class="card" id="sceneControls"></section>
+
+      <!-- LIVE INTEGER TELEMETRY -->
+      <section class="card">
+        <div class="card-hd">
+          <h2>EXACT INTEGER TELEMETRY</h2>
+          <small>SOAL_STATE</small>
+        </div>
+        <div class="kv-grid" id="telemetryGrid"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- COLLAPSIBLE SOAL JSON DRAWER -->
+  <details class="drawer" id="soalDrawer">
+    <summary>
+      <span>▸ LIVE SOAL_Topology_Frame_v1 BUS (window.SOAL_STATE)</span>
+      <span style="color:var(--muted);font-weight:500">CLICK TO INSPECT / EXPORT</span>
+    </summary>
+    <div class="drawer-body">
+      <div class="drawer-tools">
+        <button class="btn primary" id="btnCopySoal">COPY .soal.json</button>
+        <button class="btn" id="btnDownloadSoal">DOWNLOAD .soal.json</button>
+        <span id="toast"></span>
+      </div>
+      <pre id="soalJson"></pre>
+    </div>
+  </details>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================================
+   SOAL TOPOLOGY WIREFRAME BENCH — ZERO-FILL, ZERO-CDN, EXACT INTEGER BUS
+   ============================================================================ */
+
+const TAU = Math.PI * 2;
+const DEG = Math.PI / 180;
+const $ = id => document.getElementById(id);
+
+const COL = {
+  cyan:    [56, 232, 255],
+  magenta: [255, 85, 184],
+  gold:    [255, 202, 92],
+  mint:    [82, 242, 184],
+  white:   [230, 244, 248],
+  orange:  [255, 138, 61],
+  purple:  [179, 125, 255],
+  blue:    [90, 175, 255],
+  slate:   [120, 155, 175]
+};
+
+function rgba(rgb, a) {
+  const alpha = Math.max(0, Math.min(1, a));
+  if (alpha <= 0.002) return null;
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
+}
+
+function lerpRgb(c1, c2, t) {
+  return [
+    Math.round(c1[0] + (c2[0] - c1[0]) * t),
+    Math.round(c1[1] + (c2[1] - c1[1]) * t),
+    Math.round(c1[2] + (c2[2] - c1[2]) * t)
+  ];
+}
+
+function gcd(a, b) {
+  a = Math.abs(a); b = Math.abs(b);
+  while (b) { const t = a % b; a = b; b = t; }
+  return a;
+}
+
+/* ============================================================================
+   1. CANONICAL SOAL BUS STATE (window.SOAL_STATE)
+   All bus fields are pure integers or strict primitives (skin_manifest: null).
+   ============================================================================ */
+
+const SOAL_STATE = {
+  schema: 'SOAL_Topology_Frame_v1',
+  clock: 'FREE_SYNC_60Hz',
+  skin_manifest: null,
+  render_mode: 'WIREFRAME_OPACITY_ONLY',
+  frame_tick_id: 0,
+  playing: true,
+  speed_permille: 1000,
+  active_scene: '01_TRIPLE_SLOPE_TORUS',
+  camera: {
+    az_mdeg: 32000,
+    el_mdeg: 28000,
+    roll_mdeg: 0,
+    zoom_permille: 1000,
+    auto_orbit: false
+  },
+  opacity_permille: {
+    master: 1000,
+    cage: 320,
+    strands: 880,
+    core: 820,
+    nodes: 950,
+    depth_attenuation: 650
+  },
+  scene_params: {
+    s01: { N: 91, show_2d: true },
+    s02: { throat_density: 24 },
+    s03: { opposite_twist: true, rulings: 28 },
+    s04: { mode: 'sum_prod', N: 96, q: 5, h: 3, d: 1, isolate_seams: false },
+    s05: { close_permille: 1000, bend_mdeg: 180000, d_permille: -60, holonomy_tracer: true }
+  },
+  telemetry: {}
+};
+
+window.SOAL_STATE = SOAL_STATE;
+
+/* ============================================================================
+   2. 3D WIREFRAME PROJECTION & DEPTH ATTENUATION ENGINE (ZERO FILL)
+   ============================================================================ */
+
+const cv3 = $('view3d');
+const ctx3 = cv3.getContext('2d');
+const cv2 = $('view2d');
+const ctx2 = cv2.getContext('2d');
+
+function resizeCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(rect.width * dpr));
+  const h = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w: rect.width, h: rect.height };
+}
+
+function makeProjector(w, h) {
+  const az = (SOAL_STATE.camera.az_mdeg / 1000) * DEG;
+  const el = (SOAL_STATE.camera.el_mdeg / 1000) * DEG;
+  const roll = (SOAL_STATE.camera.roll_mdeg / 1000) * DEG;
+  const zoom = SOAL_STATE.camera.zoom_permille / 1000;
+
+  const ca = Math.cos(az), sa = Math.sin(az);
+  const ce = Math.cos(el), se = Math.sin(el);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+
+  const scale = Math.min(w, h) * 0.23 * zoom;
+  const camDist = 7.2;
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+
+  return function project(x, y, z) {
+    // Rotate around Z (azimuth), then X (elevation), then screen roll
+    const x1 = ca * x - sa * y;
+    const y1 = sa * x + ca * y;
+    const y2 = ce * y1 - se * z;
+    const z2 = se * y1 + ce * z;
+
+    // Screen-space coordinates (x1 right, z2 up, y2 depth toward viewer)
+    const rx = cr * x1 - sr * z2;
+    const ry = sr * x1 + cr * z2;
+    const depth = y2; // positive = closer to camera
+    const persp = camDist / Math.max(1.2, camDist - depth);
+
+    return {
+      sx: cx + rx * scale * persp,
+      sy: cy - ry * scale * persp,
+      z: depth,
+      persp
+    };
+  };
+}
+
+function opChannel(name) {
+  return (SOAL_STATE.opacity_permille.master / 1000) * (SOAL_STATE.opacity_permille[name] / 1000);
+}
+
+function depthFade(z) {
+  const att = SOAL_STATE.opacity_permille.depth_attenuation / 1000;
+  if (att <= 0.001) return 1.0;
+  // Map depth roughly from [-3.2, +3.2] -> [0.10, 1.0]
+  const norm = Math.max(0, Math.min(1, (z + 3.0) / 6.0));
+  const minFactor = 1.0 - att * 0.88;
+  return minFactor + (1.0 - minFactor) * norm;
+}
+
+function drawPolyline3D(proj, pts, rgb, baseAlpha, lineWidth = 1.0, closed = false) {
+  if (baseAlpha <= 0.003 || pts.length < 2) return;
+  const projected = pts.map(p => proj(p[0], p[1], p[2]));
+  const att = SOAL_STATE.opacity_permille.depth_attenuation;
+  ctx3.lineWidth = lineWidth;
+  ctx3.lineCap = 'round';
+  ctx3.lineJoin = 'round';
+
+  if (att === 0) {
+    const style = rgba(rgb, baseAlpha);
+    if (!style) return;
+    ctx3.strokeStyle = style;
+    ctx3.beginPath();
+    ctx3.moveTo(projected[0].sx, projected[0].sy);
+    for (let i = 1; i < projected.length; i++) ctx3.lineTo(projected[i].sx, projected[i].sy);
+    if (closed) ctx3.closePath();
+    ctx3.stroke();
+    return;
+  }
+
+  const count = closed ? projected.length : projected.length - 1;
+  for (let i = 0; i < count; i++) {
+    const a = projected[i];
+    const b = projected[(i + 1) % projected.length];
+    const zMid = (a.z + b.z) * 0.5;
+    const style = rgba(rgb, baseAlpha * depthFade(zMid));
+    if (!style) continue;
+    ctx3.strokeStyle = style;
+    ctx3.beginPath();
+    ctx3.moveTo(a.sx, a.sy);
+    ctx3.lineTo(b.sx, b.sy);
+    ctx3.stroke();
+  }
+}
+
+function drawSegment3D(proj, p0, p1, rgb, baseAlpha, lineWidth = 1.0) {
+  if (baseAlpha <= 0.003) return;
+  const a = proj(p0[0], p0[1], p0[2]);
+  const b = proj(p1[0], p1[1], p1[2]);
+  const style = rgba(rgb, baseAlpha * depthFade((a.z + b.z) * 0.5));
+  if (!style) return;
+  ctx3.strokeStyle = style;
+  ctx3.lineWidth = lineWidth;
+  ctx3.beginPath();
+  ctx3.moveTo(a.sx, a.sy);
+  ctx3.lineTo(b.sx, b.sy);
+  ctx3.stroke();
+}
+
+function drawNode3D(proj, p, radiusPx, rgb, baseAlpha, lineWidth = 1.4, rings = 1) {
+  if (baseAlpha <= 0.003) return;
+  const q = proj(p[0], p[1], p[2]);
+  const style = rgba(rgb, baseAlpha * depthFade(q.z));
+  if (!style) return;
+  ctx3.strokeStyle = style;
+  ctx3.lineWidth = lineWidth;
+  for (let r = 1; r <= rings; r++) {
+    ctx3.beginPath();
+    ctx3.arc(q.sx, q.sy, radiusPx * r * Math.max(0.65, Math.min(1.35, q.persp)), 0, TAU);
+    ctx3.stroke();
+  }
+}
+
+function torusPoint(u, v, R, r, cx = 0, cy = 0, cz = 0) {
+  const cu = Math.cos(u), su = Math.sin(u);
+  const cv = Math.cos(v), sv = Math.sin(v);
+  return [
+    cx + (R + r * cv) * cu,
+    cy + (R + r * cv) * su,
+    cz + r * sv
+  ];
+}
+
+function drawWireframeTorus(proj, R, r, uRings, vRings, rgb, alpha, lineWidth = 0.85, cx = 0, cy = 0, cz = 0) {
+  if (alpha <= 0.003) return;
+  // Meridians (around tube)
+  for (let i = 0; i < uRings; i++) {
+    const u = (i / uRings) * TAU;
+    const pts = [];
+    for (let j = 0; j < 28; j++) {
+      pts.push(torusPoint(u, (j / 28) * TAU, R, r, cx, cy, cz));
+    }
+    drawPolyline3D(proj, pts, rgb, alpha, lineWidth, true);
+  }
+  // Latitudes (around major ring)
+  for (let j = 0; j < vRings; j++) {
+    const v = (j / vRings) * TAU;
+    const pts = [];
+    for (let i = 0; i < 48; i++) {
+      pts.push(torusPoint((i / 48) * TAU, v, R, r, cx, cy, cz));
+    }
+    drawPolyline3D(proj, pts, rgb, alpha, lineWidth, true);
+  }
+}
+
+/* ============================================================================
+   3. SCENE 01: TRIPLE-SLOPE TORUS (Orthogonal Clock N=91 + Sync Convergence)
+   ============================================================================ */
+
+function renderScene01(proj, w3, h3, w2, h2) {
+  const N = SOAL_STATE.scene_params.s01.N; // 91
+  const tick = SOAL_STATE.frame_tick_id;
+  const R = 1.65, r = 0.62;
+
+  const aCage = opChannel('cage');
+  const aStrand = opChannel('strands');
+  const aNode = opChannel('nodes');
+  const aCore = opChannel('core');
+
+  // 1. Wireframe Torus Cage
+  drawWireframeTorus(proj, R, r, 24, 12, COL.cyan, aCage, 0.8);
+
+  // Inner reference axis circle
+  if (aCore > 0.003) {
+    const coreRing = [];
+    for (let i = 0; i < 48; i++) {
+      const u = (i / 48) * TAU;
+      coreRing.push([R * Math.cos(u), R * Math.sin(u), 0]);
+    }
+    drawPolyline3D(proj, coreRing, COL.slate, aCore * 0.45, 0.8, true);
+  }
+
+  // 2. Three rational-slope helical wireframe strands:
+  // Strand A (Cyan): slope (2, 3) -> 2 ring turns, 3 tube turns
+  // Strand B (Magenta): slope (3, -2) -> 3 ring turns, -2 tube turns
+  // Strand C (Gold): slope (1, 1) -> 1 ring turn, 1 tube turn
+  const strands = [
+    { du: 2, dv: 3, rgb: COL.cyan, steps: 220 },
+    { du: 3, dv: -2, rgb: COL.magenta, steps: 220 },
+    { du: 1, dv: 1, rgb: COL.gold, steps: 160 }
+  ];
+
+  for (const s of strands) {
+    const pts = [];
+    for (let i = 0; i <= s.steps; i++) {
+      const t = i / s.steps;
+      pts.push(torusPoint(t * s.du * TAU, t * s.dv * TAU, R, r));
+    }
+    drawPolyline3D(proj, pts, s.rgb, aStrand, 1.35, false);
+  }
+
+  // 3. Exact Integer Intersections between (2,3) and (3,-2) mod N=91
+  // D = 2^2 + 3^2 = 13. gcd(91, 13) = 13. Steps between hits = 7.
+  const D = 13;
+  const hitCount = gcd(N, D); // 13
+  const stepBetween = N / hitCount; // 7
+  const hits = [];
+  for (let k = 0; k < hitCount; k++) {
+    const uInt = (k * 2 * stepBetween) % N;
+    const vInt = (k * 3 * stepBetween) % N;
+    hits.push([uInt, vInt]);
+    const pt = torusPoint((uInt / N) * TAU, (vInt / N) * TAU, R, r);
+    drawNode3D(proj, pt, k === 0 ? 6.5 : 4.2, k === 0 ? COL.gold : COL.mint, aNode, 1.4, k === 0 ? 2 : 1);
+  }
+
+  // 4. Animated pulses on integer 60Hz clock converging at (0,0) every 360 ticks
+  const cycleTicks = 360;
+  const phaseTick = tick % cycleTicks;
+  const frac = phaseTick / cycleTicks;
+  const distToZero = Math.min(phaseTick, cycleTicks - phaseTick);
+  const isSyncFlash = distToZero <= 14;
+
+  const pulsePos = strands.map(s => {
+    const u = ((frac * s.du) % 1 + 1) % 1;
+    const v = ((frac * s.dv) % 1 + 1) % 1;
+    const pt = torusPoint(u * TAU, v * TAU, R, r);
+    drawNode3D(proj, pt, 5.2, s.rgb, aNode, 1.8, 1);
+    return { u, v, rgb: s.rgb };
+  });
+
+  // Concentric wireframe reticle flash at (0,0) on triple convergence
+  if (isSyncFlash) {
+    const intensity = 1 - distToZero / 15;
+    const originPt = torusPoint(0, 0, R, r);
+    drawNode3D(proj, originPt, 6 + intensity * 14, COL.gold, aNode * intensity, 1.8, 3);
+  }
+
+  // Update exact integer telemetry
+  const uRes = Math.round(pulsePos[0].u * N) % N;
+  const vRes = Math.round(pulsePos[0].v * N) % N;
+  SOAL_STATE.telemetry = {
+    period_N: N,
+    reduced_step: '2,3 / 3,-2',
+    selected_D: D,
+    gcd_N_D: hitCount,
+    steps_between_hits: stepBetween,
+    cycle_tick: phaseTick,
+    pulse_A_u_mod_N: uRes,
+    pulse_A_v_mod_N: vRes,
+    triple_sync_lock: isSyncFlash ? 1 : 0
+  };
+
+  // 5. 2D Unwrapped Periodic Square (0..N)
+  if (SOAL_STATE.scene_params.s01.show_2d) {
+    ctx2.clearRect(0, 0, w2, h2);
+    const pad = 28;
+    const size = Math.min(w2, h2) - pad * 2;
+    const ox = (w2 - size) * 0.5;
+    const oy = (h2 - size) * 0.5;
+
+    // Grid border & subtle subdivisions (wireframe only)
+    const gridStyle = rgba(COL.slate, aCage * 0.7);
+    if (gridStyle) {
+      ctx2.strokeStyle = gridStyle;
+      ctx2.lineWidth = 1;
+      ctx2.strokeRect(ox, oy, size, size);
+      for (let g = 1; g < 7; g++) {
+        const p = ox + (g / 7) * size;
+        const q = oy + (g / 7) * size;
+        ctx2.beginPath();
+        ctx2.moveTo(p, oy); ctx2.lineTo(p, oy + size);
+        ctx2.moveTo(ox, q); ctx2.lineTo(ox + size, q);
+        ctx2.stroke();
+      }
+    }
+
+    // Draw wrapped straight segments for the 3 strands
+    for (const s of strands) {
+      const style = rgba(s.rgb, aStrand * 0.85);
+      if (!style) continue;
+      ctx2.strokeStyle = style;
+      ctx2.lineWidth = 1.3;
+      let prevU = 0, prevV = 0;
+      const segs = 260;
+      for (let i = 1; i <= segs; i++) {
+        const t = i / segs;
+        const u = ((t * s.du) % 1 + 1) % 1;
+        const v = ((t * s.dv) % 1 + 1) % 1;
+        if (Math.abs(u - prevU) < 0.5 && Math.abs(v - prevV) < 0.5) {
+          ctx2.beginPath();
+          ctx2.moveTo(ox + prevU * size, oy + (1 - prevV) * size);
+          ctx2.lineTo(ox + u * size, oy + (1 - v) * size);
+          ctx2.stroke();
+        }
+        prevU = u; prevV = v;
+      }
+    }
+
+    // 13 Exact Sync Rings
+    for (let k = 0; k < hits.length; k++) {
+      const [uI, vI] = hits[k];
+      const px = ox + (uI / N) * size;
+      const py = oy + (1 - vI / N) * size;
+      const st = rgba(k === 0 ? COL.gold : COL.mint, aNode);
+      if (!st) continue;
+      ctx2.strokeStyle = st;
+      ctx2.lineWidth = 1.5;
+      ctx2.beginPath();
+      ctx2.arc(px, py, k === 0 ? 5.5 : 3.8, 0, TAU);
+      ctx2.stroke();
+    }
+
+    // Moving pulses in 2D
+    for (const pp of pulsePos) {
+      const px = ox + pp.u * size;
+      const py = oy + (1 - pp.v) * size;
+      const st = rgba(pp.rgb, aNode);
+      if (!st) continue;
+      ctx2.strokeStyle = st;
+      ctx2.lineWidth = 2;
+      ctx2.beginPath();
+      ctx2.arc(px, py, 5, 0, TAU);
+      ctx2.stroke();
+    }
+
+    if (isSyncFlash) {
+      const intensity = 1 - distToZero / 15;
+      const st = rgba(COL.gold, aNode * intensity);
+      if (st) {
+        ctx2.strokeStyle = st;
+        ctx2.lineWidth = 1.6;
+        for (let rIdx = 1; rIdx <= 3; rIdx++) {
+          ctx2.beginPath();
+          ctx2.arc(ox, oy + size, (5 + intensity * 10) * rIdx, 0, TAU);
+          ctx2.stroke();
+        }
+      }
+    }
+
+    $('hud2dTL').innerHTML = `2D UNWRAPPED PERIOD <span class="hud-cyan">[0..${N}]</span> · HITS: <span class="hud-mint">${hitCount}</span>`;
+  }
+}
+
+/* ============================================================================
+   4. SCENE 02: DUAL-TORUS NEXUS (Bridge Throats + Central Sphere/Cube Core)
+   ============================================================================ */
+
+function renderScene02(proj) {
+  const tick = SOAL_STATE.frame_tick_id;
+  const aCage = opChannel('cage');
+  const aStrand = opChannel('strands');
+  const aCore = opChannel('core');
+  const aNode = opChannel('nodes');
+
+  // Left cyan torus & larger right magenta torus
+  drawWireframeTorus(proj, 0.92, 0.40, 18, 10, COL.cyan, aCage, 0.85, -2.05, 0, 0);
+  drawWireframeTorus(proj, 1.20, 0.52, 20, 10, COL.magenta, aCage, 0.85, 2.20, 0, 0);
+
+  // Twin flaring hyperbolic wireframe mesh throats bridging both tori into central sphere
+  const throatLines = SOAL_STATE.scene_params.s02.throat_density;
+  if (aCage > 0.003) {
+    for (const side of [-1, 1]) {
+      const xStart = side * 0.65;
+      const xEnd = side === -1 ? -1.45 : 1.50;
+      const rStart = 0.22;
+      const rEnd = side === -1 ? 0.62 : 0.82;
+      const rgb = side === -1 ? COL.cyan : COL.magenta;
+
+      // Longitudinal throat generators
+      for (let i = 0; i < throatLines; i++) {
+        const ang0 = (i / throatLines) * TAU;
+        const pts = [];
+        for (let s = 0; s <= 12; s++) {
+          const t = s / 12;
+          const x = xStart + (xEnd - xStart) * t;
+          const rad = rStart + (rEnd - rStart) * (t * t);
+          const ang = ang0 + side * t * 0.55;
+          pts.push([x, rad * Math.cos(ang), rad * Math.sin(ang)]);
+        }
+        drawPolyline3D(proj, pts, rgb, aCage * 0.85, 0.75, false);
+      }
+      // Throat latitude rings
+      for (let s = 1; s < 6; s++) {
+        const t = s / 6;
+        const x = xStart + (xEnd - xStart) * t;
+        const rad = rStart + (rEnd - rStart) * (t * t);
+        const ring = [];
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * TAU;
+          ring.push([x, rad * Math.cos(ang), rad * Math.sin(ang)]);
+        }
+        drawPolyline3D(proj, ring, rgb, aCage * 0.7, 0.7, true);
+      }
+    }
+  }
+
+  // Central spherical wireframe nexus cage
+  const sR = 0.72;
+  if (aCore > 0.003) {
+    for (let i = 0; i < 12; i++) {
+      const phi = (i / 12) * Math.PI;
+      const pts = [];
+      for (let j = 0; j < 32; j++) {
+        const th = (j / 32) * TAU;
+        pts.push([sR * Math.sin(th) * Math.cos(phi), sR * Math.sin(th) * Math.sin(phi), sR * Math.cos(th)]);
+      }
+      drawPolyline3D(proj, pts, COL.white, aCore * 0.42, 0.75, true);
+    }
+    for (let j = 1; j < 6; j++) {
+      const th = (j / 6) * Math.PI;
+      const rr = sR * Math.sin(th);
+      const zz = sR * Math.cos(th);
+      const pts = [];
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * TAU;
+        pts.push([rr * Math.cos(a), rr * Math.sin(a), zz]);
+      }
+      drawPolyline3D(proj, pts, COL.white, aCore * 0.42, 0.75, true);
+    }
+
+    // Rotating wireframe gold cube + inscribed octahedron lattice
+    const rotA = (tick * 0.008) % TAU;
+    const rotB = (tick * 0.005) % TAU;
+    const ca = Math.cos(rotA), sa = Math.sin(rotA);
+    const cb = Math.cos(rotB), sb = Math.sin(rotB);
+    const xform = ([x, y, z]) => {
+      const x1 = ca * x - sa * y, y1 = sa * x + ca * y;
+      const y2 = cb * y1 - sb * z, z2 = sb * y1 + cb * z;
+      return [x1, y2, z2];
+    };
+
+    const c = 0.36;
+    const cubeVerts = [
+      [-c,-c,-c],[c,-c,-c],[c,c,-c],[-c,c,-c],
+      [-c,-c,c],[c,-c,c],[c,c,c],[-c,c,c]
+    ].map(xform);
+    const cubeEdges = [
+      [0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]
+    ];
+    for (const [i, j] of cubeEdges) {
+      drawSegment3D(proj, cubeVerts[i], cubeVerts[j], COL.gold, aCore, 1.3);
+    }
+
+    const oc = 0.46;
+    const octVerts = [[oc,0,0],[-oc,0,0],[0,oc,0],[0,-oc,0],[0,0,oc],[0,0,-oc]].map(xform);
+    const octEdges = [
+      [0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]
+    ];
+    for (const [i, j] of octEdges) {
+      drawSegment3D(proj, octVerts[i], octVerts[j], COL.gold, aCore * 0.65, 0.9);
+    }
+  }
+
+  // Origin node
+  drawNode3D(proj, [0, 0, 0], 4.5, COL.white, aNode, 1.6, 2);
+
+  // Three continuous wireframe splines threading left torus -> central core -> right torus
+  const splineConfigs = [
+    { phase: 0, rgb: COL.cyan },
+    { phase: TAU / 3, rgb: COL.magenta },
+    { phase: (2 * TAU) / 3, rgb: COL.gold }
+  ];
+  const pulseT = (tick % 240) / 240;
+
+  for (const sc of splineConfigs) {
+    const pts = [];
+    for (let i = 0; i <= 140; i++) {
+      const s = i / 140; // 0..1 from left torus to right torus
+      const x = -2.95 + s * 6.35;
+      const env = Math.abs(x) < 0.7 ? 0.12 + 0.35 * (Math.abs(x) / 0.7) : (x < 0 ? 0.85 : 1.12);
+      const ang = sc.phase + s * 3.5 * TAU;
+      pts.push([x, env * Math.cos(ang), env * Math.sin(ang) * 0.75]);
+    }
+    drawPolyline3D(proj, pts, sc.rgb, aStrand, 1.45, false);
+
+    // Animated phase marker along spline
+    const idx = Math.floor(pulseT * 140);
+    drawNode3D(proj, pts[idx], 4.8, sc.rgb, aNode, 1.7, 1);
+  }
+
+  SOAL_STATE.telemetry = {
+    left_torus_x_milli: -2050,
+    right_torus_x_milli: 2200,
+    nexus_radius_milli: 720,
+    throat_generators: throatLines,
+    core_rot_mdeg: Math.round(((tick * 0.008) % TAU) / DEG * 1000),
+    spline_phase_permille: Math.round(pulseT * 1000)
+  };
+}
+
+/* ============================================================================
+   5. SCENE 03: TWIN RULED FUNNELS (Stadium Belt + Opposing Hyperboloids)
+   ============================================================================ */
+
+function renderScene03(proj) {
+  const tick = SOAL_STATE.frame_tick_id;
+  const aCage = opChannel('cage');
+  const aStrand = opChannel('strands');
+  const aCore = opChannel('core');
+  const aNode = opChannel('nodes');
+  const opposite = SOAL_STATE.scene_params.s03.opposite_twist;
+  const nRulings = SOAL_STATE.scene_params.s03.rulings;
+
+  // 1. Oblong/stadium wireframe torus belt spanning left-to-right (cyan -> magenta)
+  const beltRings = 32;
+  const beltTube = 10;
+  const rx = 2.05, ry = 1.05, rTube = 0.34;
+  if (aCage > 0.003) {
+    for (let i = 0; i < beltRings; i++) {
+      const u = (i / beltRings) * TAU;
+      const cu = Math.cos(u), su = Math.sin(u);
+      // Outward normal on ellipse
+      const nx = cu / rx, ny = su / ry;
+      const nLen = Math.hypot(nx, ny);
+      const ux = nx / nLen, uy = ny / nLen;
+      const cx = rx * cu, cy = ry * su;
+      const col = lerpRgb(COL.cyan, COL.magenta, (cu + 1) * 0.5);
+      const pts = [];
+      for (let j = 0; j < 20; j++) {
+        const v = (j / 20) * TAU;
+        pts.push([cx + rTube * Math.cos(v) * ux, cy + rTube * Math.cos(v) * uy, rTube * Math.sin(v)]);
+      }
+      drawPolyline3D(proj, pts, col, aCage, 0.8, true);
+    }
+    for (let j = 0; j < beltTube; j++) {
+      const v = (j / beltTube) * TAU;
+      const cv = Math.cos(v), sv = Math.sin(v);
+      for (let i = 0; i < beltRings; i++) {
+        const u0 = (i / beltRings) * TAU;
+        const u1 = ((i + 1) / beltRings) * TAU;
+        const ptAt = u => {
+          const cu = Math.cos(u), su = Math.sin(u);
+          const nx = cu / rx, ny = su / ry, nL = Math.hypot(nx, ny);
+          return [rx * cu + rTube * cv * (nx / nL), ry * su + rTube * cv * (ny / nL), rTube * sv];
+        };
+        const col = lerpRgb(COL.cyan, COL.magenta, (Math.cos((u0 + u1) * 0.5) + 1) * 0.5);
+        drawSegment3D(proj, ptAt(u0), ptAt(u1), col, aCage * 0.9, 0.8);
+      }
+    }
+  }
+
+  // 2. Two vertical one-sheet hyperboloid hourglass wireframe funnels
+  const waistR = 0.42;
+  const halfH = 1.25;
+  const flare = 0.72;
+  const pulseZ = ((tick % 180) / 180) * 2 - 1; // -1..+1
+
+  for (const side of [-1, 1]) {
+    const cx = side * 0.98;
+    const rgb = side === -1 ? COL.cyan : COL.magenta;
+    const twistDir = side === -1 ? 1 : (opposite ? -1 : 1);
+
+    // Straight / spiral generator rulings
+    for (let i = 0; i < nRulings; i++) {
+      const ang0 = (i / nRulings) * TAU;
+      const pts = [];
+      for (let s = 0; s <= 16; s++) {
+        const t = (s / 16) * 2 - 1; // -1..1
+        const z = t * halfH;
+        const rad = waistR * Math.sqrt(1 + (t * flare / waistR) ** 2);
+        const ang = ang0 + twistDir * Math.atan(t * flare / waistR) * 1.15;
+        pts.push([cx + rad * Math.cos(ang), rad * Math.sin(ang), z]);
+      }
+      drawPolyline3D(proj, pts, rgb, aStrand, 1.0, false);
+    }
+
+    // Horizontal latitude circles
+    if (aCore > 0.003) {
+      for (let k = -3; k <= 3; k++) {
+        const t = k / 3;
+        const z = t * halfH;
+        const rad = waistR * Math.sqrt(1 + (t * flare / waistR) ** 2);
+        const ring = [];
+        for (let i = 0; i < 32; i++) {
+          const a = (i / 32) * TAU;
+          ring.push([cx + rad * Math.cos(a), rad * Math.sin(a), z]);
+        }
+        const isRim = Math.abs(k) === 3;
+        drawPolyline3D(proj, ring, isRim ? COL.gold : rgb, isRim ? aNode : aCore * 0.55, isRim ? 1.6 : 0.75, true);
+      }
+    }
+
+    // Animated wireframe pulse ring traveling along rulings
+    const tP = side === -1 ? pulseZ : (opposite ? -pulseZ : pulseZ);
+    const zP = tP * halfH;
+    const rP = waistR * Math.sqrt(1 + (tP * flare / waistR) ** 2);
+    const pRing = [];
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * TAU;
+      pRing.push([cx + rP * Math.cos(a), rP * Math.sin(a), zP]);
+    }
+    drawPolyline3D(proj, pRing, COL.gold, aNode, 1.5, true);
+  }
+
+  SOAL_STATE.telemetry = {
+    handedness: opposite ? 'OPPOSITE' : 'MATCHED',
+    rulings_per_funnel: nRulings,
+    waist_radius_milli: 420,
+    pulse_z_permille: Math.round(pulseZ * 1000)
+  };
+}
+
+/* ============================================================================
+   6. SCENE 04: MODULAR TORUS WRAP (Sum×Product & Divisors h/d)
+   ============================================================================ */
+
+function renderScene04(proj, w3, h3, w2, h2) {
+  const p = SOAL_STATE.scene_params.s04;
+  const N = p.N, q = p.q;
+  const mode = p.mode;
+  const isolate = p.isolate_seams;
+  const R = 1.65, r = 0.62;
+
+  const aCage = opChannel('cage');
+  const aStrand = opChannel('strands');
+  const aNode = opChannel('nodes');
+
+  drawWireframeTorus(proj, R, r, 24, 12, COL.slate, aCage, 0.75);
+
+  ctx2.clearRect(0, 0, w2, h2);
+  const pad = 26;
+  const size = Math.min(w2, h2) - pad * 2;
+  const ox = (w2 - size) * 0.5;
+  const oy = (h2 - size) * 0.5;
+
+  const borderSt = rgba(COL.slate, aCage * 0.85);
+  if (borderSt) {
+    ctx2.strokeStyle = borderSt;
+    ctx2.lineWidth = 1;
+    ctx2.strokeRect(ox, oy, size, size);
+  }
+
+  let seamCollisions = 0;
+  let sharedHits = 0;
+
+  if (mode === 'sum_prod') {
+    const hasSeamMismatch = (N % q) !== 0;
+
+    // Stride-based lattice lines (no O(N^2) brute force lag)
+    if (!isolate) {
+      // Purple: q | U*V => U ≡ 0 (mod q) or V ≡ 0 (mod q)
+      const purpSt2 = rgba(COL.purple, aStrand * 0.55);
+      for (let u = 0; u < N; u += q) {
+        const uFrac = u / N;
+        if (purpSt2) {
+          ctx2.strokeStyle = purpSt2;
+          ctx2.lineWidth = 1;
+          ctx2.beginPath();
+          ctx2.moveTo(ox + uFrac * size, oy);
+          ctx2.lineTo(ox + uFrac * size, oy + size);
+          ctx2.moveTo(ox, oy + uFrac * size);
+          ctx2.lineTo(ox + size, oy + uFrac * size);
+          ctx2.stroke();
+        }
+        // 3D meridian for U ≡ 0 (mod q)
+        const pts = [];
+        for (let j = 0; j < 24; j++) pts.push(torusPoint(uFrac * TAU, (j / 24) * TAU, R, r));
+        drawPolyline3D(proj, pts, COL.purple, aStrand * 0.45, 0.9, true);
+      }
+
+      // Blue: q | (U+V) => anti-diagonals U + V = k*q
+      const blueSt2 = rgba(COL.blue, aStrand * 0.55);
+      for (let k = 0; k * q < 2 * N; k++) {
+        const s = k * q;
+        const u0 = Math.max(0, s - (N - 1));
+        const u1 = Math.min(N - 1, s);
+        if (u0 <= u1 && blueSt2) {
+          ctx2.strokeStyle = blueSt2;
+          ctx2.lineWidth = 1;
+          ctx2.beginPath();
+          ctx2.moveTo(ox + (u0 / N) * size, oy + ((s - u0) / N) * size);
+          ctx2.lineTo(ox + (u1 / N) * size, oy + ((s - u1) / N) * size);
+          ctx2.stroke();
+        }
+      }
+
+      // Mint: both q | U+V and q | U*V => both U and V are multiples of q
+      const mintSt2 = rgba(COL.mint, aNode * 0.9);
+      for (let u = 0; u < N; u += q) {
+        for (let v = 0; v < N; v += q) {
+          sharedHits++;
+          if (mintSt2) {
+            ctx2.strokeStyle = mintSt2;
+            ctx2.lineWidth = 1.2;
+            ctx2.beginPath();
+            ctx2.arc(ox + (u / N) * size, oy + (v / N) * size, 2.4, 0, TAU);
+            ctx2.stroke();
+          }
+          // Sample 3D nodes cleanly
+          const pt = torusPoint((u / N) * TAU, (v / N) * TAU, R, r);
+          drawNode3D(proj, pt, 2.8, COL.mint, aNode * 0.85, 1.1, 1);
+        }
+      }
+    }
+
+    // Orange wrap-seam collision rings when N % q !== 0
+    if (hasSeamMismatch) {
+      const orgSt2 = rgba(COL.orange, aNode);
+      for (let u = 0; u < N; u += q) {
+        seamCollisions++;
+        if (orgSt2) {
+          ctx2.strokeStyle = orgSt2;
+          ctx2.lineWidth = 1.5;
+          ctx2.beginPath();
+          ctx2.arc(ox + (u / N) * size, oy + size, 4.0, 0, TAU);
+          ctx2.arc(ox + size, oy + (u / N) * size, 4.0, 0, TAU);
+          ctx2.stroke();
+        }
+        // Highlight seam ring at u = 0 and v = 0 on torus
+        const ptA = torusPoint((u / N) * TAU, 0, R, r);
+        const ptB = torusPoint(0, (u / N) * TAU, R, r);
+        drawNode3D(proj, ptA, 4.5, COL.orange, aNode, 1.5, 1);
+        drawNode3D(proj, ptB, 4.5, COL.orange, aNode, 1.5, 1);
+      }
+    }
+
+    $('hud2dTL').innerHTML = `SUM×PROD <span class="hud-cyan">${N}×${N}</span> · q=<span class="hud-gold">${q}</span> · SEAM: <span style="color:${hasSeamMismatch ? 'var(--orange)' : 'var(--mint)'}">${hasSeamMismatch ? 'MISMATCH' : 'EXACT'}</span>`;
+  } else {
+    // Divisors · h/d ray wrapper
+    const h = p.h, d = p.d;
+    const g = gcd(h, d);
+    const hr = h / g, dr = d / g;
+
+    // 3D wrapped ray: d ring turns, h tube turns
+    const rayPts = [];
+    for (let i = 0; i <= 200; i++) {
+      const t = i / 200;
+      rayPts.push(torusPoint(t * dr * TAU, t * hr * TAU, R, r));
+    }
+    drawPolyline3D(proj, rayPts, COL.cyan, aStrand, 1.6, false);
+
+    // 2D ray & lattice hits
+    const raySt2 = rgba(COL.cyan, aStrand);
+    if (raySt2) {
+      ctx2.strokeStyle = raySt2;
+      ctx2.lineWidth = 1.4;
+      let prevU = 0, prevV = 0;
+      for (let i = 1; i <= 240; i++) {
+        const t = i / 240;
+        const u = (t * dr) % 1;
+        const v = (t * hr) % 1;
+        if (Math.abs(u - prevU) < 0.5 && Math.abs(v - prevV) < 0.5) {
+          ctx2.beginPath();
+          ctx2.moveTo(ox + prevU * size, oy + prevV * size);
+          ctx2.lineTo(ox + u * size, oy + v * size);
+          ctx2.stroke();
+        }
+        prevU = u; prevV = v;
+      }
+    }
+
+    // Lattice points where q divides both U and V, and check if on ray V = (hr/dr)*U
+    const purpSt2 = rgba(COL.purple, aCage * 1.4);
+    const mintSt2 = rgba(COL.mint, aNode);
+    for (let u = q; u < N; u += q) {
+      for (let v = q; v < N; v += q) {
+        if (!isolate && purpSt2) {
+          ctx2.strokeStyle = purpSt2;
+          ctx2.lineWidth = 1;
+          ctx2.strokeRect(ox + (u / N) * size - 1.5, oy + (v / N) * size - 1.5, 3, 3);
+        }
+        if ((v * dr) % N === (u * hr) % N) {
+          sharedHits++;
+          if (mintSt2) {
+            ctx2.strokeStyle = mintSt2;
+            ctx2.lineWidth = 1.6;
+            ctx2.beginPath();
+            ctx2.arc(ox + (u / N) * size, oy + (v / N) * size, 4.5, 0, TAU);
+            ctx2.stroke();
+          }
+          const pt = torusPoint((u / N) * TAU, (v / N) * TAU, R, r);
+          drawNode3D(proj, pt, 5.0, COL.mint, aNode, 1.6, 2);
+        }
+      }
+    }
+
+    // Moving point along ray
+    const mT = (SOAL_STATE.frame_tick_id % 240) / 240;
+    const mPt = torusPoint(mT * dr * TAU, mT * hr * TAU, R, r);
+    drawNode3D(proj, mPt, 5.5, COL.gold, aNode, 1.8, 1);
+
+    $('hud2dTL').innerHTML = `DIVISORS RAY <span class="hud-cyan">${hr}/${dr}</span> · q=<span class="hud-gold">${q}</span> · HITS: <span class="hud-mint">${sharedHits}</span>`;
+  }
+
+  SOAL_STATE.telemetry = {
+    mode: mode,
+    period_N: N,
+    prime_q: q,
+    N_mod_q: N % q,
+    shared_hits: sharedHits,
+    seam_collisions: seamCollisions
+  };
+}
+
+/* ============================================================================
+   7. SCENE 05: ELLIPTIC PINCH SURFACE ("01 / THE WHOLE SURFACE" + Rose ±2)
+   ============================================================================ */
+
+function renderScene05(proj, w3, h3, w2, h2) {
+  const p = SOAL_STATE.scene_params.s05;
+  const closeF = p.close_permille / 1000;      // 0..1
+  const bendRad = (p.bend_mdeg / 1000) * DEG;  // 0..PI
+  const dVal = p.d_permille / 1000;            // -5..+5
+  const tick = SOAL_STATE.frame_tick_id;
+
+  const aCage = opChannel('cage');
+  const aStrand = opChannel('strands');
+  const aCore = opChannel('core');
+  const aNode = opChannel('nodes');
+
+  // Helper: map parameter (d in [-5,5], phi in [0,TAU]) onto morphing outer blue torus shell (X >= 0)
+  function outerPoint(d, phi) {
+    const t = d / 5; // -1..+1
+    const theta = t * bendRad; // -bend..+bend (at 180 deg, closes full circle!)
+    const R = 1.65;
+    const r = 0.42 + 0.14 * closeF * Math.cos(phi * 2);
+    // When bendRad is small, keep it as a flat sheet; smoothly bend into torus
+    if (bendRad < 0.05) {
+      return [t * 2.2, r * Math.cos(phi), r * Math.sin(phi)];
+    }
+    const radScale = R + r * Math.cos(phi);
+    return [
+      radScale * Math.cos(theta),
+      radScale * Math.sin(theta),
+      r * Math.sin(phi)
+    ];
+  }
+
+  // 1. Outer Blue Wireframe Shell (X >= 0)
+  if (aCage > 0.003) {
+    const dSlices = 22;
+    const phiSteps = 26;
+    for (let i = 0; i <= dSlices; i++) {
+      const d = -5 + (i / dSlices) * 10;
+      const pts = [];
+      for (let j = 0; j < phiSteps; j++) {
+        pts.push(outerPoint(d, (j / phiSteps) * TAU));
+      }
+      drawPolyline3D(proj, pts, COL.blue, aCage, 0.8, true);
+    }
+    for (let j = 0; j < 12; j++) {
+      const phi = (j / 12) * TAU;
+      const pts = [];
+      for (let i = 0; i <= 32; i++) {
+        const d = -5 + (i / 32) * 10;
+        pts.push(outerPoint(d, phi));
+      }
+      drawPolyline3D(proj, pts, COL.blue, aCage, 0.8, false);
+    }
+  }
+
+  // 2. Inner Pink Double-Lobed Pinched Surface (Rose +2 and Rose -2, X < 0)
+  function rosePoint(d, phi) {
+    // Only defined for |d| <= 2; pinches sharply to 0 at d = ±2
+    const u = Math.max(-1, Math.min(1, d / 2));
+    const pinch = Math.sqrt(Math.max(0, 1 - u * u));
+    const theta = (d / 5) * bendRad;
+    const R = 1.10;
+    const r = 0.34 * pinch;
+    return [
+      (R + r * Math.cos(phi)) * Math.cos(theta),
+      (R + r * Math.cos(phi)) * Math.sin(theta),
+      r * Math.sin(phi)
+    ];
+  }
+
+  if (aCore > 0.003) {
+    for (let i = 1; i < 16; i++) {
+      const d = -2 + (i / 16) * 4;
+      const pts = [];
+      for (let j = 0; j < 24; j++) pts.push(rosePoint(d, (j / 24) * TAU));
+      drawPolyline3D(proj, pts, COL.magenta, aCore * 0.85, 0.9, true);
+    }
+    for (let j = 0; j < 10; j++) {
+      const phi = (j / 10) * TAU;
+      const pts = [];
+      for (let i = 0; i <= 24; i++) {
+        const d = -2 + (i / 24) * 4;
+        pts.push(rosePoint(d, phi));
+      }
+      drawPolyline3D(proj, pts, COL.magenta, aCore * 0.85, 0.9, false);
+    }
+  }
+
+  // Mark the two sharp pinch singularities at Rose +2 and Rose -2
+  const pinchPlus = rosePoint(2, 0);
+  const pinchMinus = rosePoint(-2, 0);
+  drawNode3D(proj, pinchPlus, 5.5, COL.magenta, aNode, 1.8, 2);
+  drawNode3D(proj, pinchMinus, 5.5, COL.magenta, aNode, 1.8, 2);
+
+  // 3. Active Gold Wireframe Slice Curve at parameter d
+  const slicePts = [];
+  for (let j = 0; j < 40; j++) slicePts.push(outerPoint(dVal, (j / 40) * TAU));
+  drawPolyline3D(proj, slicePts, COL.gold, aStrand, 1.9, true);
+  if (Math.abs(dVal) <= 2) {
+    const innerSlice = [];
+    for (let j = 0; j < 32; j++) innerSlice.push(rosePoint(dVal, (j / 32) * TAU));
+    drawPolyline3D(proj, innerSlice, COL.gold, aStrand, 1.6, true);
+  }
+
+  // 4. Optional Animated Holonomy Tracer Loop Orbiting Rose +2
+  let holonomyDeg = 0;
+  if (p.holonomy_tracer) {
+    const t = (tick % 180) / 180;
+    holonomyDeg = Math.round(t * 360);
+    const loopPts = [];
+    const loopR = 0.28;
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * TAU;
+      loopPts.push([
+        pinchPlus[0] + loopR * Math.cos(a),
+        pinchPlus[1] + loopR * Math.sin(a) * 0.6,
+        pinchPlus[2] + loopR * Math.sin(a)
+      ]);
+    }
+    drawPolyline3D(proj, loopPts, COL.mint, aNode * 0.7, 1.2, true);
+    const idx = Math.floor(t * 32);
+    drawNode3D(proj, loopPts[idx], 5.0, COL.mint, aNode, 1.8, 1);
+  }
+
+  // 5. 2D Cross-Section Pane (Compactified Elliptic / Figure-Eight Curve)
+  ctx2.clearRect(0, 0, w2, h2);
+  const cx = w2 * 0.5, cy = h2 * 0.5;
+  const sc = Math.min(w2, h2) * 0.36;
+
+  // Axes
+  const axSt = rgba(COL.slate, aCage * 0.9);
+  if (axSt) {
+    ctx2.strokeStyle = axSt;
+    ctx2.lineWidth = 1;
+    ctx2.beginPath();
+    ctx2.moveTo(20, cy); ctx2.lineTo(w2 - 20, cy);
+    ctx2.moveTo(cx, 20); ctx2.lineTo(cx, h2 - 20);
+    ctx2.stroke();
+  }
+
+  // Draw 2D lemniscate / elliptic slice curve for current d
+  const gSt = rgba(COL.gold, aStrand);
+  if (gSt) {
+    ctx2.strokeStyle = gSt;
+    ctx2.lineWidth = 1.8;
+    ctx2.beginPath();
+    const pinchScale = Math.max(0.08, 1 - Math.abs(dVal) / 5);
+    for (let i = 0; i <= 120; i++) {
+      const a = (i / 120) * TAU;
+      // Compactified figure-eight / elliptic branch
+      const x = Math.cos(a) * (0.45 + 0.45 * closeF);
+      const y = Math.sin(a) * Math.cos(a) * 0.75 * pinchScale + (dVal / 5) * 0.12 * Math.sin(a);
+      const px = cx + x * sc;
+      const py = cy - y * sc;
+      if (i === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
+    }
+    ctx2.closePath();
+    ctx2.stroke();
+  }
+
+  // Inner pink loop in 2D when |d| <= 2
+  if (Math.abs(dVal) <= 2) {
+    const pSt = rgba(COL.magenta, aCore);
+    if (pSt) {
+      const pr = Math.sqrt(Math.max(0, 1 - (dVal / 2) ** 2)) * 0.35 * sc;
+      ctx2.strokeStyle = pSt;
+      ctx2.lineWidth = 1.5;
+      ctx2.beginPath();
+      ctx2.ellipse(cx - sc * 0.42, cy, pr * 1.2, pr * 0.85, 0, 0, TAU);
+      ctx2.stroke();
+    }
+  }
+
+  $('hud2dTL').innerHTML = `2D SLICE <span class="hud-gold">d = ${dVal.toFixed(2)}</span> · PINCH AT <span class="hud-mag">d = ±2</span>`;
+
+  SOAL_STATE.telemetry = {
+    close_permille: p.close_permille,
+    bend_mdeg: p.bend_mdeg,
+    d_permille: p.d_permille,
+    in_rose_cavity: Math.abs(dVal) <= 2 ? 1 : 0,
+    holonomy_cycle_deg: holonomyDeg
+  };
+}
+
+/* ============================================================================
+   8. DYNAMIC SCENE CONTROLS & UI BINDINGS
+   ============================================================================ */
+
+function buildSceneControls() {
+  const sc = SOAL_STATE.active_scene;
+  const box = $('sceneControls');
+  const stageWrap = $('stageWrap');
+  const pane2d = $('pane2dBox');
+
+  // Show 2D split pane for scenes 01, 04, 05 (and respect s01 toggle)
+  const want2D = (sc === '01_TRIPLE_SLOPE_TORUS' && SOAL_STATE.scene_params.s01.show_2d) ||
+                 sc === '04_MODULAR_TORUS_WRAP' ||
+                 sc === '05_ELLIPTIC_PINCH_SURFACE';
+  stageWrap.classList.toggle('split', want2D);
+  pane2d.style.display = want2D ? 'block' : 'none';
+
+  if (sc === '01_TRIPLE_SLOPE_TORUS') {
+    box.innerHTML = `
+      <div class="card-hd"><h2>01 · TRIPLE-SLOPE TORUS</h2><small>N=91 · (2,3)/(3,-2)</small></div>
+      <div class="ctrl-row">
+        <label class="chk"><input type="checkbox" id="s01Show2d" ${SOAL_STATE.scene_params.s01.show_2d ? 'checked' : ''}> Show 2D Unwrapped Period [0..91]</label>
+      </div>
+      <div style="font:11px/1.4 var(--mono);color:var(--muted)">
+        13 exact mint sync rings (7 steps apart). All 3 pulses converge at (0,0) every 360 ticks.
+      </div>`;
+    $('s01Show2d').onchange = e => {
+      SOAL_STATE.scene_params.s01.show_2d = e.target.checked;
+      buildSceneControls();
+    };
+  } else if (sc === '02_DUAL_TORUS_NEXUS') {
+    box.innerHTML = `
+      <div class="card-hd"><h2>02 · DUAL-TORUS NEXUS</h2><small>BRIDGE & CORE</small></div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Throat Generators</span><output id="outThroat">${SOAL_STATE.scene_params.s02.throat_density}</output></div>
+        <input type="range" id="s02Throat" min="12" max="36" step="2" value="${SOAL_STATE.scene_params.s02.throat_density}">
+      </div>`;
+    $('s02Throat').oninput = e => {
+      SOAL_STATE.scene_params.s02.throat_density = Number(e.target.value);
+      $('outThroat').textContent = e.target.value;
+    };
+  } else if (sc === '03_TWIN_RULED_FUNNELS') {
+    box.innerHTML = `
+      <div class="card-hd"><h2>03 · TWIN RULED FUNNELS</h2><small>HYPERBOLOIDS</small></div>
+      <div class="ctrl-row">
+        <button class="btn" id="s03Opp" aria-pressed="${SOAL_STATE.scene_params.s03.opposite_twist}">OPPOSITE TWIST</button>
+        <button class="btn" id="s03Match" aria-pressed="${!SOAL_STATE.scene_params.s03.opposite_twist}">MATCHED TWIST</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Rulings per Funnel</span><output id="outRulings">${SOAL_STATE.scene_params.s03.rulings}</output></div>
+        <input type="range" id="s03Rulings" min="12" max="44" step="2" value="${SOAL_STATE.scene_params.s03.rulings}">
+      </div>`;
+    $('s03Opp').onclick = () => { SOAL_STATE.scene_params.s03.opposite_twist = true; buildSceneControls(); };
+    $('s03Match').onclick = () => { SOAL_STATE.scene_params.s03.opposite_twist = false; buildSceneControls(); };
+    $('s03Rulings').oninput = e => {
+      SOAL_STATE.scene_params.s03.rulings = Number(e.target.value);
+      $('outRulings').textContent = e.target.value;
+    };
+  } else if (sc === '04_MODULAR_TORUS_WRAP') {
+    const p = SOAL_STATE.scene_params.s04;
+    box.innerHTML = `
+      <div class="card-hd"><h2>04 · MODULAR TORUS WRAP</h2><small>STRIDE ENGINE</small></div>
+      <div class="ctrl-row">
+        <button class="btn" id="s04Sum" aria-pressed="${p.mode === 'sum_prod'}">SUM × PRODUCT</button>
+        <button class="btn" id="s04Div" aria-pressed="${p.mode === 'divisors'}">DIVISORS · h/d</button>
+      </div>
+      <div class="ctrl-row">
+        <label style="font:11px var(--mono);color:var(--muted)">N
+          <select class="btn" id="s04N">${[60,91,96,120].map(v => `<option value="${v}" ${v===p.N?'selected':''}>${v}</option>`).join('')}</select>
+        </label>
+        <label style="font:11px var(--mono);color:var(--muted)">q
+          <select class="btn" id="s04Q">${[3,5,7,11,13].map(v => `<option value="${v}" ${v===p.q?'selected':''}>${v}</option>`).join('')}</select>
+        </label>
+      </div>
+      ${p.mode === 'divisors' ? `
+      <div class="ctrl-row">
+        <button class="btn" data-hd="3,1">3/1</button>
+        <button class="btn" data-hd="3,2">3/2</button>
+        <button class="btn" data-hd="5,2">5/2</button>
+      </div>` : ''}
+      <div class="ctrl-row">
+        <label class="chk"><input type="checkbox" id="s04Iso" ${p.isolate_seams ? 'checked' : ''}> Isolate Seam Collisions</label>
+      </div>`;
+    $('s04Sum').onclick = () => { p.mode = 'sum_prod'; buildSceneControls(); };
+    $('s04Div').onclick = () => { p.mode = 'divisors'; buildSceneControls(); };
+    $('s04N').onchange = e => { p.N = Number(e.target.value); };
+    $('s04Q').onchange = e => { p.q = Number(e.target.value); };
+    $('s04Iso').onchange = e => { p.isolate_seams = e.target.checked; };
+    box.querySelectorAll('[data-hd]').forEach(btn => {
+      btn.onclick = () => {
+        const [h, d] = btn.dataset.hd.split(',').map(Number);
+        p.h = h; p.d = d;
+      };
+    });
+  } else if (sc === '05_ELLIPTIC_PINCH_SURFACE') {
+    const p = SOAL_STATE.scene_params.s05;
+    box.innerHTML = `
+      <div class="card-hd"><h2>05 · ELLIPTIC PINCH SURFACE</h2><small>ROSE ±2</small></div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Close at infinity</span><output id="outClose">${Math.round(p.close_permille/10)}%</output></div>
+        <input type="range" id="s05Close" min="0" max="1000" step="10" value="${p.close_permille}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Bend each half</span><output id="outBend">${Math.round(p.bend_mdeg/1000)}°</output></div>
+        <input type="range" id="s05Bend" min="0" max="180000" step="1000" value="${p.bend_mdeg}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Parameter d</span><output id="outD">${(p.d_permille/1000).toFixed(2)}</output></div>
+        <input type="range" id="s05D" min="-5000" max="5000" step="20" value="${p.d_permille}">
+      </div>
+      <div class="ctrl-row">
+        ${[-5,-2,0,2,5].map(v => `<button class="btn" data-d="${v*1000}">${v>0?'+'+v:v}</button>`).join('')}
+      </div>
+      <div class="ctrl-row">
+        <label class="chk"><input type="checkbox" id="s05Trace" ${p.holonomy_tracer ? 'checked' : ''}> Holonomy Tracer around Rose +2</label>
+      </div>`;
+    $('s05Close').oninput = e => { p.close_permille = Number(e.target.value); $('outClose').textContent = Math.round(p.close_permille/10) + '%'; };
+    $('s05Bend').oninput = e => { p.bend_mdeg = Number(e.target.value); $('outBend').textContent = Math.round(p.bend_mdeg/1000) + '°'; };
+    $('s05D').oninput = e => { p.d_permille = Number(e.target.value); $('outD').textContent = (p.d_permille/1000).toFixed(2); };
+    $('s05Trace').onchange = e => { p.holonomy_tracer = e.target.checked; };
+    box.querySelectorAll('[data-d]').forEach(btn => {
+      btn.onclick = () => {
+        p.d_permille = Number(btn.dataset.d);
+        $('s05D').value = p.d_permille;
+        $('outD').textContent = (p.d_permille/1000).toFixed(2);
+      };
+    });
+  }
+}
+
+/* ============================================================================
+   9. OPACITY RACK, CAMERA, CLOCK & JSON EXPORT WIRING
+   ============================================================================ */
+
+const OP_MAP = [
+  ['opMaster', 'outOpMaster', 'master'],
+  ['opCage', 'outOpCage', 'cage'],
+  ['opStrands', 'outOpStrands', 'strands'],
+  ['opCore', 'outOpCore', 'core'],
+  ['opNodes', 'outOpNodes', 'nodes'],
+  ['opDepth', 'outOpDepth', 'depth_attenuation']
+];
+
+function syncOpacityUI() {
+  for (const [id, outId, key] of OP_MAP) {
+    $(id).value = SOAL_STATE.opacity_permille[key];
+    $(outId).textContent = SOAL_STATE.opacity_permille[key];
+  }
+}
+
+for (const [id, outId, key] of OP_MAP) {
+  $(id).oninput = e => {
+    const val = Number(e.target.value);
+    SOAL_STATE.opacity_permille[key] = val;
+    $(outId).textContent = val;
+  };
+}
+
+const OP_PRESETS = {
+  balanced: { master: 1000, cage: 320, strands: 880, core: 820, nodes: 950, depth_attenuation: 650 },
+  strands:  { master: 1000, cage: 80,  strands: 1000, core: 180, nodes: 950, depth_attenuation: 550 },
+  xray:     { master: 1000, cage: 120, strands: 300, core: 1000, nodes: 1000, depth_attenuation: 400 },
+  ghost:    { master: 1000, cage: 150, strands: 850, core: 750, nodes: 900, depth_attenuation: 720 },
+  seam:     { master: 1000, cage: 200, strands: 450, core: 400, nodes: 1000, depth_attenuation: 350 }
+};
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.onclick = () => {
+    Object.assign(SOAL_STATE.opacity_permille, OP_PRESETS[btn.dataset.preset]);
+    syncOpacityUI();
+  };
+});
+
+// Scene Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', 'false'));
+    tab.setAttribute('aria-selected', 'true');
+    SOAL_STATE.active_scene = tab.dataset.scene;
+    buildSceneControls();
+  };
+});
+
+// Transport Controls
+$('btnPlay').onclick = () => {
+  SOAL_STATE.playing = !SOAL_STATE.playing;
+  $('btnPlay').textContent = SOAL_STATE.playing ? 'Ⅱ PAUSE' : '▶ PLAY';
+  $('btnPlay').setAttribute('aria-pressed', String(SOAL_STATE.playing));
+};
+$('btnStep').onclick = () => {
+  SOAL_STATE.playing = false;
+  $('btnPlay').textContent = '▶ PLAY';
+  $('btnPlay').setAttribute('aria-pressed', 'false');
+  SOAL_STATE.frame_tick_id += 1;
+};
+$('btnResetTick').onclick = () => { SOAL_STATE.frame_tick_id = 0; };
+$('selSpeed').onchange = e => { SOAL_STATE.speed_permille = Number(e.target.value); };
+
+// Camera Presets & Drag/Wheel/Keyboard
+function setCam(az, el, roll, zoom) {
+  SOAL_STATE.camera.az_mdeg = az * 1000;
+  SOAL_STATE.camera.el_mdeg = el * 1000;
+  SOAL_STATE.camera.roll_mdeg = roll * 1000;
+  SOAL_STATE.camera.zoom_permille = zoom;
+}
+$('camOblique').onclick = () => setCam(32, 28, 0, 1000);
+$('camTop').onclick     = () => setCam(0, 89, 0, 1000);
+$('camSide').onclick    = () => setCam(0, 0, 0, 1000);
+$('camThroat').onclick  = () => setCam(90, 6, 0, 1550);
+$('camOrbit').onclick   = () => {
+  SOAL_STATE.camera.auto_orbit = !SOAL_STATE.camera.auto_orbit;
+  $('camOrbit').setAttribute('aria-pressed', String(SOAL_STATE.camera.auto_orbit));
+};
+
+let dragPtr = null, dragOrigin = null;
+cv3.onpointerdown = e => {
+  if (dragPtr !== null) return;
+  dragPtr = e.pointerId;
+  cv3.setPointerCapture(dragPtr);
+  dragOrigin = { x: e.clientX, y: e.clientY, az: SOAL_STATE.camera.az_mdeg, el: SOAL_STATE.camera.el_mdeg };
+};
+cv3.onpointermove = e => {
+  if (dragPtr !== e.pointerId || !dragOrigin) return;
+  const dx = e.clientX - dragOrigin.x;
+  const dy = e.clientY - dragOrigin.y;
+  SOAL_STATE.camera.az_mdeg = Math.round(((dragOrigin.az + dx * 450) % 360000 + 360000) % 360000);
+  SOAL_STATE.camera.el_mdeg = Math.max(-89000, Math.min(89000, Math.round(dragOrigin.el + dy * 450)));
+};
+cv3.onpointerup = cv3.onpointercancel = cv3.onlostpointercapture = e => {
+  if (dragPtr === e.pointerId) { dragPtr = null; dragOrigin = null; }
+};
+cv3.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = Math.exp(-e.deltaY * 0.0012);
+  SOAL_STATE.camera.zoom_permille = Math.max(400, Math.min(3000, Math.round(SOAL_STATE.camera.zoom_permille * factor)));
+}, { passive: false });
+cv3.onkeydown = e => {
+  const step = 4000;
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); SOAL_STATE.camera.az_mdeg = (SOAL_STATE.camera.az_mdeg - step + 360000) % 360000; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); SOAL_STATE.camera.az_mdeg = (SOAL_STATE.camera.az_mdeg + step) % 360000; }
+  if (e.key === 'ArrowUp')    { e.preventDefault(); SOAL_STATE.camera.el_mdeg = Math.min(89000, SOAL_STATE.camera.el_mdeg + step); }
+  if (e.key === 'ArrowDown')  { e.preventDefault(); SOAL_STATE.camera.el_mdeg = Math.max(-89000, SOAL_STATE.camera.el_mdeg - step); }
+};
+
+// SOAL JSON Copy & Download
+$('btnCopySoal').onclick = () => {
+  const text = JSON.stringify(SOAL_STATE, null, 2);
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    $('toast').textContent = 'COPIED TO CLIPBOARD';
+  } catch (_) {
+    $('toast').textContent = 'COPY FAILED';
+  }
+  document.body.removeChild(ta);
+  setTimeout(() => { $('toast').textContent = ''; }, 2000);
+};
+
+$('btnDownloadSoal').onclick = () => {
+  const blob = new Blob([JSON.stringify(SOAL_STATE, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `soal_topology_tick_${SOAL_STATE.frame_tick_id}.soal.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+/* ============================================================================
+   10. MAIN 60Hz DETERMINISTIC LOOP
+   ============================================================================ */
+
+let lastTime = 0;
+let tickAccum = 0;
+let jsonFrameCounter = 0;
+
+function updateHUD() {
+  $('clockBadge').textContent = `FREE_SYNC_60Hz · TICK ${SOAL_STATE.frame_tick_id}`;
+  $('hudTL').innerHTML = `SCENE <span class="hud-cyan">${SOAL_STATE.active_scene}</span> · SKIN: <span class="hud-mint">NULL</span>`;
+  $('hudTR').innerHTML = `AZ <span class="hud-val">${(SOAL_STATE.camera.az_mdeg/1000).toFixed(1)}°</span> · EL <span class="hud-val">${(SOAL_STATE.camera.el_mdeg/1000).toFixed(1)}°</span> · ZOOM <span class="hud-val">${(SOAL_STATE.camera.zoom_permille/1000).toFixed(2)}×</span>`;
+
+  // Telemetry grid
+  const entries = Object.entries(SOAL_STATE.telemetry);
+  $('telemetryGrid').innerHTML = entries.map(([k, v]) =>
+    `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`
+  ).join('');
+
+  // Refresh JSON drawer if open (throttled to ~6Hz for readability)
+  if ($('soalDrawer').open && (jsonFrameCounter++ % 10 === 0)) {
+    $('soalJson').textContent = JSON.stringify(SOAL_STATE, null, 2);
+  }
+}
+
+function frame(now) {
+  if (!lastTime) lastTime = now;
+  const dtMs = Math.min(100, now - lastTime);
+  lastTime = now;
+
+  if (SOAL_STATE.playing) {
+    tickAccum += (dtMs / (1000 / 60)) * (SOAL_STATE.speed_permille / 1000);
+    const step = Math.floor(tickAccum);
+    if (step > 0) {
+      SOAL_STATE.frame_tick_id += step;
+      tickAccum -= step;
+    }
+  }
+  if (SOAL_STATE.camera.auto_orbit) {
+    SOAL_STATE.camera.az_mdeg = (SOAL_STATE.camera.az_mdeg + Math.round(dtMs * 24)) % 360000;
+  }
+
+  const { w: w3, h: h3 } = resizeCanvas(cv3);
+  ctx3.clearRect(0, 0, w3, h3);
+  const proj = makeProjector(w3, h3);
+
+  let w2 = 0, h2 = 0;
+  if ($('pane2dBox').style.display !== 'none') {
+    const dim2 = resizeCanvas(cv2);
+    w2 = dim2.w; h2 = dim2.h;
+  }
+
+  const sc = SOAL_STATE.active_scene;
+  if (sc === '01_TRIPLE_SLOPE_TORUS')          renderScene01(proj, w3, h3, w2, h2);
+  else if (sc === '02_DUAL_TORUS_NEXUS')       renderScene02(proj);
+  else if (sc === '03_TWIN_RULED_FUNNELS')     renderScene03(proj);
+  else if (sc === '04_MODULAR_TORUS_WRAP')     renderScene04(proj, w3, h3, w2, h2);
+  else if (sc === '05_ELLIPTIC_PINCH_SURFACE') renderScene05(proj, w3, h3, w2, h2);
+
+  updateHUD();
+  requestAnimationFrame(frame);
+}
+
+window.onload = () => {
+  buildSceneControls();
+  syncOpacityUI();
+  $('soalJson').textContent = JSON.stringify(SOAL_STATE, null, 2);
+  requestAnimationFrame(frame);
+};
+</script>
+</body>
+</html>
