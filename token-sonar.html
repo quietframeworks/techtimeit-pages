@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[!q]uiet Labs - TOKEN SONAR</title>
+<style>
+  :root { --green:#33ff66; --dim:#1a7a33; --bg:#000; --panel:#061206; --ink:#d8ffe0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:ui-monospace, Menlo, Consolas, monospace; }
+  .frame { max-width:860px; margin:0 auto; padding:24px 18px 40px; border-left:2px solid var(--green); border-right:2px solid var(--green); min-height:100vh; }
+  .badge { display:inline-block; border:1px solid var(--green); color:var(--green); padding:4px 10px; letter-spacing:2px; font-size:12px; }
+  h1 { color:var(--green); font-size:30px; margin:14px 0 4px; letter-spacing:2px; }
+  .sub { color:#9fe8b0; margin:0 0 20px; }
+  .panel { background:var(--panel); border:1px solid var(--dim); padding:16px; margin:16px 0; }
+  .panel h2 { color:var(--green); font-size:15px; margin:0 0 10px; letter-spacing:1px; }
+  .drop { border:2px dashed var(--dim); padding:28px 16px; text-align:center; cursor:pointer; }
+  .drop.over { border-color:var(--green); background:#0a2a12; }
+  button { background:var(--green); color:#000; border:0; padding:10px 16px; font:inherit; font-weight:700; cursor:pointer; margin:4px 6px 4px 0; }
+  button.ghost { background:transparent; color:var(--green); border:1px solid var(--green); }
+  button:disabled { opacity:.45; cursor:default; }
+  .tokens { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .tok { border:1px solid var(--dim); padding:4px 8px; font-size:13px; }
+  .tok.hot { border-color:var(--green); color:var(--green); }
+  .mono { white-space:pre-wrap; word-break:break-word; font-size:13px; }
+  .stats { display:flex; flex-wrap:wrap; gap:18px; font-size:14px; }
+  .stats b { color:var(--green); }
+  .note { font-size:13px; color:#9fe8b0; line-height:1.6; }
+  footer { margin-top:28px; border-top:1px solid var(--dim); padding-top:14px; font-size:13px; color:#9fe8b0; }
+  footer a { color:var(--green); }
+  .status { min-height:20px; margin-top:10px; color:var(--green); }
+  input[type=file] { display:none; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <span class="badge">[!q]uiet LABS / !ROGUE</span>
+  <h1>TOKEN SONAR</h1>
+  <p class="sub">Ping the mix. Get note tokens back.</p>
+
+  <div class="panel">
+    <h2>1. DROP AUDIO</h2>
+    <div class="drop" id="drop">Drop a WAV or MP3 here, or tap to pick one.<br><span class="note">Runs in your browser. The file never leaves your machine.</span></div>
+    <input type="file" id="file" accept="audio/*">
+    <div class="status" id="status">No file loaded yet.</div>
+    <div>
+      <button id="ping" disabled>PING IT</button>
+      <button class="ghost" id="example">LOAD FIRST PING</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>2. TOKENS</h2>
+    <div class="stats" id="stats"><span>Tokens: <b>-</b></span><span>Most active: <b>-</b></span><span>Range: <b>-</b></span><span>Length: <b>-</b></span></div>
+    <div class="tokens" id="tokens"></div>
+    <p class="mono" id="list"></p>
+    <div>
+      <button class="ghost" id="copy" disabled>COPY TOKENS</button>
+      <button class="ghost" id="save" disabled>SAVE .TXT</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>FIRST PING - DEC 28, 03:17 CST</h2>
+    <p class="note">Two videos, both showing Levels on screen, two different takes. The sonar said so before the mix did: take 1 hovers narrow on F, F#, G. Take 2 roams C#, E, F#, B in C# minor and moves a lot more. Same method as the page above: pitch-track the most active mid-range line, quantize to semitones, collapse runs shorter than 0.15s.</p>
+    <p class="mono">TAKE 1 - 19.74s, 35 tokens
+F#@0.2s F@1.0s C@1.3s F#@1.7s F@2.6s G@3.9s F@4.7s F@5.1s F@5.6s F@5.9s G@6.2s F@6.6s F#@7.6s F@8.0s F@8.5s F#@9.3s G@9.9s F@10.4s G@11.3s F@11.5s F@11.9s F@12.7s A@13.2s F@13.4s G@13.7s G@13.9s F@14.1s F#@15.0s F@15.7s F#@16.8s F@17.9s F@18.2s C@18.4s F@18.8s F@19.3s</p>
+    <p class="mono">TAKE 2 - 17.95s, 30 tokens
+C#@0.5s Ab@1.0s F@1.5s E@1.8s F@2.5s Eb@3.3s E@3.8s F@4.1s C#@4.4s B@4.6s Ab@4.8s F#@5.1s E@5.6s F@6.3s E@6.7s C#@7.2s F#@7.9s F@9.2s E@9.5s F@10.1s Eb@10.9s C#@12.0s F@13.0s F@13.9s C#@14.8s B@15.1s C#@15.8s F@16.5s E@17.0s E@17.4s</p>
+  </div>
+
+  <div class="panel">
+    <h2>METHOD, PLAINLY</h2>
+    <p class="note">Token Sonar is pitch-tracked resynthesis of the melodic line, not a stem separator pulling the melody out of a mix. It follows the most active mid-range line (F3 to B5, the same band as the overnight run), scores each semitone by harmonic salience in each window, picks the smoothest path through them, and prints one token per note run. Ping a mix, get note tokens back. Coined by Preston, Dec 28 03:17 CST, in the Levels mashup session. Status: proposal, not canon. First use: the two Levels takes and the melodies_mix.</p>
+  </div>
+
+  <footer>
+    Politely mad scientists. Manners as impeccable as our output. Signatures....AND MANNERS<br>
+    <a href="/labs/">Back to [!q]uiet Labs</a>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var NAMES = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+var audio = null, sr = 44100, currentTokens = [], currentLabel = "";
+var drop = document.getElementById("drop");
+var fileInput = document.getElementById("file");
+var statusEl = document.getElementById("status");
+var pingBtn = document.getElementById("ping");
+var tokensEl = document.getElementById("tokens");
+var listEl = document.getElementById("list");
+var statsEl = document.getElementById("stats");
+var copyBtn = document.getElementById("copy");
+var saveBtn = document.getElementById("save");
+
+var TAKE1 = "F#@0.2s F@1.0s C@1.3s F#@1.7s F@2.6s G@3.9s F@4.7s F@5.1s F@5.6s F@5.9s G@6.2s F@6.6s F#@7.6s F@8.0s F@8.5s F#@9.3s G@9.9s F@10.4s G@11.3s F@11.5s F@11.9s F@12.7s A@13.2s F@13.4s G@13.7s G@13.9s F@14.1s F#@15.0s F@15.7s F#@16.8s F@17.9s F@18.2s C@18.4s F@18.8s F@19.3s";
+var TAKE2 = "C#@0.5s Ab@1.0s F@1.5s E@1.8s F@2.5s Eb@3.3s E@3.8s F@4.1s C#@4.4s B@4.6s Ab@4.8s F#@5.1s E@5.6s F@6.3s E@6.7s C#@7.2s F#@7.9s F@9.2s E@9.5s F@10.1s Eb@10.9s C#@12.0s F@13.0s F@13.9s C#@14.8s B@15.1s C#@15.8s F@16.5s E@17.0s E@17.4s";
+
+function noteName(midi) { return NAMES[midi % 12]; }
+function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function fft(re, im) {
+  var n = re.length, i, j, k, m;
+  for (i = 1, j = 0; i < n; i++) {
+    var bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { var tr = re[i]; re[i] = re[j]; re[j] = tr; var ti = im[i]; im[i] = im[j]; im[j] = ti; }
+  }
+  for (var len = 2; len <= n; len <<= 1) {
+    var ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (i = 0; i < n; i += len) {
+      var cwr = 1, cwi = 0;
+      for (j = 0; j < len / 2; j++) {
+        var ur = re[i + j], ui = im[i + j];
+        var vr = re[i + j + len / 2] * cwr - im[i + j + len / 2] * cwi;
+        var vi = re[i + j + len / 2] * cwi + im[i + j + len / 2] * cwr;
+        re[i + j] = ur + vr; im[i + j] = ui + vi;
+        re[i + j + len / 2] = ur - vr; im[i + j + len / 2] = ui - vi;
+        var nwr = cwr * wr - cwi * wi; cwi = cwr * wi + cwi * wr; cwr = nwr;
+      }
+    }
+  }
+}
+
+function trackTokens(data, sampleRate) {
+  var win = 2048, hop = 512;
+  var cand = [];
+  for (var m = 53; m <= 81; m++) cand.push(m);
+  var K = cand.length;
+  var freqs = [];
+  for (var b = 0; b <= win / 2; b++) freqs.push(b * sampleRate / win);
+  var nframes = 1 + Math.floor((data.length - win) / hop);
+  if (nframes < 1) return [];
+  var binIdx = [];
+  for (var j0 = 0; j0 < K; j0++) {
+    var f0 = 440 * Math.pow(2, (cand[j0] - 69) / 12);
+    var row0 = [];
+    var harms0 = [1, 2, 3, 4];
+    for (var h0 = 0; h0 < harms0.length; h0++) {
+      var target0 = f0 * harms0[h0], bi0 = 0, bestD0 = 1e9;
+      for (var i0 = 0; i0 < freqs.length; i0++) { var d0 = Math.abs(freqs[i0] - target0); if (d0 < bestD0) { bestD0 = d0; bi0 = i0; } }
+      row0.push(bi0);
+    }
+    binIdx.push(row0);
+  }
+  var mags = [], energy = [], t;
+  for (t = 0; t < nframes; t++) {
+    var re = new Float64Array(win), im = new Float64Array(win);
+    for (var i = 0; i < win; i++) {
+      var w = 0.5 * (1 - Math.cos(2 * Math.PI * i / (win - 1)));
+      re[i] = data[t * hop + i] * w;
+    }
+    fft(re, im);
+    var mag = new Float64Array(win / 2 + 1);
+    for (i = 0; i < mag.length; i++) mag[i] = Math.sqrt(re[i] * re[i] + im[i] * im[i]);
+    var row = new Float64Array(K);
+    for (var j = 0; j < K; j++) {
+      var f = 440 * Math.pow(2, (cand[j] - 69) / 12), s = 0;
+      var harms = [[1, 1.0], [2, 0.5], [3, 0.25], [4, 0.125]];
+      for (var h = 0; h < harms.length; h++) {
+        var bi = binIdx[j][h];
+        var local = 0;
+        for (var q = Math.max(0, bi - 1); q <= Math.min(mag.length - 1, bi + 1); q++) local = Math.max(local, mag[q]);
+        s += harms[h][1] * local;
+      }
+      row[j] = s;
+    }
+    var mx = 0;
+    for (j = 0; j < K; j++) mx = Math.max(mx, row[j]);
+    for (j = 0; j < K; j++) row[j] = row[j] / (mx + 1e-9);
+    mags.push(row);
+    var e = 0, cnt = 0;
+    for (i = 0; i < freqs.length; i++) {
+      if (freqs[i] >= 200 && freqs[i] <= 2000) { e += mag[i] * mag[i]; cnt++; }
+    }
+    energy.push(Math.sqrt(e / Math.max(1, cnt)));
+  }
+  var sorted = energy.slice().sort(function(a, b) { return a - b; });
+  var thr = sorted[Math.floor(0.30 * sorted.length)];
+  var voiced = energy.map(function(e) { return e > thr; });
+  var pen = 0.12;
+  var delta = [], psi = [];
+  for (t = 0; t < nframes; t++) {
+    delta.push(new Float64Array(K).fill(-Infinity));
+    psi.push(new Int32Array(K));
+    for (j = 0; j < K; j++) {
+      if (t === 0) { delta[t][j] = mags[t][j]; continue; }
+      var best = -Infinity, bp = 0;
+      for (var p = 0; p < K; p++) {
+        var v = delta[t - 1][p] - pen * Math.abs(cand[p] - cand[j]);
+        if (v > best) { best = v; bp = p; }
+      }
+      delta[t][j] = mags[t][j] + best; psi[t][j] = bp;
+    }
+  }
+  var path = new Int32Array(nframes);
+  var last = 0, lv = -Infinity;
+  for (j = 0; j < K; j++) if (delta[nframes - 1][j] > lv) { lv = delta[nframes - 1][j]; last = j; }
+  path[nframes - 1] = last;
+  for (t = nframes - 2; t >= 0; t--) path[t] = psi[t + 1][path[t + 1]];
+  var raw = [];
+  for (t = 0; t < nframes; t++) {
+    if (!voiced[t]) continue;
+    var tt = t * hop / sampleRate, mm = cand[path[t]];
+    if (raw.length && raw[raw.length - 1][1] === mm && tt - raw[raw.length - 1][2] < 0.35) {
+      raw[raw.length - 1][2] = tt;
+    } else {
+      raw.push([tt, mm, tt]);
+    }
+  }
+  var out = [];
+  for (var r = 0; r < raw.length; r++) {
+    if (out.length && (raw[r][2] - raw[r][0]) < 0.15) { out[out.length - 1][2] = raw[r][2]; }
+    else { out.push([raw[r][0], raw[r][1], raw[r][2]]); }
+  }
+  return out.map(function(rr) { return { name: noteName(rr[1]), t: Math.round(rr[0] * 10) / 10, midi: rr[1] }; });
+}
+
+function showTokens(tokens, label, seconds) {
+  currentTokens = tokens; currentLabel = label;
+  tokensEl.innerHTML = "";
+  var counts = {};
+  tokens.forEach(function(tk){
+    counts[tk.name] = (counts[tk.name] || 0) + 1;
+    var s = document.createElement("span");
+    s.className = "tok"; s.textContent = tk.name + " @" + tk.t.toFixed(1) + "s";
+    tokensEl.appendChild(s);
+  });
+  var top = "-", topN = 0;
+  Object.keys(counts).forEach(function(k){ if (counts[k] > topN) { topN = counts[k]; top = k; } });
+  var midis = tokens.map(function(tk){ return tk.midi; });
+  var range = tokens.length ? noteName(Math.min.apply(null, midis)) + " to " + noteName(Math.max.apply(null, midis)) : "-";
+  statsEl.innerHTML = "<span>Tokens: <b>" + tokens.length + "</b></span><span>Most active: <b>" + top + " (" + topN + ")</b></span><span>Range: <b>" + range + "</b></span><span>Length: <b>" + seconds.toFixed(2) + "s</b></span>";
+  listEl.textContent = tokens.map(function(tk){ return tk.name + "@" + tk.t.toFixed(1) + "s"; }).join(" ");
+  copyBtn.disabled = false; saveBtn.disabled = false;
+  statusEl.textContent = label + ": " + tokens.length + " tokens.";
+}
+
+function parseTokenString(str) {
+  return str.split(/\s+/).map(function(part){
+    var m = part.match(/^([A-G][#b]?)@([\d.]+)s$/);
+    if (!m) return null;
+    var idx = NAMES.indexOf(m[1]);
+    return { name: m[1], t: parseFloat(m[2]), midi: 60 + idx };
+  }).filter(Boolean);
+}
+
+drop.addEventListener("click", function(){ fileInput.click(); });
+drop.addEventListener("dragover", function(e){ e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", function(){ drop.classList.remove("over"); });
+drop.addEventListener("drop", function(e){
+  e.preventDefault(); drop.classList.remove("over");
+  if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", function(){
+  if (fileInput.files.length) loadFile(fileInput.files[0]);
+});
+
+function loadFile(f) {
+  statusEl.textContent = "Decoding " + f.name + "...";
+  var ctx = new (window.AudioContext || window.webkitAudioContext)();
+  f.arrayBuffer().then(function(buf){ return ctx.decodeAudioData(buf); }).then(function(decoded){
+    sr = decoded.sampleRate;
+    var ch = decoded.getChannelData(0);
+    audio = ch;
+    statusEl.textContent = "Loaded: " + f.name + " (" + decoded.duration.toFixed(2) + "s, " + sr + " Hz). Hit PING IT.";
+    pingBtn.disabled = false;
+    pingBtn.onclick = function(){
+      statusEl.textContent = "Pinging...";
+      setTimeout(function(){
+        var tokens = trackTokens(audio, sr);
+        if (!tokens.length) { statusEl.textContent = "No pitched line found in the mid range. Try a clearer take."; return; }
+        showTokens(tokens, f.name, decoded.duration);
+      }, 30);
+    };
+  }).catch(function(){ statusEl.textContent = "Could not decode that file. Try a WAV or MP3."; });
+}
+
+document.getElementById("example").addEventListener("click", function(){
+  var which = currentLabel === "TAKE 1" ? TAKE2 : TAKE1;
+  var label = currentLabel === "TAKE 1" ? "TAKE 2" : "TAKE 1";
+  var secs = label === "TAKE 1" ? 19.74 : 17.95;
+  showTokens(parseTokenString(which), label, secs);
+});
+
+copyBtn.addEventListener("click", function(){
+  var text = currentTokens.map(function(tk){ return tk.name + "@" + tk.t.toFixed(1) + "s"; }).join(" ");
+  navigator.clipboard.writeText(text).then(function(){ statusEl.textContent = "Tokens copied."; });
+});
+saveBtn.addEventListener("click", function(){
+  var text = currentLabel + "\n" + currentTokens.map(function(tk){ return tk.name + "@" + tk.t.toFixed(1) + "s"; }).join(" ");
+  var blob = new Blob([text], { type: "text/plain" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "token-sonar-" + currentLabel.toLowerCase().replace(/\s+/g, "-") + ".txt";
+  a.click();
+});
+</script>
+</body>
+</html>
