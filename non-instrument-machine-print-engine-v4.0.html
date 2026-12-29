@@ -1,0 +1,2685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NON-INSTRUMENT MACHINE PRINT ENGINE v4.0 ([!q]uiet / !rogue)</title>
+  <style>
+    /* =========================================================================
+       NON-INSTRUMENT MACHINE PRINT ENGINE v4.0 - INDUSTRIAL RACKMOUNT TOKENS
+       ========================================================================= */
+    :root {
+      --bg-obsidian: #090a0d;
+      --bg-panel: #11131a;
+      --bg-panel-2: #171a24;
+      --bg-inset: #06070a;
+      --border: #262b3b;
+      --border-hi: #3a4259;
+      --amber: #ffb000;
+      --amber-dim: rgba(255, 176, 0, 0.16);
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.14);
+      --crimson: #ff3355;
+      --crimson-dim: rgba(255, 51, 85, 0.18);
+      --green: #39ff14;
+      --green-dim: rgba(57, 255, 20, 0.14);
+      --text: #e6ecf5;
+      --text-dim: #7f8ca3;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --r: 8px;
+      --r-sm: 5px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.025) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.4;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================================
+       SHELL & RACKMOUNT HEADER
+       ========================================================================= */
+    .shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topbar {
+      background: linear-gradient(180deg, var(--bg-panel-2), var(--bg-panel));
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      flex-shrink: 0;
+    }
+
+    .led.running {
+      background: var(--amber);
+      box-shadow: 0 0 14px var(--amber);
+      animation: blink 0.65s infinite alternate;
+    }
+
+    @keyframes blink {
+      from { opacity: 0.6; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1.2); }
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 13.5px;
+      letter-spacing: 1px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .brand h1 .c-cy { color: var(--cyan); }
+    .brand h1 .c-cr { color: var(--crimson); }
+
+    .tele-pill {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .tele-pill strong { color: var(--cyan); }
+    .tele-pill strong.am { color: var(--amber); }
+    .tele-pill strong.gr { color: var(--green); }
+
+    .transport-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .vol-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 4px 8px;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .vol-wrap input { width: 70px; margin: 0; accent-color: var(--cyan); }
+
+    /* Workspace Tabs */
+    .view-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 8px;
+    }
+
+    .vtab {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      border-radius: var(--r-sm);
+      padding: 6px 11px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .vtab:hover { color: #fff; border-color: var(--border-hi); }
+    .vtab.active {
+      background: var(--cyan-dim);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+    }
+
+    /* =========================================================================
+       CONSOLE GRID & MODULE PANELS
+       ========================================================================= */
+    .console-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr 0.95fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .console-grid.single-view {
+      grid-template-columns: 1fr;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1180px) {
+      .console-grid { grid-template-columns: 1fr 1fr; }
+      .span-2-md { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 780px) {
+      .console-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .panel.hidden { display: none !important; }
+
+    .p-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 6px;
+    }
+
+    .p-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .p-title.am { color: var(--amber); }
+    .p-title.cr { color: var(--crimson); }
+    .p-title.gr { color: var(--green); }
+
+    /* =========================================================================
+       CONTROLS & BUTTONS
+       ========================================================================= */
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .row-b { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+
+    .cg { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 95px; }
+    .lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--bg-panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--cyan); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 5px;
+      margin: 3px 0;
+    }
+
+    .btn {
+      background: var(--bg-panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.12s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 30px;
+      user-select: none;
+    }
+    .btn:hover { border-color: var(--cyan); background: rgba(0, 229, 255, 0.08); }
+    .btn:active { transform: translateY(1px); }
+    .btn.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+    .btn.am { border-color: rgba(255, 176, 0, 0.4); color: var(--amber); }
+    .btn.am:hover, .btn.am.active { background: var(--amber-dim); border-color: var(--amber); }
+    .btn.gr { border-color: rgba(57, 255, 20, 0.4); color: var(--green); }
+    .btn.gr:hover, .btn.gr.active { background: var(--green-dim); border-color: var(--green); }
+    .btn.cr { border-color: rgba(255, 51, 85, 0.45); color: var(--crimson); }
+    .btn.cr:hover, .btn.cr.active { background: var(--crimson-dim); border-color: var(--crimson); }
+
+    .btn.panic { background: rgba(255, 51, 85, 0.22); border-color: var(--crimson); color: #fff; }
+    .btn.panic:hover { background: var(--crimson); box-shadow: 0 0 14px rgba(255, 51, 85, 0.55); }
+
+    .btn.play-main { background: var(--green-dim); border-color: var(--green); color: var(--green); min-width: 96px; }
+    .btn.play-main.playing { background: var(--crimson-dim); border-color: var(--crimson); color: var(--crimson); }
+
+    .btn.print-job {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(255, 176, 0, 0.22));
+      border-color: var(--cyan);
+      color: #fff;
+      flex: 1;
+      min-height: 36px;
+    }
+
+    .btn.rec-live.recording {
+      background: var(--crimson);
+      border-color: #fff;
+      color: #fff;
+      animation: recPulse 0.8s infinite ease-in-out;
+    }
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 8px var(--crimson); }
+      50% { box-shadow: 0 0 22px var(--crimson); }
+    }
+
+    .btn-xs { padding: 3px 7px; min-height: 24px; font-size: 9.5px; }
+
+    .chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .chk input { accent-color: var(--amber); width: 13px; height: 13px; cursor: pointer; }
+
+    /* =========================================================================
+       SONG VAULT (64 PATTERNS)
+       ========================================================================= */
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .cpill {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cpill:hover { color: #fff; }
+    .cpill.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+
+    .song-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+    .song-grid::-webkit-scrollbar { width: 5px; }
+    .song-grid::-webkit-scrollbar-track { background: var(--bg-inset); }
+    .song-grid::-webkit-scrollbar-thumb { background: #333c52; border-radius: 3px; }
+
+    .scard {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 5px 7px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 0.1s;
+    }
+    .scard:hover { border-color: var(--cyan); }
+    .scard.active { background: var(--cyan-dim); border-color: var(--cyan); }
+    .scard.slot-b { border-color: var(--amber); box-shadow: inset 0 0 8px rgba(255, 176, 0, 0.22); }
+    .scard-name { font-size: 10.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .scard-meta { font-size: 9px; color: var(--text-dim); display: flex; justify-content: space-between; }
+
+    .sub-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* =========================================================================
+       MACHINE MUSIC DECK (16-STEP MATRIX, TURING REGISTER, EUCLIDEAN)
+       ========================================================================= */
+    .matrix-16 {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 3px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 6px;
+    }
+
+    .mcell {
+      height: 26px;
+      border-radius: 3px;
+      border: 1px solid #222736;
+      background: #10131b;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.08s;
+    }
+    .mcell.beat { border-top: 2px solid rgba(0, 229, 255, 0.35); }
+    .mcell.gate { background: rgba(255, 176, 0, 0.42); border-color: var(--amber); }
+    .mcell.accent { background: rgba(255, 51, 85, 0.65); border-color: var(--crimson); }
+    .mcell.playhead {
+      box-shadow: 0 0 10px var(--cyan), inset 0 0 6px #fff;
+      border-color: var(--cyan);
+    }
+
+    /* 16-Bit Turing Register LEDs */
+    .turing-row {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 3px;
+    }
+    .tbit {
+      height: 20px;
+      border-radius: 3px;
+      background: #0c0e14;
+      border: 1px solid #242938;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #465066;
+      cursor: pointer;
+    }
+    .tbit.on {
+      background: var(--green-dim);
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 8px rgba(57, 255, 20, 0.28);
+    }
+
+    /* Euclidean Step Bar */
+    .euc-bar {
+      display: flex;
+      gap: 3px;
+      height: 16px;
+      background: #0a0c11;
+      padding: 2px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .euc-step {
+      flex: 1;
+      border-radius: 2px;
+      background: #181c27;
+    }
+    .euc-step.pulse { background: var(--cyan); box-shadow: 0 0 6px rgba(0, 229, 255, 0.4); }
+    .euc-step.now { outline: 1px solid #fff; }
+
+    /* =========================================================================
+       XY KAOSPAD CANVAS
+       ========================================================================= */
+    .pad-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 210px;
+      max-height: 320px;
+      background: var(--bg-inset);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      border-radius: var(--r-sm);
+      overflow: hidden;
+      box-shadow: inset 0 0 28px rgba(0, 229, 255, 0.08);
+    }
+
+    #kaosPad {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .pad-hud {
+      position: absolute;
+      left: 8px; right: 8px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 10px;
+      text-shadow: 0 1px 5px #000;
+    }
+    .pad-hud.top { top: 6px; }
+    .pad-hud.bot { bottom: 5px; color: var(--text-dim); }
+
+    /* =========================================================================
+       PRINT SPOOLER & SUNO PROMPT PRINTER
+       ========================================================================= */
+    .spool-tray {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .spool-item {
+      background: var(--bg-inset);
+      border: 1px solid var(--amber);
+      border-radius: var(--r-sm);
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .spool-item audio { width: 100%; height: 30px; }
+
+    .prompt-ta {
+      width: 100%;
+      min-height: 76px;
+      background: var(--bg-inset);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 8px 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      resize: vertical;
+      outline: none;
+    }
+    .prompt-ta:focus { border-color: var(--cyan); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background: #141824;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: var(--r-sm);
+      font-size: 11px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.16s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- TOP RACKMOUNT HEADER -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="led" id="masterLed"></div>
+          <h1>NON-INSTRUMENT <span class="c-cy">MACHINE PRINT ENGINE v4.0</span> <span class="c-cr">([!q]uiet / !rogue)</span></h1>
+        </div>
+
+        <div class="tele-pill">
+          <span>BPM: <strong class="am" id="hdrBpm">136</strong></span>
+          <span>KEY: <strong id="hdrKey">B Minor</strong></span>
+          <span>LIVE: <strong class="gr" id="hdrHz">-- Hz</strong></span>
+        </div>
+
+        <div class="transport-bar">
+          <div class="vol-wrap">
+            <span>VOL</span>
+            <input type="range" id="masterVol" min="0" max="1" step="0.01" value="0.85" />
+          </div>
+          <button class="btn play-main" id="btnPlay">▶ PLAY</button>
+          <button class="btn panic" id="btnPanic">■ PANIC</button>
+        </div>
+      </div>
+
+      <nav class="view-tabs" id="viewTabs">
+        <button class="vtab active" data-view="all">ALL CONSOLE</button>
+        <button class="vtab" data-view="vault">SONG VAULT (64)</button>
+        <button class="vtab" data-view="machine">MACHINE DECK</button>
+        <button class="vtab" data-view="kaospad">XY KAOSPAD</button>
+        <button class="vtab" data-view="spooler">PRINT SPOOLER</button>
+      </nav>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="console-grid" id="consoleGrid">
+
+      <!-- ===================================================================
+           PANEL 1: BAKED-IN SONG VAULT (64 ICONIC PATTERNS) + A/B COLLIDER
+           =================================================================== -->
+      <section class="panel" data-panel="vault">
+        <div class="p-head">
+          <span class="p-title am">1. SONG VAULT (64 BAKED PATTERNS)</span>
+          <button class="btn btn-xs am" id="btnRandSong">🎲 RANDOM</button>
+        </div>
+
+        <input type="text" id="songSearch" placeholder="Search 64 songs (sandstorm, sax, doom, bach, imperial)..." />
+
+        <div class="cat-pills" id="catPills">
+          <button class="cpill active" data-cat="ALL">ALL (64)</button>
+          <button class="cpill" data-cat="RAVE & TRANCE">RAVE (10)</button>
+          <button class="cpill" data-cat="GAMING & 8-BIT">GAMING (10)</button>
+          <button class="cpill" data-cat="CLASSICAL & OPERA">CLASSICAL (10)</button>
+          <button class="cpill" data-cat="CINEMA & SCI-FI">CINEMA (8)</button>
+          <button class="cpill" data-cat="MEME & INTERNET">MEME (8)</button>
+          <button class="cpill" data-cat="SYNTH, ROCK & BRASS">SYNTH/ROCK (10)</button>
+          <button class="cpill" data-cat="INDUSTRIAL & MACHINE">INDUSTRIAL (8)</button>
+        </div>
+
+        <div class="song-grid" id="songGrid"></div>
+
+        <!-- A/B COLLIDER -->
+        <div class="sub-box">
+          <div class="row-b">
+            <span class="p-title am" style="font-size:10px;">⚡ A/B PATTERN COLLIDER</span>
+            <button class="btn btn-xs am" id="btnCollide">COLLIDE: OFF</button>
+          </div>
+          <div class="row">
+            <div class="cg">
+              <label class="lbl" for="selSlotB">SLOT B SOURCE</label>
+              <select id="selSlotB"></select>
+            </div>
+            <div class="cg" style="max-width:86px;">
+              <label class="lbl" for="selAltBars">SWITCH</label>
+              <select id="selAltBars">
+                <option value="2" selected>2 BARS</option>
+                <option value="1">1 BAR</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-b">
+            <label class="chk"><input type="checkbox" id="chkAutoKey" checked /> AUTO-MATCH KEY</label>
+            <div class="row" id="multBtns" style="gap:3px;">
+              <button class="btn btn-xs" data-mult="0.5">1/2x</button>
+              <button class="btn btn-xs active" data-mult="1">1x</button>
+              <button class="btn btn-xs" data-mult="2">2x</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           PANEL 2: DUAL NON-INSTRUMENT PRINT HEADS + MACHINE MUSIC DECK
+           =================================================================== -->
+      <section class="panel" data-panel="machine">
+        <div class="p-head">
+          <span class="p-title gr">2. NON-INSTRUMENT PRINT HEADS &amp; MACHINE DECK</span>
+          <button class="btn btn-xs gr" id="btnRandHeads">🎲 RANDOMIZE HEADS</button>
+        </div>
+
+        <!-- Dual Print Heads + Mechanical Clock -->
+        <div class="sub-box">
+          <div class="row">
+            <div class="cg">
+              <label class="lbl" for="selHeadA">PRINT HEAD A (LEAD)</label>
+              <select id="selHeadA"></select>
+            </div>
+            <div class="cg">
+              <label class="lbl" for="selHeadB">PRINT HEAD B (SUB/SLOT B)</label>
+              <select id="selHeadB"></select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="cg">
+              <div class="row-b">
+                <span class="lbl">HEAD B MIX</span>
+                <span class="lbl" id="headBMixLbl" style="color:var(--amber);">45%</span>
+              </div>
+              <input type="range" id="headBMix" min="0" max="1" step="0.01" value="0.45" />
+            </div>
+            <div class="cg">
+              <label class="lbl" for="selMechClock">MECHANICAL CLOCK LANE</label>
+              <select id="selMechClock">
+                <option value="off">OFF (SILENT CLOCK)</option>
+                <option value="solenoid" selected>SOLENOID + NAILGUN</option>
+                <option value="carriage">PRINTER CARRIAGE</option>
+                <option value="hydraulic">HYDRAULIC FACTORY</option>
+                <option value="euclidean">EUCLIDEAN MATRIX</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Source Mode & BPM -->
+        <div class="row-b">
+          <div class="row" id="srcModeBtns" style="gap:4px;">
+            <span class="lbl">SOURCE:</span>
+            <button class="btn btn-xs active" data-src="song">SONG</button>
+            <button class="btn btn-xs" data-src="machine">MACHINE ONLY</button>
+            <button class="btn btn-xs" data-src="hybrid">HYBRID COLLIDE</button>
+          </div>
+          <div class="row" style="gap:4px;min-width:140px;">
+            <span class="lbl">BPM</span>
+            <input type="range" id="bpmSlider" min="55" max="195" value="136" style="width:90px;" />
+            <span class="lbl" id="bpmVal" style="color:var(--amber);min-width:26px;">136</span>
+          </div>
+        </div>
+
+        <!-- 16-Step Visual Matrix Sequencer -->
+        <div>
+          <div class="row-b" style="margin-bottom:4px;">
+            <span class="lbl">16-STEP MATRIX (CLICK: OFF → GATE → ACCENT)</span>
+            <div class="row" style="gap:3px;">
+              <button class="btn btn-xs" id="btnMatClear">CLR</button>
+              <button class="btn btn-xs" id="btnMatFill">FILL</button>
+              <button class="btn btn-xs" id="btnMatShiftL">&lt;&lt;</button>
+              <button class="btn btn-xs" id="btnMatShiftR">&gt;&gt;</button>
+              <button class="btn btn-xs" id="btnMatInvert">INV</button>
+            </div>
+          </div>
+          <div class="matrix-16" id="matrix16"></div>
+        </div>
+
+        <!-- 16-Bit Turing Machine Shift Register -->
+        <div class="sub-box">
+          <div class="row-b">
+            <span class="p-title gr" style="font-size:10px;">16-BIT TURING SHIFT REGISTER</span>
+            <div class="row" style="gap:4px;">
+              <button class="btn btn-xs gr" id="btnXor">XOR LOGIC</button>
+              <button class="btn btn-xs" id="btnSeedRand">SEED RAND</button>
+            </div>
+          </div>
+          <div class="turing-row" id="turingRow"></div>
+          <div class="row">
+            <div class="cg">
+              <div class="row-b">
+                <span class="lbl">MUTATE PROB</span>
+                <span class="lbl" id="mutProbLbl" style="color:var(--green);">15%</span>
+              </div>
+              <input type="range" id="mutProb" min="0" max="100" value="15" />
+            </div>
+            <div class="cg" style="max-width:74px;">
+              <label class="lbl" for="selRootKey">KEY</label>
+              <select id="selRootKey"></select>
+            </div>
+            <div class="cg">
+              <label class="lbl" for="selScaleLock">SCALE LOCK</label>
+              <select id="selScaleLock">
+                <option value="minor" selected>Minor</option>
+                <option value="major">Major</option>
+                <option value="dorian">Dorian</option>
+                <option value="phrygianDom">Phrygian Dom</option>
+                <option value="harmMinor">Harmonic Minor</option>
+                <option value="pentatonic">Pentatonic</option>
+                <option value="wholeTone">Whole Tone</option>
+                <option value="chromatic">Chromatic</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Euclidean Rhythm Generator (Bjorklund) -->
+        <div class="sub-box">
+          <div class="row-b">
+            <span class="p-title" style="font-size:10px;">EUCLIDEAN RHYTHM GENERATOR (BJORKLUND)</span>
+            <label class="chk"><input type="checkbox" id="chkEucGate" /> GATE MELODY</label>
+          </div>
+          <div class="euc-bar" id="eucBar"></div>
+          <div class="row">
+            <div class="cg">
+              <div class="row-b"><span class="lbl">PULSES</span><span class="lbl" id="eucPLbl">5</span></div>
+              <input type="range" id="eucP" min="1" max="16" value="5" />
+            </div>
+            <div class="cg">
+              <div class="row-b"><span class="lbl">STEPS</span><span class="lbl" id="eucSLbl">16</span></div>
+              <input type="range" id="eucS" min="4" max="16" value="16" />
+            </div>
+            <div class="cg">
+              <div class="row-b"><span class="lbl">ROTATE</span><span class="lbl" id="eucRLbl">0</span></div>
+              <input type="range" id="eucR" min="0" max="15" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Machine Telemetry -->
+        <div class="row-b" style="background:var(--bg-inset);border:1px solid var(--border);border-radius:5px;padding:6px 8px;font-size:10px;">
+          <span>REG: <strong id="telBin" style="color:var(--green);">1011001010011010</strong></span>
+          <span>NOTE: <strong id="telMidi" style="color:var(--cyan);">--</strong></span>
+          <span>HEADS: <strong id="telHeads" style="color:var(--amber);">FLOPPY + TESLA</strong></span>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           PANEL 3: LIVE XY KAOSPAD + PRINT SPOOLER (.WAV & SUNO PRINTER)
+           =================================================================== -->
+      <div class="span-2-md" style="display:flex;flex-direction:column;gap:10px;">
+        <!-- XY KAOSPAD -->
+        <section class="panel" data-panel="kaospad">
+          <div class="p-head">
+            <span class="p-title">3. LIVE XY KAOSPAD // OSCILLOSCOPE</span>
+            <button class="btn btn-xs" id="btnPadHold">HOLD: OFF</button>
+          </div>
+
+          <div class="pad-wrap" id="padWrap">
+            <canvas id="kaosPad"></canvas>
+            <div class="pad-hud top">
+              <span id="padModeLbl" style="color:var(--cyan);font-weight:700;">STOPPED: PLAY HEAD A</span>
+              <span id="padXY" style="color:var(--amber);">X:50% Y:50%</span>
+            </div>
+            <div class="pad-hud bot">
+              <span id="padFxLbl">FX: FILTER + RES</span>
+              <span id="padGateLbl">GATE: OPEN</span>
+            </div>
+          </div>
+
+          <div class="row" id="fxBtns" style="gap:4px;">
+            <button class="btn btn-xs active" data-fx="filter">FILTER+RES</button>
+            <button class="btn btn-xs" data-fx="crush">VOLT SAG</button>
+            <button class="btn btn-xs" data-fx="stutter">KP3 STUTTER</button>
+            <button class="btn btn-xs" data-fx="warp">TAPE WARP</button>
+            <button class="btn btn-xs" data-fx="delay">DELAY THROW</button>
+          </div>
+        </section>
+
+        <!-- PRINT SPOOLER -->
+        <section class="panel" data-panel="spooler">
+          <div class="p-head">
+            <span class="p-title cr">4. PRINT SPOOLER (16-BIT PCM .WAV)</span>
+            <div class="row" style="gap:3px;">
+              <button class="btn btn-xs active" id="btnSr44">44.1k SUNO</button>
+              <button class="btn btn-xs" id="btnSr48">48k KP3+</button>
+            </div>
+          </div>
+
+          <div class="row-b">
+            <div class="row" id="loopBtns" style="gap:3px;">
+              <span class="lbl">LOOPS:</span>
+              <button class="btn btn-xs active" data-loops="1">1x</button>
+              <button class="btn btn-xs" data-loops="2">2x</button>
+              <button class="btn btn-xs" data-loops="4">4x</button>
+            </div>
+            <label class="chk"><input type="checkbox" id="chkNorm" checked /> NORM -1dB</label>
+            <label class="chk"><input type="checkbox" id="chkIncClock" checked /> MECH CLOCK</label>
+          </div>
+
+          <div class="row">
+            <button class="btn print-job" id="btnPrintWav">🖨 PRINT JOB → .WAV</button>
+            <button class="btn cr rec-live" id="btnRecLive" style="min-height:36px;">● REC LIVE</button>
+          </div>
+
+          <!-- Preview-Safe Spool Tray -->
+          <div class="spool-tray" id="spoolTray">
+            <div class="lbl" style="text-align:center;padding:6px;border:1px dashed var(--border);border-radius:4px;">
+              SPOOL TRAY EMPTY — CLICK "PRINT JOB → .WAV" OR "● REC LIVE"
+            </div>
+          </div>
+
+          <!-- Zero-Instrument Suno Prompt Printer -->
+          <div class="p-head" style="margin-top:2px;">
+            <span class="p-title am" style="font-size:10px;">ZERO-INSTRUMENT SUNO PROMPT PRINTER</span>
+            <div class="row" style="gap:4px;">
+              <button class="btn btn-xs" id="btnCopyPrompt">COPY</button>
+              <button class="btn btn-xs am" id="btnMutatePrompt">⚡ !rogue MUTATE</button>
+              <button class="btn btn-xs" id="btnExportTxt">⬇ .TXT</button>
+            </div>
+          </div>
+          <textarea id="sunoPrompt" class="prompt-ta" spellcheck="false"></textarea>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================================
+         1. MUSIC THEORY, SCALES & 16 NON-INSTRUMENT PRINT HEADS
+         ========================================================================= */
+      const NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+
+      const SCALES = {
+        minor:       [0, 2, 3, 5, 7, 8, 10],
+        major:       [0, 2, 4, 5, 7, 9, 11],
+        dorian:      [0, 2, 3, 5, 7, 9, 10],
+        phrygianDom: [0, 1, 4, 5, 7, 8, 10],
+        harmMinor:   [0, 2, 3, 5, 7, 8, 11],
+        pentatonic:  [0, 3, 5, 7, 10],
+        wholeTone:   [0, 2, 4, 6, 8, 10],
+        chromatic:   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+      };
+
+      const PRINT_HEADS = [
+        { id: "floppy",    name: "01. FLOPPY STEPPER (3.5\" FDD)", desc: "3.5-inch floppy disk stepper motor chassis buzz" },
+        { id: "tesla",     name: "02. TESLA COIL ARC",            desc: "high-voltage singing Tesla coil plasma arc" },
+        { id: "modem",     name: "03. 56K DIAL-UP MODEM",         desc: "56k dial-up modem FSK carrier chirp" },
+        { id: "dotmatrix", name: "04. DOT-MATRIX PRINTHEAD",      desc: "9-pin dot-matrix impact printer screech" },
+        { id: "fax",       name: "05. FAX HANDSHAKE",             desc: "syncopated fax machine carrier squeal" },
+        { id: "mri",       name: "06. MRI COIL KNOCK",            desc: "hollow MRI gradient-coil magnetic knock" },
+        { id: "geiger",    name: "07. GEIGER COUNTER",            desc: "pitched Geiger-Muller radiation click-train" },
+        { id: "sonar",     name: "08. SUBMARINE SONAR",           desc: "resonant submarine hull sonar ping" },
+        { id: "welder",    name: "09. ARC WELDER",                desc: "molten industrial arc welder sputter" },
+        { id: "crt",       name: "10. CRT FLYBACK",               desc: "CRT flyback transformer horizontal scan whine" },
+        { id: "barcode",   name: "11. BARCODE SCANNER",           desc: "checkout laser barcode scanner piezo beep" },
+        { id: "hydraulic", name: "12. HYDRAULIC PRESS",           desc: "pneumatic hydraulic press steel groan" },
+        { id: "microwave", name: "13. MICROWAVE HUM",             desc: "saturated microwave oven transformer hum" },
+        { id: "turbine",   name: "14. 1U SERVER TURBINE",         desc: "1U rackmount server turbine fan whine" },
+        { id: "vhs",       name: "15. VHS TAPE CHEW",             desc: "warped VHS cassette tape chew flutter" },
+        { id: "toy",       name: "16. CIRCUIT-BENT TOY",          desc: "circuit-bent glitchy plastic voicebox" }
+      ];
+
+      /* =========================================================================
+         2. BAKED-IN SONG VAULT — 64 ICONIC FAMOUS PATTERNS
+            Stored as compact arrays of [midiNote, durationIn16thSteps] (0 = rest)
+         ========================================================================= */
+      const mkSong = (id, name, cat, bpm, root, scale, seq) => ({ id, name, cat, bpm, root, scale, seq });
+
+      const SONGS = [
+        // --- RAVE & TRANCE (10) ---
+        mkSong("sandstorm", "Sandstorm (Darude)", "RAVE & TRANCE", 136, 11, "minor", [
+          [71,1],[71,1],[71,1],[71,1],[71,2],[71,1],[71,1],[71,1],[71,1],[71,1],[71,1],[71,2],
+          [76,1],[76,1],[76,1],[76,1],[76,1],[76,1],[76,2],[74,1],[74,1],[74,1],[74,1],[74,1],[74,1],[74,2],[69,1],[69,1]
+        ]),
+        mkSong("epic_sax", "Epic Sax Guy (Run Away)", "RAVE & TRANCE", 130, 3, "dorian", [
+          [70,3],[70,3],[70,2],[70,2],[68,2],[70,4],[70,3],[70,3],[70,2],[70,2],[68,2],[70,4],
+          [70,3],[73,3],[70,2],[68,2],[66,2],[63,4],[0,2],[63,2],[65,2],[66,2],[63,8]
+        ]),
+        mkSong("kernkraft", "Zombie Nation (Kernkraft 400)", "RAVE & TRANCE", 140, 5, "minor", [
+          [72,2],[75,2],[77,4],[72,2],[75,2],[77,4],[79,3],[77,2],[75,2],[72,3],[70,2],[72,4]
+        ]),
+        mkSong("better_off", "Better Off Alone", "RAVE & TRANCE", 137, 8, "minor", [
+          [71,4],[68,4],[71,4],[71,4],[68,4],[66,4],[75,2],[75,2],[73,4],
+          [71,4],[68,4],[71,4],[71,4],[68,4],[66,4],[76,2],[76,2],[75,4]
+        ]),
+        mkSong("blue_dabadee", "Blue (Da Ba Dee)", "RAVE & TRANCE", 128, 7, "minor", [
+          [67,2],[70,2],[72,2],[67,2],[75,2],[77,2],[74,2],[70,2],
+          [72,2],[67,2],[65,2],[67,2],[74,2],[75,2],[72,4]
+        ]),
+        mkSong("children", "Children (Robert Miles)", "RAVE & TRANCE", 138, 5, "minor", [
+          [65,6],[68,2],[72,4],[70,4],[68,6],[65,2],[63,4],[65,4],
+          [65,6],[68,2],[72,4],[75,4],[74,6],[72,2],[70,8]
+        ]),
+        mkSong("insomnia", "Insomnia (Faithless)", "RAVE & TRANCE", 127, 11, "minor", [
+          [59,2],[59,2],[62,2],[66,2],[62,2],[59,2],[61,2],[64,2],
+          [59,2],[59,2],[62,2],[66,2],[67,2],[66,2],[64,2],[61,2]
+        ]),
+        mkSong("levels", "Levels (Avicii)", "RAVE & TRANCE", 126, 1, "minor", [
+          [73,2],[71,2],[68,2],[64,2],[0,2],[64,2],[66,2],[68,2],
+          [68,2],[66,2],[64,2],[61,2],[0,2],[64,2],[66,2],[68,2]
+        ]),
+        mkSong("satisfaction", "Satisfaction (Benny Benassi)", "RAVE & TRANCE", 130, 11, "phrygianDom", [
+          [47,4],[47,2],[48,2],[50,4],[48,2],[47,2],[47,4],[47,2],[48,2],[52,4],[50,4]
+        ]),
+        mkSong("castles_sky", "Castles in the Sky", "RAVE & TRANCE", 138, 10, "minor", [
+          [70,2],[73,2],[77,4],[75,2],[73,2],[72,4],[70,2],[73,2],[77,4],[80,4],[77,4]
+        ]),
+
+        // --- GAMING & 8-BIT (10) ---
+        mkSong("megalovania", "Megalovania", "GAMING & 8-BIT", 120, 2, "minor", [
+          [62,1],[62,1],[74,2],[69,3],[68,2],[67,2],[65,2],[62,1],[65,1],[67,1],
+          [60,1],[60,1],[74,2],[69,3],[68,2],[67,2],[65,2],[62,1],[65,1],[67,1]
+        ]),
+        mkSong("tetris", "Tetris (Korobeiniki)", "GAMING & 8-BIT", 140, 4, "minor", [
+          [76,4],[71,2],[72,2],[74,4],[72,2],[71,2],[69,4],[69,2],[72,2],[76,4],[74,2],[72,2],
+          [71,6],[72,2],[74,4],[76,4],[72,4],[69,4],[69,8]
+        ]),
+        mkSong("mario", "Super Mario Overworld", "GAMING & 8-BIT", 100, 0, "major", [
+          [76,1],[76,2],[76,2],[72,1],[76,2],[79,4],[67,4],
+          [72,3],[67,3],[64,3],[69,2],[71,2],[70,1],[69,2]
+        ]),
+        mkSong("zelda", "Zelda Overworld", "GAMING & 8-BIT", 125, 10, "major", [
+          [70,4],[65,6],[70,1],[70,1],[72,1],[74,1],[75,2],[77,6],
+          [77,2],[77,2],[78,2],[80,2],[82,8]
+        ]),
+        mkSong("doom_e1m1", "Doom E1M1 (At Doom's Gate)", "GAMING & 8-BIT", 148, 4, "phrygianDom", [
+          [52,1],[52,1],[64,1],[52,1],[52,1],[62,1],[52,1],[52,1],[60,1],[52,1],[52,1],[58,1],[52,1],[52,1],[59,1],[60,1]
+        ]),
+        mkSong("halo", "Halo Theme", "GAMING & 8-BIT", 84, 4, "dorian", [
+          [64,4],[66,2],[67,4],[66,2],[69,4],[67,2],[66,2],[64,6],[0,2],
+          [71,4],[73,2],[74,4],[73,2],[71,4],[69,4],[71,8]
+        ]),
+        mkSong("mortal_kombat", "Mortal Kombat", "GAMING & 8-BIT", 124, 9, "minor", [
+          [69,2],[69,2],[72,2],[69,2],[74,2],[69,2],[76,2],[74,2],
+          [72,2],[72,2],[76,2],[72,2],[79,2],[72,2],[76,2],[72,2]
+        ]),
+        mkSong("pacman", "Pac-Man Intro", "GAMING & 8-BIT", 105, 11, "major", [
+          [59,1],[71,1],[66,1],[63,1],[71,1],[66,1],[63,2],[60,1],[72,1],[67,1],[64,1],[72,1],[67,1],[64,2]
+        ]),
+        mkSong("sonic", "Sonic Green Hill Zone", "GAMING & 8-BIT", 144, 0, "major", [
+          [72,2],[69,2],[72,2],[71,2],[72,2],[71,2],[67,4],
+          [69,2],[76,2],[74,2],[72,2],[71,2],[72,2],[71,2],[67,4]
+        ]),
+        mkSong("lavender", "Lavender Town", "GAMING & 8-BIT", 128, 7, "minor", [
+          [72,4],[79,4],[83,4],[78,4],[72,4],[79,4],[83,4],[78,4]
+        ]),
+
+        // --- CLASSICAL & OPERA (10) ---
+        mkSong("beethoven5", "Beethoven 5th Symphony", "CLASSICAL & OPERA", 108, 0, "minor", [
+          [67,2],[67,2],[67,2],[63,8],[0,2],[65,2],[65,2],[65,2],[62,8],[0,2]
+        ]),
+        mkSong("fur_elise", "Fur Elise", "CLASSICAL & OPERA", 126, 9, "harmMinor", [
+          [76,2],[75,2],[76,2],[75,2],[76,2],[71,2],[74,2],[72,2],[69,4],[60,2],[64,2],[69,2],[71,4],[64,2]
+        ]),
+        mkSong("ode_joy", "Ode to Joy", "CLASSICAL & OPERA", 120, 2, "major", [
+          [66,2],[66,2],[67,2],[69,2],[69,2],[67,2],[66,2],[64,2],
+          [62,2],[62,2],[64,2],[66,2],[66,3],[64,1],[64,4]
+        ]),
+        mkSong("toccata", "Toccata & Fugue in D Minor", "CLASSICAL & OPERA", 116, 2, "harmMinor", [
+          [69,1],[67,1],[69,6],[67,2],[65,2],[64,2],[62,2],[61,2],[62,6],[0,2],
+          [50,2],[53,2],[57,2],[61,2],[62,2],[65,2],[69,4],[62,6]
+        ]),
+        mkSong("valkyries", "Ride of the Valkyries", "CLASSICAL & OPERA", 132, 11, "minor", [
+          [59,3],[62,1],[59,4],[62,4],[66,6],[62,2],[66,4],[71,6],[66,2],[71,4]
+        ]),
+        mkSong("mountain_king", "In the Hall of the Mountain King", "CLASSICAL & OPERA", 128, 11, "minor", [
+          [59,2],[61,2],[62,2],[64,2],[66,2],[62,2],[66,4],[65,2],[61,2],[65,4],[64,2],[60,2],[64,4]
+        ]),
+        mkSong("bumblebee", "Flight of the Bumblebee", "CLASSICAL & OPERA", 150, 9, "chromatic", [
+          [76,1],[75,1],[74,1],[73,1],[72,1],[71,1],[70,1],[69,1],[68,1],[69,1],[70,1],[71,1],[72,1],[73,1],[74,1],[75,1]
+        ]),
+        mkSong("carmen", "Carmen (Habanera)", "CLASSICAL & OPERA", 112, 2, "harmMinor", [
+          [74,3],[73,1],[72,2],[72,2],[71,2],[70,2],[69,2],[69,2],[68,2],[67,2],[65,2],[64,2],[62,4]
+        ]),
+        mkSong("lacrimosa", "Mozart Lacrimosa", "CLASSICAL & OPERA", 76, 2, "harmMinor", [
+          [62,4],[65,2],[64,4],[62,2],[61,4],[62,2],[69,6],[67,4],[65,2],[64,6]
+        ]),
+        mkSong("canon_d", "Pachelbel Canon in D", "CLASSICAL & OPERA", 100, 2, "major", [
+          [66,4],[64,4],[62,4],[61,4],[59,4],[57,4],[59,4],[61,4]
+        ]),
+
+        // --- CINEMA & SCI-FI (8) ---
+        mkSong("imperial", "Imperial March (Star Wars)", "CINEMA & SCI-FI", 104, 7, "minor", [
+          [67,4],[67,4],[67,4],[63,3],[70,1],[67,4],[63,3],[70,1],[67,8],
+          [74,4],[74,4],[74,4],[75,3],[70,1],[66,4],[63,3],[70,1],[67,8]
+        ]),
+        mkSong("duel_fates", "Duel of the Fates", "CINEMA & SCI-FI", 152, 4, "minor", [
+          [64,2],[66,2],[67,2],[66,2],[64,2],[62,2],[64,4],
+          [64,2],[66,2],[67,2],[66,2],[64,2],[62,2],[64,4]
+        ]),
+        mkSong("cantina", "Cantina Band", "CINEMA & SCI-FI", 130, 2, "minor", [
+          [69,2],[74,2],[69,2],[74,2],[69,2],[74,2],[69,2],[68,2],
+          [69,3],[69,1],[68,2],[69,2],[67,2],[66,2],[67,2],[65,2]
+        ]),
+        mkSong("mission_imp", "Mission Impossible (5/4)", "CINEMA & SCI-FI", 168, 7, "minor", [
+          [55,3],[55,3],[58,2],[60,2],[55,3],[55,3],[53,2],[54,2]
+        ]),
+        mkSong("stranger", "Stranger Things Arp", "CINEMA & SCI-FI", 84, 0, "major", [
+          [48,1],[52,1],[55,1],[59,1],[60,1],[59,1],[55,1],[52,1],
+          [48,1],[52,1],[55,1],[59,1],[60,1],[59,1],[55,1],[52,1]
+        ]),
+        mkSong("jaws", "Jaws Theme", "CINEMA & SCI-FI", 118, 4, "chromatic", [
+          [40,6],[41,2],[40,6],[41,2],[40,2],[41,2],[40,2],[41,2],[40,1],[41,1],[40,1],[41,1],[40,1],[41,1],[40,1],[41,1]
+        ]),
+        mkSong("interstellar", "Interstellar (Cornfield Chase)", "CINEMA & SCI-FI", 96, 9, "minor", [
+          [69,2],[76,2],[69,2],[76,2],[71,2],[76,2],[71,2],[76,2],
+          [72,2],[76,2],[72,2],[76,2],[74,2],[76,2],[72,2],[76,2]
+        ]),
+        mkSong("axel_f", "Axel F (Beverly Hills Cop)", "CINEMA & SCI-FI", 118, 5, "minor", [
+          [65,4],[68,3],[65,2],[65,1],[70,2],[65,2],[63,2],
+          [65,4],[72,3],[65,2],[65,1],[73,2],[72,2],[68,2]
+        ]),
+
+        // --- MEME & INTERNET (8) ---
+        mkSong("rickroll", "Never Gonna Give You Up", "MEME & INTERNET", 113, 10, "minor", [
+          [68,2],[70,2],[73,2],[70,2],[77,3],[77,3],[75,4],
+          [68,2],[70,2],[73,2],[70,2],[75,3],[75,3],[73,2],[72,1],[70,1]
+        ]),
+        mkSong("coffin", "Coffin Dance (Astronomia)", "MEME & INTERNET", 126, 6, "minor", [
+          [66,2],[66,2],[73,2],[71,2],[69,2],[68,2],[68,2],[68,2],
+          [71,2],[69,2],[68,2],[66,2],[66,2],[81,1],[80,1],[81,1],[80,1]
+        ]),
+        mkSong("nyan", "Nyan Cat", "MEME & INTERNET", 142, 6, "major", [
+          [75,2],[76,2],[78,4],[83,2],[75,2],[76,2],[78,2],[83,2],[85,2],[87,2],[85,2],[82,2],[83,4]
+        ]),
+        mkSong("crab_rave", "Crab Rave", "MEME & INTERNET", 125, 2, "minor", [
+          [62,2],[70,2],[67,2],[67,2],[62,2],[62,2],[69,2],[65,2],
+          [65,2],[62,2],[62,2],[69,2],[65,2],[65,2],[60,2],[64,2]
+        ]),
+        mkSong("shooting_stars", "Shooting Stars", "MEME & INTERNET", 125, 11, "major", [
+          [75,5],[75,3],[76,3],[71,3],[68,2],[75,5],[75,3],[76,3],[71,3],[68,2]
+        ]),
+        mkSong("giorno", "Giorno's Theme (Il Vento D'Oro)", "MEME & INTERNET", 135, 11, "minor", [
+          [66,3],[62,3],[62,2],[64,2],[65,2],[64,2],[62,2],
+          [61,2],[62,2],[64,2],[66,2],[71,2],[59,2],[61,2],[62,2]
+        ]),
+        mkSong("bad_apple", "Bad Apple!!", "MEME & INTERNET", 138, 3, "minor", [
+          [63,2],[65,2],[66,2],[68,2],[70,4],[75,2],[73,2],[70,4],[63,4],[70,2],[68,2],[66,2],[65,2]
+        ]),
+        mkSong("yakety", "Yakety Sax", "MEME & INTERNET", 158, 7, "major", [
+          [62,2],[67,2],[67,2],[64,2],[62,2],[59,2],[62,2],[67,2],
+          [69,2],[70,2],[71,2],[69,2],[67,2],[64,2],[62,4]
+        ]),
+
+        // --- SYNTH, ROCK & BRASS (10) ---
+        mkSong("sweet_dreams", "Sweet Dreams", "SYNTH, ROCK & BRASS", 126, 0, "minor", [
+          [48,2],[48,2],[51,2],[48,2],[56,2],[48,2],[55,2],[48,2],
+          [44,2],[44,2],[48,2],[44,2],[43,2],[43,2],[47,2],[43,2]
+        ]),
+        mkSong("take_on_me", "Take On Me", "SYNTH, ROCK & BRASS", 168, 9, "major", [
+          [78,2],[78,2],[74,2],[71,4],[71,4],[76,4],[76,4],[76,2],[80,2],[80,2],[81,2],[83,2]
+        ]),
+        mkSong("blue_monday", "Blue Monday", "SYNTH, ROCK & BRASS", 130, 5, "minor", [
+          [53,2],[53,2],[53,2],[53,2],[48,2],[48,2],[50,2],[50,2],
+          [53,2],[53,2],[53,2],[53,2],[48,2],[48,2],[46,2],[46,2]
+        ]),
+        mkSong("around_world", "Around the World (Daft Punk)", "SYNTH, ROCK & BRASS", 121, 9, "dorian", [
+          [45,2],[45,2],[48,2],[45,2],[50,2],[45,2],[52,2],[50,2],
+          [48,2],[45,2],[43,2],[45,2],[48,2],[50,2],[48,2],[45,2]
+        ]),
+        mkSong("seven_nation", "Seven Nation Army", "SYNTH, ROCK & BRASS", 124, 4, "minor", [
+          [52,6],[52,2],[55,3],[52,3],[50,2],[48,8],[47,8]
+        ]),
+        mkSong("final_countdown", "The Final Countdown", "SYNTH, ROCK & BRASS", 118, 6, "minor", [
+          [73,1],[71,1],[73,4],[66,6],[0,4],[74,1],[73,1],[74,2],[73,2],[71,6],[0,4]
+        ]),
+        mkSong("smoke_water", "Smoke on the Water", "SYNTH, ROCK & BRASS", 112, 7, "minor", [
+          [55,4],[58,4],[60,6],[55,4],[58,4],[61,2],[60,6],[55,4],[58,4],[60,4],[58,4],[55,8]
+        ]),
+        mkSong("iron_man", "Iron Man", "SYNTH, ROCK & BRASS", 104, 11, "minor", [
+          [47,4],[50,4],[50,2],[52,2],[52,4],[55,1],[54,1],[55,1],[54,1],[55,2],[50,2],[50,2],[52,2],[52,4]
+        ]),
+        mkSong("crazy_train", "Crazy Train", "SYNTH, ROCK & BRASS", 138, 6, "minor", [
+          [54,2],[54,2],[61,2],[54,2],[62,2],[54,2],[61,2],[54,2],
+          [59,2],[57,2],[56,2],[57,2],[59,2],[57,2],[56,2],[52,2]
+        ]),
+        mkSong("careless", "Careless Whisper", "SYNTH, ROCK & BRASS", 152, 2, "minor", [
+          [76,3],[74,3],[69,3],[65,7],[76,3],[74,3],[69,3],[65,7],
+          [72,3],[70,3],[65,3],[62,7]
+        ]),
+
+        // --- INDUSTRIAL & MACHINE RIFFS (8) ---
+        mkSong("tequila", "Tequila!", "INDUSTRIAL & MACHINE", 176, 5, "major", [
+          [65,2],[69,2],[72,2],[74,4],[72,2],[69,2],[65,2],[67,2],[69,2],[67,2],[65,2],[63,2],[62,2],[60,4]
+        ]),
+        mkSong("baker_st", "Baker Street", "INDUSTRIAL & MACHINE", 124, 2, "dorian", [
+          [69,2],[72,2],[74,3],[76,5],[74,2],[72,2],[69,3],[67,3],[69,10]
+        ]),
+        mkSong("sandman", "Enter Sandman", "INDUSTRIAL & MACHINE", 123, 4, "minor", [
+          [40,2],[52,2],[55,2],[46,2],[45,4],[52,2],[40,2]
+        ]),
+        mkSong("teen_spirit", "Smells Like Teen Spirit", "INDUSTRIAL & MACHINE", 116, 5, "minor", [
+          [53,2],[53,1],[53,1],[58,2],[58,2],[56,2],[56,1],[56,1],[61,2],[61,2]
+        ]),
+        mkSong("da_funk", "Da Funk", "INDUSTRIAL & MACHINE", 111, 7, "minor", [
+          [43,2],[46,2],[48,2],[50,2],[53,2],[50,2],[48,2],[46,2],
+          [43,2],[46,2],[48,2],[53,2],[50,2],[48,2],[46,4]
+        ]),
+        mkSong("autobahn", "Kraftwerk Autobahn Motif", "INDUSTRIAL & MACHINE", 114, 4, "major", [
+          [52,4],[56,4],[59,4],[64,4],[59,4],[56,4],[52,8]
+        ]),
+        mkSong("terminator2", "Terminator 2 Rhythm Theme", "INDUSTRIAL & MACHINE", 102, 7, "minor", [
+          [43,2],[43,1],[43,2],[43,3],[43,2],[0,6],[55,4],[57,4],[58,4],[55,4]
+        ]),
+        mkSong("knight_rider", "Knight Rider Theme", "INDUSTRIAL & MACHINE", 118, 6, "phrygianDom", [
+          [54,2],[55,1],[54,1],[61,4],[62,1],[61,1],[54,6],
+          [54,2],[55,1],[54,1],[61,2],[62,2],[66,4],[64,4]
+        ])
+      ];
+
+      // Pre-expand each song's compact [midi, dur] array into scheduled step events
+      SONGS.forEach((song) => {
+        let cursor = 0;
+        const events = [];
+        for (const [m, d] of song.seq) {
+          if (m > 0) events.push({ s: cursor, m, d });
+          cursor += d;
+        }
+        song.totalSteps = Math.max(16, Math.ceil(cursor / 16) * 16);
+        song.events = events;
+      });
+
+      /* =========================================================================
+         3. BJORKLUND EUCLIDEAN RHYTHM ALGORITHM
+         ========================================================================= */
+      function bjorklund(pulses, steps, rotation = 0) {
+        pulses = Math.max(0, Math.min(steps, pulses));
+        if (pulses === 0) return new Array(steps).fill(0);
+        if (pulses === steps) return new Array(steps).fill(1);
+        let pattern = [];
+        let counts = [];
+        let remainders = [pulses];
+        let divisor = steps - pulses;
+        let level = 0;
+        while (true) {
+          counts.push(Math.floor(divisor / remainders[level]));
+          remainders.push(divisor % remainders[level]);
+          divisor = remainders[level];
+          level++;
+          if (remainders[level] <= 1) break;
+        }
+        counts.push(divisor);
+        const build = (lvl) => {
+          if (lvl === -1) pattern.push(0);
+          else if (lvl === -2) pattern.push(1);
+          else {
+            for (let i = 0; i < counts[lvl]; i++) build(lvl - 1);
+            if (remainders[lvl] !== 0) build(lvl - 2);
+          }
+        };
+        build(level);
+        const rot = ((rotation % steps) + steps) % steps;
+        return pattern.slice(rot).concat(pattern.slice(0, rot));
+      }
+
+      /* =========================================================================
+         4. APPLICATION STATE
+         ========================================================================= */
+      const state = {
+        view: "all",
+        cat: "ALL",
+        search: "",
+        songAId: "sandstorm",
+        slotBId: "epic_sax", // song id OR "__TURING__"
+        collideOn: false,
+        altBars: 2,
+        autoKey: true,
+        bpm: 136,
+        bpmMult: 1,
+        masterVol: 0.85,
+
+        headA: "floppy",
+        headB: "tesla",
+        headBMix: 0.45,
+        mechClock: "solenoid", // off | solenoid | carriage | hydraulic | euclidean
+        sourceMode: "song",    // song | machine | hybrid
+
+        // 16-Step Matrix (0 = off, 1 = gate, 2 = accent)
+        matrix: [2,0,1,0, 2,0,1,1, 2,0,1,0, 2,1,0,1],
+
+        // 16-Bit Turing Machine Shift Register
+        turingBits: [1,0,1,1,0,0,1,0,1,0,0,1,1,0,1,0],
+        mutProb: 15,
+        rootKey: 11, // B
+        scaleId: "minor",
+
+        // Euclidean Generator
+        eucP: 5,
+        eucS: 16,
+        eucR: 0,
+        eucGateMelody: false,
+        eucPattern: [],
+
+        // Live XY Kaoss Pad
+        fxMode: "filter", // filter | crush | stutter | warp | delay
+        padDown: false,
+        padHold: false,
+        padX: 0.5,
+        padY: 0.5,
+        padMidi: null,
+        trails: [],
+
+        // Spooler
+        sampleRate: 44100,
+        loops: 1,
+        norm: true,
+        incClock: true,
+        promptMut: 0,
+
+        // Sequencer & Recording Runtime
+        isPlaying: false,
+        gStep: 0,
+        nextTime: 0,
+        seqTimer: null,
+        isRec: false,
+        recL: [],
+        recR: [],
+        recLen: 0
+      };
+
+      const getSong = (id) => SONGS.find(s => s.id === id) || SONGS[0];
+      const getHead = (id) => PRINT_HEADS.find(h => h.id === id) || PRINT_HEADS[0];
+      const getEffBpm = () => Math.max(40, Math.min(280, Math.round(state.bpm * state.bpmMult)));
+      const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      const midiToName = (m) => `${NOTE_NAMES[((m % 12) + 12) % 12]}${Math.floor(m / 12) - 1}`;
+
+      function turingToMidi(bits, root, scaleId) {
+        const val = (bits[0] << 3) | (bits[1] << 2) | (bits[2] << 1) | bits[3];
+        const sc = SCALES[scaleId] || SCALES.minor;
+        const oct = Math.floor(val / sc.length);
+        const deg = val % sc.length;
+        return 48 + root + oct * 12 + sc[deg];
+      }
+
+      function stepTuringRegister() {
+        const bits = state.turingBits;
+        let fb = bits[15];
+        if (Math.random() * 100 < state.mutProb) fb = fb ^ 1;
+        bits.pop();
+        bits.unshift(fb);
+      }
+
+      /* =========================================================================
+         5. PURE WEB AUDIO ENGINE — 16 NON-INSTRUMENT PRINT HEADS + MECH CLOCK
+         ========================================================================= */
+      let audioCtx = null;
+      let liveGraph = null;
+      let analyser = null;
+      let recNode = null;
+      let livePadTimer = null;
+
+      function createNoiseBuf(ctx, sec = 0.5) {
+        const len = Math.floor(ctx.sampleRate * sec);
+        const b = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        return b;
+      }
+
+      function createHardClip(amount = 45) {
+        const n = 1024, c = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1;
+          c[i] = Math.tanh(x * amount);
+        }
+        return c;
+      }
+
+      function createWaveFold() {
+        const n = 1024, c = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1;
+          c[i] = Math.sin(x * Math.PI * 3.5);
+        }
+        return c;
+      }
+
+      function createCrushCurve(steps = 12) {
+        const n = 1024, c = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1;
+          c[i] = Math.round(x * steps) / steps;
+        }
+        return c;
+      }
+
+      function buildAudioGraph(ctx, effBpm, vol = 0.85) {
+        const master = ctx.createGain();
+        master.gain.value = vol;
+
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -2.0;
+        limiter.knee.value = 3.0;
+        limiter.ratio.value = 14.0;
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.07;
+
+        const headBus = ctx.createGain();
+        headBus.gain.value = 0.84;
+
+        const clockBus = ctx.createGain();
+        clockBus.gain.value = 0.78;
+
+        // Live XY FX Chain: Filter -> Voltage Sag/Crush -> Stutter Gate -> Delay
+        const fxFilter = ctx.createBiquadFilter();
+        fxFilter.type = "lowpass";
+        fxFilter.frequency.value = 18000;
+        fxFilter.Q.value = 1.0;
+
+        const fxShaper = ctx.createWaveShaper();
+        fxShaper.curve = null;
+
+        const fxGate = ctx.createGain();
+        fxGate.gain.value = 1.0;
+
+        const dTime = Math.min(1.4, (60 / effBpm) * 0.75);
+        const dL = ctx.createDelay(2.0);
+        const dR = ctx.createDelay(2.0);
+        dL.delayTime.value = dTime;
+        dR.delayTime.value = dTime * 0.5;
+        const dFb = ctx.createGain();
+        dFb.gain.value = 0.28;
+        const dSend = ctx.createGain();
+        dSend.gain.value = 0.14;
+        const dFilt = ctx.createBiquadFilter();
+        dFilt.type = "bandpass";
+        dFilt.frequency.value = 1800;
+        dFilt.Q.value = 0.8;
+        const merger = ctx.createChannelMerger(2);
+        const dWet = ctx.createGain();
+        dWet.gain.value = 0.55;
+
+        headBus.connect(fxFilter);
+        fxFilter.connect(fxShaper);
+        fxShaper.connect(fxGate);
+        fxGate.connect(master);
+
+        fxGate.connect(dSend);
+        dSend.connect(dL);
+        dL.connect(dFilt);
+        dFilt.connect(dR);
+        dR.connect(dFb);
+        dFb.connect(dL);
+        dL.connect(merger, 0, 0);
+        dR.connect(merger, 0, 1);
+        merger.connect(dWet);
+        dWet.connect(master);
+
+        clockBus.connect(master);
+        master.connect(limiter);
+
+        return {
+          master, limiter, headBus, clockBus, fxFilter, fxShaper, fxGate,
+          dL, dR, dFb, dSend,
+          noise: createNoiseBuf(ctx, 0.5),
+          clip: createHardClip(38),
+          fold: createWaveFold(),
+          crush: createCrushCurve(8)
+        };
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          liveGraph = buildAudioGraph(audioCtx, getEffBpm(), state.masterVol);
+
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          liveGraph.limiter.connect(analyser);
+          analyser.connect(audioCtx.destination);
+
+          // Live PCM Capture (works in all browsers)
+          recNode = audioCtx.createScriptProcessor(4096, 2, 2);
+          liveGraph.limiter.connect(recNode);
+          const silent = audioCtx.createGain();
+          silent.gain.value = 0.0;
+          recNode.connect(silent);
+          silent.connect(audioCtx.destination);
+
+          recNode.onaudioprocess = (e) => {
+            if (!state.isRec) return;
+            const iL = e.inputBuffer.getChannelData(0);
+            const iR = e.inputBuffer.getChannelData(1);
+            state.recL.push(new Float32Array(iL));
+            state.recR.push(new Float32Array(iR));
+            state.recLen += iL.length;
+          };
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      /**
+       * Synthesizes a pitch-tracked note on any of the 16 Zero-Instrument Print Heads.
+       * Works identically in live AudioContext and OfflineAudioContext.
+       */
+      function triggerPrintHead(ctx, g, headId, midi, t, dur, gainScale = 0.85, warpAmt = 0) {
+        const freq = midiToFreq(midi);
+        const end = t + Math.max(0.04, dur);
+        const out = ctx.createGain();
+        out.connect(g.headBus);
+
+        // Optional Tape Warp LFO pitch wobble from XY Pad
+        const applyWarp = (param) => {
+          if (warpAmt <= 0.02) return;
+          const lfo = ctx.createOscillator();
+          const lg = ctx.createGain();
+          lfo.frequency.value = 4.5 + warpAmt * 6;
+          lg.gain.value = freq * 0.04 * warpAmt;
+          lfo.connect(lg); lg.connect(param);
+          lfo.start(t); lfo.stop(end + 0.06);
+        };
+
+        switch (headId) {
+          case "floppy": {
+            // 1. FLOPPY STEPPER: Sawtooth + chassis comb bandpasses (650Hz & 1500Hz) + step click
+            const osc = ctx.createOscillator();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, t);
+            applyWarp(osc.frequency);
+
+            const bp1 = ctx.createBiquadFilter(); bp1.type = "bandpass"; bp1.frequency.value = 650; bp1.Q.value = 4.5;
+            const bp2 = ctx.createBiquadFilter(); bp2.type = "bandpass"; bp2.frequency.value = 1500; bp2.Q.value = 5.0;
+            const mix = ctx.createGain(); mix.gain.value = 1.6;
+
+            // Mechanical step click
+            const clk = ctx.createBufferSource(); clk.buffer = g.noise;
+            const cbp = ctx.createBiquadFilter(); cbp.type = "bandpass"; cbp.frequency.value = 3200; cbp.Q.value = 2;
+            const cg = ctx.createGain();
+            cg.gain.setValueAtTime(0.45 * gainScale, t);
+            cg.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
+            clk.connect(cbp); cbp.connect(cg); cg.connect(out);
+            clk.start(t); clk.stop(t + 0.015);
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.85 * gainScale, t + 0.005);
+            out.gain.setValueAtTime(0.75 * gainScale, Math.max(t + 0.01, end - 0.01));
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.02);
+
+            osc.connect(bp1); osc.connect(bp2);
+            bp1.connect(mix); bp2.connect(mix); mix.connect(out);
+            osc.start(t); osc.stop(end + 0.03);
+            break;
+          }
+
+          case "tesla": {
+            // 2. TESLA COIL ARC: Hard-clipped HV pulse + electrostatic crackle + 4.2kHz sizzle
+            const osc = ctx.createOscillator();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, t);
+            applyWarp(osc.frequency);
+
+            const ws = ctx.createWaveShaper(); ws.curve = g.clip;
+            const sizzle = ctx.createBiquadFilter(); sizzle.type = "peaking"; sizzle.frequency.value = 4200; sizzle.Q.value = 5; sizzle.gain.value = 12;
+
+            const n = ctx.createBufferSource(); n.buffer = g.noise; n.loop = true;
+            const nhp = ctx.createBiquadFilter(); nhp.type = "highpass"; nhp.frequency.value = 4500;
+            const ng = ctx.createGain(); ng.gain.value = 0.25 * gainScale;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.65 * gainScale, t + 0.004);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.025);
+
+            osc.connect(ws); ws.connect(sizzle); sizzle.connect(out);
+            n.connect(nhp); nhp.connect(ng); ng.connect(out);
+            osc.start(t); osc.stop(end + 0.03);
+            n.start(t); n.stop(end + 0.03);
+            break;
+          }
+
+          case "modem": {
+            // 3. 56K DIAL-UP MODEM: Dual-tone FSK carrier + rapid baud FM + 300-3400Hz phone band
+            const car = ctx.createOscillator(); car.type = "sine"; car.frequency.setValueAtTime(freq, t);
+            const mod = ctx.createOscillator(); mod.type = "square"; mod.frequency.value = 28; // baud chirp
+            const mg = ctx.createGain(); mg.gain.value = freq * 0.12;
+            mod.connect(mg); mg.connect(car.frequency);
+
+            const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1650; bp.Q.value = 1.4;
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.75 * gainScale, t + 0.006);
+            out.gain.setValueAtTime(0.7 * gainScale, Math.max(t + 0.01, end - 0.01));
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.02);
+
+            car.connect(bp); bp.connect(out);
+            car.start(t); mod.start(t);
+            car.stop(end + 0.03); mod.stop(end + 0.03);
+            break;
+          }
+
+          case "dotmatrix": {
+            // 4. DOT-MATRIX PRINTHEAD: Metallic FM (ratio 2.76) + 9-pin impact burst + paper hiss
+            const car = ctx.createOscillator(); car.type = "triangle"; car.frequency.setValueAtTime(freq, t);
+            const mod = ctx.createOscillator(); mod.type = "sawtooth"; mod.frequency.setValueAtTime(freq * 2.76, t);
+            const mg = ctx.createGain(); mg.gain.value = freq * 1.4;
+            mod.connect(mg); mg.connect(car.frequency);
+
+            const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 700;
+            const n = ctx.createBufferSource(); n.buffer = g.noise;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.32 * gainScale, t);
+            ng.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+            n.connect(hp); hp.connect(ng); ng.connect(out);
+            n.start(t); n.stop(t + 0.035);
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.72 * gainScale, t + 0.003);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.015);
+
+            car.connect(hp); hp.connect(out);
+            car.start(t); mod.start(t);
+            car.stop(end + 0.02); mod.stop(end + 0.02);
+            break;
+          }
+
+          case "fax": {
+            // 5. FAX HANDSHAKE: Syncopated stepped-pitch data squeal + nasal bandpass
+            const osc = ctx.createOscillator(); osc.type = "square";
+            osc.frequency.setValueAtTime(freq * 1.06, t);
+            osc.frequency.setValueAtTime(freq, t + 0.022);
+            applyWarp(osc.frequency);
+
+            const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = Math.min(4000, freq * 2.1); bp.Q.value = 4.2;
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.8 * gainScale, t + 0.004);
+            out.gain.setValueAtTime(0.72 * gainScale, Math.max(t + 0.01, end - 0.01));
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.02);
+
+            osc.connect(bp); bp.connect(out);
+            osc.start(t); osc.stop(end + 0.03);
+            break;
+          }
+
+          case "mri": {
+            // 6. MRI COIL KNOCK: Hollow resonant gradient-coil thump + metallic knock
+            const osc = ctx.createOscillator(); osc.type = "square";
+            osc.frequency.setValueAtTime(freq * 1.15, t);
+            osc.frequency.exponentialRampToValueAtTime(freq, t + 0.018);
+            const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq * 1.5; bp.Q.value = 6.5;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.95 * gainScale, t + 0.004);
+            out.gain.exponentialRampToValueAtTime(0.001, Math.min(end + 0.04, t + 0.16));
+
+            osc.connect(bp); bp.connect(out);
+            osc.start(t); osc.stop(end + 0.06);
+            break;
+          }
+
+          case "geiger": {
+            // 7. GEIGER COUNTER: Pitched impulse buzz-train + radioactive clicks
+            const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
+            const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1200;
+
+            const n = ctx.createBufferSource(); n.buffer = g.noise;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.6 * gainScale, t);
+            ng.gain.exponentialRampToValueAtTime(0.001, t + 0.008);
+            n.connect(hp); hp.connect(ng); ng.connect(out);
+            n.start(t); n.stop(t + 0.012);
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.68 * gainScale, t + 0.002);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.015);
+
+            osc.connect(hp); hp.connect(out);
+            osc.start(t); osc.stop(end + 0.02);
+            break;
+          }
+
+          case "sonar": {
+            // 8. SUBMARINE SONAR: Pure resonant hull ping + subtle pitch-drop tail
+            const osc = ctx.createOscillator(); osc.type = "sine";
+            osc.frequency.setValueAtTime(freq * 1.008, t);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.992, end + 0.25);
+            const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = freq * 2.0;
+            const g2 = ctx.createGain(); g2.gain.value = 0.15;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.85 * gainScale, t + 0.006);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.35);
+
+            osc.connect(out); o2.connect(g2); g2.connect(out);
+            osc.start(t); o2.start(t);
+            osc.stop(end + 0.38); o2.stop(end + 0.38);
+            break;
+          }
+
+          case "welder": {
+            // 9. ARC WELDER: Wave-folded molten sputter + gated crackle noise
+            const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
+            const ws = ctx.createWaveShaper(); ws.curve = g.fold;
+            const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800; bp.Q.value = 1.8;
+
+            const n = ctx.createBufferSource(); n.buffer = g.noise; n.loop = true;
+            const ng = ctx.createGain(); ng.gain.value = 0.28 * gainScale;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.65 * gainScale, t + 0.005);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.02);
+
+            osc.connect(ws); ws.connect(bp); bp.connect(out);
+            n.connect(bp); n.connect(ng); ng.connect(out);
+            osc.start(t); osc.stop(end + 0.03);
+            n.start(t); n.stop(end + 0.03);
+            break;
+          }
+
+          case "crt": {
+            // 10. CRT FLYBACK: High-voltage scan whine + 60Hz mains hum intermodulation
+            const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
+            const hum = ctx.createOscillator(); hum.type = "sine"; hum.frequency.value = 60;
+            const hg = ctx.createGain(); hg.gain.value = 18;
+            hum.connect(hg); hg.connect(osc.frequency);
+
+            const pk = ctx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 6500; pk.Q.value = 4; pk.gain.value = 10;
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.68 * gainScale, t + 0.008);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.03);
+
+            osc.connect(pk); pk.connect(out);
+            osc.start(t); hum.start(t);
+            osc.stop(end + 0.04); hum.stop(end + 0.04);
+            break;
+          }
+
+          case "barcode": {
+            // 11. BARCODE SCANNER: Crisp piezo beep with micro-glissando attack
+            const osc = ctx.createOscillator(); osc.type = "square";
+            osc.frequency.setValueAtTime(freq * 0.94, t);
+            osc.frequency.linearRampToValueAtTime(freq, t + 0.01);
+            const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = Math.min(5000, freq * 2); bp.Q.value = 3.0;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.75 * gainScale, t + 0.003);
+            out.gain.setValueAtTime(0.7 * gainScale, Math.max(t + 0.01, end - 0.01));
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.015);
+
+            osc.connect(bp); bp.connect(out);
+            osc.start(t); osc.stop(end + 0.02);
+            break;
+          }
+
+          case "hydraulic": {
+            // 12. HYDRAULIC PRESS: Sub-octave mechanical groan + compressed air hiss
+            const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq * 0.5, t);
+            const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass";
+            lpf.frequency.setValueAtTime(900, t); lpf.frequency.exponentialRampToValueAtTime(220, end + 0.05);
+            lpf.Q.value = 3.5;
+
+            const n = ctx.createBufferSource(); n.buffer = g.noise;
+            const nhp = ctx.createBiquadFilter(); nhp.type = "highpass"; nhp.frequency.value = 2800;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.28 * gainScale, t);
+            ng.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+            n.connect(nhp); nhp.connect(ng); ng.connect(out);
+            n.start(t); n.stop(t + 0.07);
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.92 * gainScale, t + 0.012);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.06);
+
+            osc.connect(lpf); lpf.connect(out);
+            osc.start(t); osc.stop(end + 0.07);
+            break;
+          }
+
+          case "microwave": {
+            // 13. MICROWAVE HUM: Saturated odd-harmonic transformer buzz
+            const o1 = ctx.createOscillator(); o1.type = "square"; o1.frequency.setValueAtTime(freq, t);
+            const o2 = ctx.createOscillator(); o2.type = "triangle"; o2.frequency.setValueAtTime(freq * 0.5, t);
+            const ws = ctx.createWaveShaper(); ws.curve = g.clip;
+            const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 850;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.72 * gainScale, t + 0.01);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.04);
+
+            o1.connect(ws); o2.connect(ws); ws.connect(lpf); lpf.connect(out);
+            o1.start(t); o2.start(t);
+            o1.stop(end + 0.05); o2.stop(end + 0.05);
+            break;
+          }
+
+          case "turbine": {
+            // 14. 1U SERVER TURBINE: Pitch-tracked high-RPM fan whine + bandpassed airflow rush
+            const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
+            const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = Math.min(6000, freq * 2.5); bp.Q.value = 5.0;
+
+            const n = ctx.createBufferSource(); n.buffer = g.noise; n.loop = true;
+            const nbp = ctx.createBiquadFilter(); nbp.type = "bandpass"; nbp.frequency.value = 2400; nbp.Q.value = 1.5;
+            const ng = ctx.createGain(); ng.gain.value = 0.22 * gainScale;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.78 * gainScale, t + 0.02);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.05);
+
+            osc.connect(bp); bp.connect(out);
+            n.connect(nbp); nbp.connect(ng); ng.connect(out);
+            osc.start(t); osc.stop(end + 0.06);
+            n.start(t); n.stop(end + 0.06);
+            break;
+          }
+
+          case "vhs": {
+            // 15. VHS TAPE CHEW: LFO wow/flutter + muffled azimuth LPF + tape hiss
+            const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
+            const wow = ctx.createOscillator(); wow.frequency.value = 6.2;
+            const wg = ctx.createGain(); wg.gain.value = freq * 0.032;
+            wow.connect(wg); wg.connect(osc.frequency);
+
+            const lpf = ctx.createBiquadFilter(); lpf.type = "lowpass"; lpf.frequency.value = 1150; lpf.Q.value = 1.6;
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.8 * gainScale, t + 0.015);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.05);
+
+            osc.connect(lpf); lpf.connect(out);
+            osc.start(t); wow.start(t);
+            osc.stop(end + 0.06); wow.stop(end + 0.06);
+            break;
+          }
+
+          case "toy":
+          default: {
+            // 16. CIRCUIT-BENT TOY: Dual-formant voicebox + gritty waveshaper + tiny speaker EQ
+            const osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
+            const f1 = ctx.createBiquadFilter(); f1.type = "peaking"; f1.frequency.value = 500 + (midi % 7) * 140; f1.Q.value = 5; f1.gain.value = 12;
+            const f2 = ctx.createBiquadFilter(); f2.type = "peaking"; f2.frequency.value = 1600 + (midi % 5) * 260; f2.Q.value = 6; f2.gain.value = 10;
+            const ws = ctx.createWaveShaper(); ws.curve = g.crush;
+
+            out.gain.setValueAtTime(0.001, t);
+            out.gain.linearRampToValueAtTime(0.75 * gainScale, t + 0.005);
+            out.gain.exponentialRampToValueAtTime(0.001, end + 0.03);
+
+            osc.connect(f1); f1.connect(f2); f2.connect(ws); ws.connect(out);
+            osc.start(t); osc.stop(end + 0.04);
+            break;
+          }
+        }
+      }
+
+      /**
+       * Mechanical Clock Lane — Zero-Drum-Kit Rhythm (Solenoids, Nailguns, Carriage Bells, Hydraulics)
+       */
+      function triggerMechClock(ctx, g, step, t, mode, eucPat) {
+        if (mode === "off") return;
+        const s = step % 16;
+
+        const nailgun = (vol = 0.78) => {
+          const o = ctx.createOscillator();
+          const eg = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(165, t);
+          o.frequency.exponentialRampToValueAtTime(38, t + 0.065);
+          eg.gain.setValueAtTime(vol, t);
+          eg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          o.connect(eg); eg.connect(g.clockBus);
+          o.start(t); o.stop(t + 0.16);
+        };
+
+        const solenoid = (vol = 0.38, freq = 3800) => {
+          const n = ctx.createBufferSource(); n.buffer = g.noise;
+          const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 4.0;
+          const eg = ctx.createGain();
+          eg.gain.setValueAtTime(vol, t);
+          eg.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+          n.connect(bp); bp.connect(eg); eg.connect(g.clockBus);
+          n.start(t); n.stop(t + 0.03);
+        };
+
+        const airHiss = (vol = 0.25) => {
+          const n = ctx.createBufferSource(); n.buffer = g.noise;
+          const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 5500;
+          const eg = ctx.createGain();
+          eg.gain.setValueAtTime(vol, t);
+          eg.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          n.connect(hp); hp.connect(eg); eg.connect(g.clockBus);
+          n.start(t); n.stop(t + 0.09);
+        };
+
+        const bell = (vol = 0.28) => {
+          const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = 2640;
+          const eg = ctx.createGain();
+          eg.gain.setValueAtTime(vol, t);
+          eg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          o.connect(eg); eg.connect(g.clockBus);
+          o.start(t); o.stop(t + 0.2);
+        };
+
+        if (mode === "solenoid") {
+          if (s % 4 === 0) nailgun(0.8);
+          if (s === 4 || s === 12) solenoid(0.48, 2200);
+          if (s % 2 === 1) solenoid(0.22, 5200);
+        } else if (mode === "carriage") {
+          if (s % 4 === 0) solenoid(0.5, 1800);
+          if (s === 0) bell(0.26);
+          if (s % 2 === 0) solenoid(0.2, 4600);
+          if (s === 12) airHiss(0.25);
+        } else if (mode === "hydraulic") {
+          if (s === 0 || s === 10) nailgun(0.92);
+          if (s === 8) airHiss(0.42);
+          if (s % 4 === 2) solenoid(0.28, 3000);
+        } else if (mode === "euclidean") {
+          const idx = step % eucPat.length;
+          if (eucPat[idx]) nailgun(0.75);
+          else solenoid(0.18, 4800);
+          if (idx === 0) bell(0.22);
+        }
+      }
+
+      /* =========================================================================
+         6. SEQUENCER & A/B COLLISION SCHEDULER
+         ========================================================================= */
+      function getActiveStepInfo(gStep, isOffline = false) {
+        const songA = getSong(state.songAId);
+        const switchSteps = state.altBars * 16;
+        const isSlotB = state.collideOn && (Math.floor(gStep / switchSteps) % 2 === 1);
+        return { songA, isSlotB };
+      }
+
+      function scheduleStep(gStep, t) {
+        const effBpm = getEffBpm();
+        const stepDur = (60 / effBpm) / 4;
+        const step16 = gStep % 16;
+        const eucIdx = gStep % state.eucPattern.length;
+        const eucPass = !state.eucGateMelody || state.eucPattern[eucIdx] === 1;
+        const warpAmt = (state.fxMode === "warp" && (state.padDown || state.padHold)) ? state.padY : 0;
+
+        const { songA, isSlotB } = getActiveStepInfo(gStep);
+        let activeMidi = null;
+
+        // 1. Step Turing Machine if needed
+        if (state.sourceMode !== "song" || (isSlotB && state.slotBId === "__TURING__")) {
+          stepTuringRegister();
+        }
+
+        // 2. Determine melody source
+        const playSongEvents = (song, keyShift = 0, headId = state.headA, gain = 0.85) => {
+          const local = gStep % song.totalSteps;
+          for (const ev of song.events) {
+            if (ev.s === local && eucPass) {
+              const m = ev.m + keyShift;
+              activeMidi = m;
+              triggerPrintHead(audioCtx, liveGraph, headId, m, t, ev.d * stepDur * 0.94, gain, warpAmt);
+              // Head B octave-down anchor when not in Slot B
+              if (!isSlotB && state.headBMix > 0.02) {
+                triggerPrintHead(audioCtx, liveGraph, state.headB, m - 12, t, ev.d * stepDur * 0.9, 0.7 * state.headBMix, warpAmt);
+              }
+            }
+          }
+        };
+
+        if (state.sourceMode === "machine" || (isSlotB && state.slotBId === "__TURING__")) {
+          const matVal = state.matrix[step16];
+          if (matVal > 0 && eucPass) {
+            const m = turingToMidi(state.turingBits, state.rootKey, state.scaleId);
+            activeMidi = m;
+            const gScale = matVal === 2 ? 0.95 : 0.68;
+            triggerPrintHead(audioCtx, liveGraph, isSlotB ? state.headB : state.headA, m, t, stepDur * 0.9, gScale, warpAmt);
+            if (state.headBMix > 0.02) {
+              triggerPrintHead(audioCtx, liveGraph, state.headB, m - 12, t, stepDur * 0.85, 0.6 * state.headBMix, warpAmt);
+            }
+          }
+        } else if (state.sourceMode === "hybrid") {
+          playSongEvents(songA, 0, state.headA, 0.8);
+          const matVal = state.matrix[step16];
+          if (matVal > 0 && eucPass) {
+            const m = turingToMidi(state.turingBits, songA.root, songA.scale);
+            triggerPrintHead(audioCtx, liveGraph, state.headB, m - 12, t, stepDur * 0.85, 0.65 * Math.max(0.3, state.headBMix), warpAmt);
+          }
+        } else {
+          // SONG mode (with optional A/B Collider)
+          if (isSlotB && state.slotBId !== "__TURING__") {
+            const songB = getSong(state.slotBId);
+            let shift = 0;
+            if (state.autoKey) {
+              shift = songA.root - songB.root;
+              if (shift > 6) shift -= 12;
+              if (shift < -6) shift += 12;
+            }
+            playSongEvents(songB, shift, state.headB, Math.max(0.55, state.headBMix + 0.35));
+          } else {
+            playSongEvents(songA, 0, state.headA, 0.85);
+          }
+        }
+
+        // 3. Mechanical Clock Lane
+        triggerMechClock(audioCtx, liveGraph, gStep, t, state.mechClock, state.eucPattern);
+
+        // 4. Sync UI
+        const ms = Math.max(0, (t - audioCtx.currentTime) * 1000);
+        const snapBits = state.turingBits.join("");
+        setTimeout(() => {
+          if (!state.isPlaying) return;
+          updatePlayheadUI(step16, eucIdx, activeMidi, snapBits);
+        }, ms);
+      }
+
+      function seqTick() {
+        const stepDur = (60 / getEffBpm()) / 4;
+        while (state.nextTime < audioCtx.currentTime + 0.1) {
+          scheduleStep(state.gStep, state.nextTime);
+          state.nextTime += stepDur;
+          state.gStep++;
+        }
+      }
+
+      function startTransport() {
+        ensureAudio();
+        if (state.isPlaying) return;
+        state.isPlaying = true;
+        state.gStep = 0;
+        state.nextTime = audioCtx.currentTime + 0.04;
+        state.seqTimer = setInterval(seqTick, 25);
+
+        const b = document.getElementById("btnPlay");
+        b.textContent = "■ STOP";
+        b.classList.add("playing");
+        document.getElementById("masterLed").classList.add("running");
+        document.getElementById("padModeLbl").textContent = "PLAYING: LIVE XY FX MOD";
+      }
+
+      function stopTransport() {
+        state.isPlaying = false;
+        if (state.seqTimer) { clearInterval(state.seqTimer); state.seqTimer = null; }
+        const b = document.getElementById("btnPlay");
+        b.textContent = "▶ PLAY";
+        b.classList.remove("playing");
+        document.getElementById("masterLed").classList.remove("running");
+        document.getElementById("padModeLbl").textContent = "STOPPED: PLAY HEAD A";
+        document.getElementById("hdrHz").textContent = "-- Hz";
+        updatePlayheadUI(-1, -1, null, state.turingBits.join(""));
+      }
+
+      /* =========================================================================
+         7. LIVE XY KAOSPAD FX & OSCILLOSCOPE
+         ========================================================================= */
+      const canvas = document.getElementById("kaosPad");
+      const c2d = canvas.getContext("2d");
+      const padWrap = document.getElementById("padWrap");
+
+      function resizeCanvas() {
+        const r = padWrap.getBoundingClientRect();
+        if (r.width === 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(r.width * dpr);
+        canvas.height = Math.floor(r.height * dpr);
+        c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function applyPadFx(x, y) {
+        if (!audioCtx || !liveGraph) return;
+        const now = audioCtx.currentTime;
+        const active = state.padDown || state.padHold;
+
+        // Filter + Res
+        if (active && state.fxMode === "filter") {
+          liveGraph.fxFilter.type = x < 0.55 ? "lowpass" : "highpass";
+          const f = x < 0.55 ? (220 + (x / 0.55) * 11000) : (120 + ((x - 0.55) / 0.45) * 3200);
+          liveGraph.fxFilter.frequency.setTargetAtTime(f, now, 0.02);
+          liveGraph.fxFilter.Q.setTargetAtTime(1.2 + y * 10, now, 0.02);
+        } else {
+          liveGraph.fxFilter.type = "lowpass";
+          liveGraph.fxFilter.frequency.setTargetAtTime(18000, now, 0.05);
+          liveGraph.fxFilter.Q.setTargetAtTime(1.0, now, 0.05);
+        }
+
+        // Voltage Sag / Crush
+        liveGraph.fxShaper.curve = (active && state.fxMode === "crush") ? liveGraph.crush : null;
+
+        // Delay Throw
+        if (active && state.fxMode === "delay") {
+          liveGraph.dSend.gain.setTargetAtTime(0.2 + y * 0.72, now, 0.02);
+          liveGraph.dFb.gain.setTargetAtTime(0.3 + y * 0.55, now, 0.02);
+        } else {
+          liveGraph.dSend.gain.setTargetAtTime(0.14, now, 0.08);
+          liveGraph.dFb.gain.setTargetAtTime(0.28, now, 0.08);
+        }
+      }
+
+      function updateStutter() {
+        if (!audioCtx || !liveGraph) return;
+        const now = audioCtx.currentTime;
+        const lbl = document.getElementById("padGateLbl");
+        if (state.fxMode === "stutter" && (state.padDown || state.padHold)) {
+          let div = 2, tag = "1/8 ROLL";
+          if (state.padY > 0.66) { div = 8; tag = "1/32 ROLL"; }
+          else if (state.padY > 0.33) { div = 4; tag = "1/16 ROLL"; }
+          const ph = (now * (getEffBpm() / 60) * div) % 1;
+          liveGraph.fxGate.gain.setTargetAtTime(ph < 0.5 ? 1.0 : 0.04, now, 0.004);
+          lbl.textContent = `GATE: ${tag}`;
+          lbl.style.color = "var(--crimson)";
+        } else {
+          liveGraph.fxGate.gain.setTargetAtTime(1.0, now, 0.01);
+          lbl.textContent = "GATE: OPEN";
+          lbl.style.color = "var(--text-dim)";
+        }
+      }
+
+      function handlePadPointer(cx, cy, isDown) {
+        const r = canvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+        const y = Math.max(0, Math.min(1, 1 - (cy - r.top) / r.height));
+        state.padX = x; state.padY = y;
+        state.trails.push({ x, y, life: 1.0 });
+        if (state.trails.length > 24) state.trails.shift();
+        document.getElementById("padXY").textContent = `X:${Math.round(x * 100)}% Y:${Math.round(y * 100)}%`;
+
+        ensureAudio();
+        applyPadFx(x, y);
+
+        if (!state.isPlaying) {
+          const sc = SCALES[state.scaleId] || SCALES.minor;
+          const totalNotes = sc.length * 2 + 1;
+          const idx = Math.min(totalNotes - 1, Math.floor(x * totalNotes));
+          const midi = 48 + state.rootKey + Math.floor(idx / sc.length) * 12 + sc[idx % sc.length];
+          if (isDown || midi !== state.padMidi) {
+            state.padMidi = midi;
+            const hz = midiToFreq(midi);
+            document.getElementById("hdrHz").textContent = `${hz.toFixed(1)} Hz`;
+            document.getElementById("telMidi").textContent = midiToName(midi);
+            triggerPrintHead(audioCtx, liveGraph, state.headA, midi, audioCtx.currentTime, 0.24, 0.85, state.fxMode === "warp" ? y : 0);
+          }
+        }
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        state.padDown = true;
+        handlePadPointer(e.clientX, e.clientY, true);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.padDown) return;
+        e.preventDefault();
+        handlePadPointer(e.clientX, e.clientY, false);
+      });
+      const endPad = () => {
+        state.padDown = false;
+        state.padMidi = null;
+        if (!state.padHold) applyPadFx(0.5, 0.5);
+      };
+      canvas.addEventListener("pointerup", endPad);
+      canvas.addEventListener("pointercancel", endPad);
+
+      function renderPad() {
+        const r = padWrap.getBoundingClientRect();
+        if (r.width > 0) {
+          const w = r.width, h = r.height;
+          updateStutter();
+          c2d.fillStyle = "#06070a";
+          c2d.fillRect(0, 0, w, h);
+
+          // Grid
+          c2d.strokeStyle = "rgba(0, 229, 255, 0.08)";
+          c2d.lineWidth = 1;
+          for (let i = 1; i < 8; i++) {
+            c2d.beginPath(); c2d.moveTo((i / 8) * w, 0); c2d.lineTo((i / 8) * w, h); c2d.stroke();
+          }
+          for (let j = 1; j < 4; j++) {
+            c2d.beginPath(); c2d.moveTo(0, (j / 4) * h); c2d.lineTo(w, (j / 4) * h); c2d.stroke();
+          }
+
+          // Oscilloscope
+          if (analyser) {
+            const buf = new Uint8Array(analyser.fftSize);
+            analyser.getByteTimeDomainData(buf);
+            c2d.strokeStyle = "rgba(0, 229, 255, 0.8)";
+            c2d.lineWidth = 2;
+            c2d.beginPath();
+            const sw = w / buf.length;
+            for (let i = 0; i < buf.length; i++) {
+              const y = h * 0.5 + ((buf[i] - 128) / 128) * (h * 0.38);
+              if (i === 0) c2d.moveTo(0, y); else c2d.lineTo(i * sw, y);
+            }
+            c2d.stroke();
+          }
+
+          // Trails
+          for (let i = state.trails.length - 1; i >= 0; i--) {
+            const t = state.trails[i];
+            t.life -= 0.045;
+            if (t.life <= 0) { state.trails.splice(i, 1); continue; }
+            c2d.fillStyle = `rgba(255, 176, 0, ${t.life * 0.55})`;
+            c2d.beginPath();
+            c2d.arc(t.x * w, (1 - t.y) * h, 2 + t.life * 6, 0, Math.PI * 2);
+            c2d.fill();
+          }
+
+          if (state.padDown || state.padHold) {
+            const cx = state.padX * w, cy = (1 - state.padY) * h;
+            c2d.strokeStyle = "rgba(255, 51, 85, 0.55)";
+            c2d.beginPath(); c2d.moveTo(cx, 0); c2d.lineTo(cx, h); c2d.moveTo(0, cy); c2d.lineTo(w, cy); c2d.stroke();
+            c2d.fillStyle = "#ff3355";
+            c2d.shadowColor = "#ff3355"; c2d.shadowBlur = 14;
+            c2d.beginPath(); c2d.arc(cx, cy, 7, 0, Math.PI * 2); c2d.fill();
+            c2d.shadowBlur = 0;
+          }
+        }
+        requestAnimationFrame(renderPad);
+      }
+
+      /* =========================================================================
+         8. PRINT SPOOLER — 16-BIT PCM .WAV ENCODER (OFFLINE + LIVE REC)
+         ========================================================================= */
+      function normalizeStereo(L, R, db = -1.0) {
+        let peak = 0;
+        for (let i = 0; i < L.length; i++) {
+          const a = Math.abs(L[i]), b = Math.abs(R[i]);
+          if (a > peak) peak = a;
+          if (b > peak) peak = b;
+        }
+        if (peak < 1e-6) return;
+        const g = Math.pow(10, db / 20) / peak;
+        for (let i = 0; i < L.length; i++) { L[i] *= g; R[i] *= g; }
+      }
+
+      function encodeWav16(L, R, sr) {
+        const n = L.length;
+        const buf = new ArrayBuffer(44 + n * 4);
+        const v = new DataView(buf);
+        const ws = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+        ws(0, "RIFF"); v.setUint32(4, 36 + n * 4, true); ws(8, "WAVE");
+        ws(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+        v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+        v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+        ws(36, "data"); v.setUint32(40, n * 4, true);
+        let off = 44;
+        for (let i = 0; i < n; i++) {
+          const sL = Math.max(-1, Math.min(1, L[i]));
+          const sR = Math.max(-1, Math.min(1, R[i]));
+          v.setInt16(off, sL < 0 ? sL * 0x8000 : sL * 0x7fff, true);
+          v.setInt16(off + 2, sR < 0 ? sR * 0x8000 : sR * 0x7fff, true);
+          off += 4;
+        }
+        return new Blob([buf], { type: "audio/wav" });
+      }
+
+      function mountToSpoolTray(blob, filename, durSec) {
+        const tray = document.getElementById("spoolTray");
+        if (tray.querySelector(".lbl") && !tray.querySelector(".spool-item")) tray.innerHTML = "";
+        const url = URL.createObjectURL(blob);
+        const kb = (blob.size / 1024).toFixed(0);
+        const item = document.createElement("div");
+        item.className = "spool-item";
+        item.innerHTML = `
+          <div class="row-b">
+            <span class="lbl" style="color:var(--amber);">${filename} (${durSec.toFixed(1)}s · ${kb} KB)</span>
+            <a class="btn btn-xs gr" href="${url}" download="${filename}" style="text-decoration:none;">⬇ DOWNLOAD .WAV</a>
+          </div>
+          <audio controls src="${url}"></audio>
+        `;
+        tray.prepend(item);
+        showToast(`SPOOLED: ${filename}`);
+      }
+
+      async function printOfflineWav() {
+        try {
+          const sr = state.sampleRate;
+          const effBpm = getEffBpm();
+          const stepDur = (60 / effBpm) / 4;
+          const songA = getSong(state.songAId);
+          const baseSteps = state.sourceMode === "machine" ? 32 : songA.totalSteps;
+          const totalSteps = baseSteps * state.loops;
+          const totalSec = totalSteps * stepDur + 0.85;
+          const offCtx = new OfflineAudioContext(2, Math.ceil(totalSec * sr), sr);
+          const g = buildAudioGraph(offCtx, effBpm, 0.9);
+          g.limiter.connect(offCtx.destination);
+
+          const simBits = [...state.turingBits];
+          const startOff = 0.02;
+
+          for (let gs = 0; gs < totalSteps; gs++) {
+            const t = startOff + gs * stepDur;
+            const s16 = gs % 16;
+            const eucPass = !state.eucGateMelody || state.eucPattern[gs % state.eucPattern.length] === 1;
+            const { isSlotB } = getActiveStepInfo(gs, true);
+
+            if (state.sourceMode !== "song" || (isSlotB && state.slotBId === "__TURING__")) {
+              let fb = simBits[15];
+              if (Math.random() * 100 < state.mutProb) fb ^= 1;
+              simBits.pop(); simBits.unshift(fb);
+            }
+
+            if (state.sourceMode === "machine" || (isSlotB && state.slotBId === "__TURING__")) {
+              const mv = state.matrix[s16];
+              if (mv > 0 && eucPass) {
+                const m = turingToMidi(simBits, state.rootKey, state.scaleId);
+                triggerPrintHead(offCtx, g, isSlotB ? state.headB : state.headA, m, t, stepDur * 0.9, mv === 2 ? 0.95 : 0.7);
+              }
+            } else {
+              const targetSong = (isSlotB && state.slotBId !== "__TURING__") ? getSong(state.slotBId) : songA;
+              const local = gs % targetSong.totalSteps;
+              let shift = 0;
+              if (isSlotB && state.autoKey) {
+                shift = songA.root - targetSong.root;
+                if (shift > 6) shift -= 12;
+                if (shift < -6) shift += 12;
+              }
+              for (const ev of targetSong.events) {
+                if (ev.s === local && eucPass) {
+                  const m = ev.m + shift;
+                  triggerPrintHead(offCtx, g, isSlotB ? state.headB : state.headA, m, t, ev.d * stepDur * 0.94, 0.85);
+                  if (!isSlotB && state.headBMix > 0.02) {
+                    triggerPrintHead(offCtx, g, state.headB, m - 12, t, ev.d * stepDur * 0.9, 0.7 * state.headBMix);
+                  }
+                }
+              }
+            }
+
+            if (state.incClock && state.mechClock !== "off") {
+              triggerMechClock(offCtx, g, gs, t, state.mechClock, state.eucPattern);
+            }
+          }
+
+          showToast("PRINTING 16-BIT PCM .WAV...");
+          const buf = await offCtx.startRendering();
+          const L = new Float32Array(buf.getChannelData(0));
+          const R = new Float32Array(buf.getChannelData(1));
+          if (state.norm) normalizeStereo(L, R, -1.0);
+          const blob = encodeWav16(L, R, sr);
+          const fname = `print-${state.songAId}-${state.headA}-${effBpm}bpm-${sr === 48000 ? "48k" : "44k"}.wav`;
+          mountToSpoolTray(blob, fname, totalSec);
+        } catch (err) {
+          console.error(err);
+          showToast("PRINT ERROR");
+        }
+      }
+
+      function toggleLiveRec() {
+        ensureAudio();
+        const b = document.getElementById("btnRecLive");
+        if (!state.isRec) {
+          state.recL = []; state.recR = []; state.recLen = 0;
+          state.isRec = true;
+          b.textContent = "■ STOP REC";
+          b.classList.add("recording");
+          showToast("LIVE REC ARMED!");
+        } else {
+          state.isRec = false;
+          b.textContent = "● REC LIVE";
+          b.classList.remove("recording");
+          if (state.recLen === 0) { showToast("NO AUDIO CAPTURED"); return; }
+          const L = new Float32Array(state.recLen);
+          const R = new Float32Array(state.recLen);
+          let off = 0;
+          for (let i = 0; i < state.recL.length; i++) {
+            L.set(state.recL[i], off); R.set(state.recR[i], off);
+            off += state.recL[i].length;
+          }
+          if (state.norm) normalizeStereo(L, R, -1.0);
+          const dur = state.recLen / audioCtx.sampleRate;
+          mountToSpoolTray(encodeWav16(L, R, audioCtx.sampleRate), `live-${state.headA}-${getEffBpm()}bpm.wav`, dur);
+        }
+      }
+
+      /* =========================================================================
+         9. UI RENDERING & ZERO-INSTRUMENT SUNO PROMPT PRINTER
+         ========================================================================= */
+      const ROGUE_MODS = [
+        "strictly NO musical instruments, NO guitars, NO drums, NO piano, NO violins — pure pitched industrial machinery, relay solenoids, and hardware telemetry",
+        "zero traditional instruments, cyberpunk server-room symphony built exclusively from resonant stepper motors, high-voltage plasma arcs, and pneumatic air brakes",
+        "anti-instrument electro-mechanical rave, 56k modem handshakes colliding with hydraulic factory presses and Korg Kaoss Pad XY stutter rolls",
+        "pure hardware-sonification cue sheet, pitch-tracked laboratory equipment, Turing shift-register telemetry, and Euclidean solenoid percussion only"
+      ];
+
+      function updateSunoPrompt() {
+        const songA = getSong(state.songAId);
+        const hA = getHead(state.headA);
+        const hB = getHead(state.headB);
+        const effBpm = getEffBpm();
+        const mod = ROGUE_MODS[state.promptMut % ROGUE_MODS.length];
+        const srcText = state.sourceMode === "machine"
+          ? `16-bit Turing Machine shift-register sequence + Euclidean (${state.eucP}/${state.eucS})`
+          : (state.collideOn ? `${songA.name} colliding with ${state.slotBId === "__TURING__" ? "Turing Machine" : getSong(state.slotBId).name}` : `${songA.name} motif`);
+
+        document.getElementById("sunoPrompt").value =
+          `${effBpm} BPM, ${NOTE_NAMES[state.rootKey]} ${state.scaleId}, Lead Print Head: ${hA.desc}, Sub Print Head: ${hB.desc}, Mechanical Clock: ${state.mechClock}, Pattern: ${srcText}. ${mod}.`;
+      }
+
+      function renderSongs() {
+        const grid = document.getElementById("songGrid");
+        const q = state.search.trim().toLowerCase();
+        const list = SONGS.filter(s =>
+          (state.cat === "ALL" || s.cat === state.cat) &&
+          (!q || s.name.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q))
+        );
+        grid.innerHTML = "";
+        list.forEach(s => {
+          const btn = document.createElement("button");
+          btn.className = "scard"
+            + (s.id === state.songAId ? " active" : "")
+            + (state.collideOn && s.id === state.slotBId ? " slot-b" : "");
+          btn.innerHTML = `
+            <div class="scard-name">${s.name}</div>
+            <div class="scard-meta"><span>${s.bpm} BPM · ${NOTE_NAMES[s.root]} ${s.scale}</span><span>${s.totalSteps}st</span></div>
+          `;
+          btn.addEventListener("click", () => selectSongA(s.id));
+          grid.appendChild(btn);
+        });
+      }
+
+      function selectSongA(id) {
+        state.songAId = id;
+        const s = getSong(id);
+        state.bpm = s.bpm;
+        state.rootKey = s.root;
+        state.scaleId = s.scale;
+        document.getElementById("bpmSlider").value = s.bpm;
+        document.getElementById("selRootKey").value = s.root;
+        document.getElementById("selScaleLock").value = s.scale;
+        renderSongs();
+        syncUI();
+        showToast(`LOADED: ${s.name}`);
+      }
+
+      function renderMatrix() {
+        const el = document.getElementById("matrix16");
+        el.innerHTML = "";
+        state.matrix.forEach((v, idx) => {
+          const c = document.createElement("div");
+          c.className = "mcell" + (idx % 4 === 0 ? " beat" : "") + (v === 1 ? " gate" : v === 2 ? " accent" : "");
+          c.addEventListener("click", () => {
+            state.matrix[idx] = (state.matrix[idx] + 1) % 3;
+            renderMatrix();
+          });
+          el.appendChild(c);
+        });
+      }
+
+      function renderTuring() {
+        const row = document.getElementById("turingRow");
+        row.innerHTML = "";
+        state.turingBits.forEach((b, i) => {
+          const d = document.createElement("div");
+          d.className = "tbit" + (b ? " on" : "");
+          d.textContent = b;
+          d.addEventListener("click", () => {
+            state.turingBits[i] ^= 1;
+            renderTuring();
+            document.getElementById("telBin").textContent = state.turingBits.join("");
+          });
+          row.appendChild(d);
+        });
+      }
+
+      function renderEuclidean() {
+        state.eucPattern = bjorklund(state.eucP, state.eucS, state.eucR);
+        const bar = document.getElementById("eucBar");
+        bar.innerHTML = "";
+        state.eucPattern.forEach(p => {
+          const s = document.createElement("div");
+          s.className = "euc-step" + (p ? " pulse" : "");
+          bar.appendChild(s);
+        });
+        document.getElementById("eucPLbl").textContent = state.eucP;
+        document.getElementById("eucSLbl").textContent = state.eucS;
+        document.getElementById("eucRLbl").textContent = state.eucR;
+      }
+
+      function updatePlayheadUI(step16, eucIdx, activeMidi, binStr) {
+        const mCells = document.getElementById("matrix16").children;
+        for (let i = 0; i < mCells.length; i++) mCells[i].classList.toggle("playhead", i === step16);
+
+        const eCells = document.getElementById("eucBar").children;
+        for (let i = 0; i < eCells.length; i++) eCells[i].classList.toggle("now", i === eucIdx);
+
+        if (activeMidi) {
+          document.getElementById("hdrHz").textContent = `${midiToFreq(activeMidi).toFixed(1)} Hz`;
+          document.getElementById("telMidi").textContent = midiToName(activeMidi);
+        }
+        document.getElementById("telBin").textContent = binStr;
+        const tCells = document.getElementById("turingRow").children;
+        for (let i = 0; i < tCells.length; i++) {
+          const on = binStr[i] === "1";
+          tCells[i].classList.toggle("on", on);
+          tCells[i].textContent = on ? "1" : "0";
+        }
+      }
+
+      function syncUI() {
+        const effBpm = getEffBpm();
+        document.getElementById("hdrBpm").textContent = effBpm;
+        document.getElementById("bpmVal").textContent = effBpm;
+        document.getElementById("hdrKey").textContent = `${NOTE_NAMES[state.rootKey]} ${state.scaleId}`;
+        document.getElementById("telHeads").textContent =
+          `${getHead(state.headA).id.toUpperCase()} + ${getHead(state.headB).id.toUpperCase()}`;
+        updateSunoPrompt();
+      }
+
+      let toastT = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastT) clearTimeout(toastT);
+        toastT = setTimeout(() => el.classList.remove("show"), 1900);
+      }
+
+      /* =========================================================================
+         10. EVENT BINDINGS & BOOTSTRAP
+         ========================================================================= */
+      function populateDropdowns() {
+        const hA = document.getElementById("selHeadA");
+        const hB = document.getElementById("selHeadB");
+        PRINT_HEADS.forEach(h => {
+          hA.add(new Option(h.name, h.id, h.id === state.headA, h.id === state.headA));
+          hB.add(new Option(h.name, h.id, h.id === state.headB, h.id === state.headB));
+        });
+
+        const sb = document.getElementById("selSlotB");
+        sb.add(new Option("⚡ TURING MACHINE GENERATOR", "__TURING__"));
+        SONGS.forEach(s => sb.add(new Option(`${s.name} (${s.bpm} BPM)`, s.id, s.id === state.slotBId, s.id === state.slotBId)));
+
+        const rk = document.getElementById("selRootKey");
+        NOTE_NAMES.forEach((n, i) => rk.add(new Option(n, i, i === state.rootKey, i === state.rootKey)));
+      }
+
+      // View Tabs
+      document.getElementById("viewTabs").addEventListener("click", (e) => {
+        const b = e.target.closest(".vtab");
+        if (!b) return;
+        state.view = b.dataset.view;
+        document.querySelectorAll(".vtab").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        const grid = document.getElementById("consoleGrid");
+        grid.classList.toggle("single-view", state.view !== "all");
+        document.querySelectorAll("[data-panel]").forEach(p => {
+          p.classList.toggle("hidden", state.view !== "all" && p.dataset.panel !== state.view);
+        });
+        setTimeout(resizeCanvas, 20);
+      });
+
+      document.getElementById("btnPlay").addEventListener("click", () => state.isPlaying ? stopTransport() : startTransport());
+      document.getElementById("btnPanic").addEventListener("click", () => {
+        stopTransport();
+        state.padHold = false;
+        document.getElementById("btnPadHold").textContent = "HOLD: OFF";
+        document.getElementById("btnPadHold").classList.remove("active");
+        showToast("■ ALL AUDIO KILLED");
+      });
+
+      document.getElementById("masterVol").addEventListener("input", (e) => {
+        state.masterVol = parseFloat(e.target.value);
+        if (audioCtx && liveGraph) liveGraph.master.gain.setTargetAtTime(state.masterVol, audioCtx.currentTime, 0.02);
+      });
+
+      document.getElementById("catPills").addEventListener("click", (e) => {
+        const b = e.target.closest(".cpill");
+        if (!b) return;
+        state.cat = b.dataset.cat;
+        document.querySelectorAll(".cpill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        renderSongs();
+      });
+
+      document.getElementById("songSearch").addEventListener("input", (e) => { state.search = e.target.value; renderSongs(); });
+      document.getElementById("btnRandSong").addEventListener("click", () => {
+        const s = SONGS[Math.floor(Math.random() * SONGS.length)];
+        selectSongA(s.id);
+      });
+
+      document.getElementById("btnCollide").addEventListener("click", (e) => {
+        state.collideOn = !state.collideOn;
+        e.target.textContent = `COLLIDE: ${state.collideOn ? "ON" : "OFF"}`;
+        e.target.classList.toggle("active", state.collideOn);
+        renderSongs(); syncUI();
+      });
+
+      document.getElementById("selSlotB").addEventListener("change", (e) => { state.slotBId = e.target.value; renderSongs(); syncUI(); });
+      document.getElementById("selAltBars").addEventListener("change", (e) => { state.altBars = parseInt(e.target.value, 10); });
+      document.getElementById("chkAutoKey").addEventListener("change", (e) => { state.autoKey = e.target.checked; });
+
+      document.getElementById("multBtns").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-mult]");
+        if (!b) return;
+        state.bpmMult = parseFloat(b.dataset.mult);
+        document.querySelectorAll("#multBtns button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        syncUI();
+      });
+
+      document.getElementById("selHeadA").addEventListener("change", (e) => { state.headA = e.target.value; syncUI(); });
+      document.getElementById("selHeadB").addEventListener("change", (e) => { state.headB = e.target.value; syncUI(); });
+      document.getElementById("btnRandHeads").addEventListener("click", () => {
+        state.headA = PRINT_HEADS[Math.floor(Math.random() * PRINT_HEADS.length)].id;
+        state.headB = PRINT_HEADS[Math.floor(Math.random() * PRINT_HEADS.length)].id;
+        document.getElementById("selHeadA").value = state.headA;
+        document.getElementById("selHeadB").value = state.headB;
+        syncUI();
+        showToast("PRINT HEADS RANDOMIZED");
+      });
+
+      document.getElementById("headBMix").addEventListener("input", (e) => {
+        state.headBMix = parseFloat(e.target.value);
+        document.getElementById("headBMixLbl").textContent = `${Math.round(state.headBMix * 100)}%`;
+      });
+
+      document.getElementById("selMechClock").addEventListener("change", (e) => { state.mechClock = e.target.value; syncUI(); });
+
+      document.getElementById("srcModeBtns").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-src]");
+        if (!b) return;
+        state.sourceMode = b.dataset.src;
+        document.querySelectorAll("#srcModeBtns button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        syncUI();
+      });
+
+      document.getElementById("bpmSlider").addEventListener("input", (e) => { state.bpm = parseInt(e.target.value, 10); syncUI(); });
+
+      // Matrix Buttons
+      document.getElementById("btnMatClear").addEventListener("click", () => { state.matrix.fill(0); renderMatrix(); });
+      document.getElementById("btnMatFill").addEventListener("click", () => { state.matrix = state.matrix.map((_, i) => i % 4 === 0 ? 2 : 1); renderMatrix(); });
+      document.getElementById("btnMatShiftL").addEventListener("click", () => { state.matrix.push(state.matrix.shift()); renderMatrix(); });
+      document.getElementById("btnMatShiftR").addEventListener("click", () => { state.matrix.unshift(state.matrix.pop()); renderMatrix(); });
+      document.getElementById("btnMatInvert").addEventListener("click", () => { state.matrix = state.matrix.map(v => v === 0 ? 1 : 0); renderMatrix(); });
+
+      // Turing Controls
+      document.getElementById("btnXor").addEventListener("click", () => {
+        state.turingBits = state.turingBits.map((b, i) => b ^ state.turingBits[(i + 5) % 16]);
+        renderTuring();
+        document.getElementById("telBin").textContent = state.turingBits.join("");
+      });
+      document.getElementById("btnSeedRand").addEventListener("click", () => {
+        state.turingBits = state.turingBits.map(() => Math.random() > 0.5 ? 1 : 0);
+        renderTuring();
+        document.getElementById("telBin").textContent = state.turingBits.join("");
+      });
+      document.getElementById("mutProb").addEventListener("input", (e) => {
+        state.mutProb = parseInt(e.target.value, 10);
+        document.getElementById("mutProbLbl").textContent = `${state.mutProb}%`;
+      });
+      document.getElementById("selRootKey").addEventListener("change", (e) => { state.rootKey = parseInt(e.target.value, 10); syncUI(); });
+      document.getElementById("selScaleLock").addEventListener("change", (e) => { state.scaleId = e.target.value; syncUI(); });
+
+      // Euclidean Controls
+      const updEuc = () => {
+        state.eucS = parseInt(document.getElementById("eucS").value, 10);
+        state.eucP = Math.min(state.eucS, parseInt(document.getElementById("eucP").value, 10));
+        document.getElementById("eucP").value = state.eucP;
+        state.eucR = parseInt(document.getElementById("eucR").value, 10);
+        renderEuclidean();
+        updateSunoPrompt();
+      };
+      ["eucP", "eucS", "eucR"].forEach(id => document.getElementById(id).addEventListener("input", updEuc));
+      document.getElementById("chkEucGate").addEventListener("change", (e) => { state.eucGateMelody = e.target.checked; });
+
+      // XY Pad Controls
+      document.getElementById("btnPadHold").addEventListener("click", (e) => {
+        state.padHold = !state.padHold;
+        e.target.textContent = `HOLD: ${state.padHold ? "ON" : "OFF"}`;
+        e.target.classList.toggle("active", state.padHold);
+        if (!state.padHold) applyPadFx(0.5, 0.5);
+      });
+      document.getElementById("fxBtns").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-fx]");
+        if (!b) return;
+        state.fxMode = b.dataset.fx;
+        document.querySelectorAll("#fxBtns button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        document.getElementById("padFxLbl").textContent = `FX: ${b.textContent}`;
+      });
+
+      // Spooler Controls
+      document.getElementById("btnSr44").addEventListener("click", () => {
+        state.sampleRate = 44100;
+        document.getElementById("btnSr44").classList.add("active");
+        document.getElementById("btnSr48").classList.remove("active");
+      });
+      document.getElementById("btnSr48").addEventListener("click", () => {
+        state.sampleRate = 48000;
+        document.getElementById("btnSr48").classList.add("active");
+        document.getElementById("btnSr44").classList.remove("active");
+      });
+      document.getElementById("loopBtns").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-loops]");
+        if (!b) return;
+        state.loops = parseInt(b.dataset.loops, 10);
+        document.querySelectorAll("#loopBtns button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+      });
+      document.getElementById("chkNorm").addEventListener("change", (e) => { state.norm = e.target.checked; });
+      document.getElementById("chkIncClock").addEventListener("change", (e) => { state.incClock = e.target.checked; });
+      document.getElementById("btnPrintWav").addEventListener("click", printOfflineWav);
+      document.getElementById("btnRecLive").addEventListener("click", toggleLiveRec);
+
+      // Suno Prompt Printer
+      document.getElementById("btnCopyPrompt").addEventListener("click", () => {
+        const ta = document.getElementById("sunoPrompt");
+        ta.select(); ta.setSelectionRange(0, 99999);
+        try { document.execCommand("copy"); showToast("PROMPT COPIED"); } catch (_) { showToast("COPY MANUALLY"); }
+      });
+      document.getElementById("btnMutatePrompt").addEventListener("click", () => {
+        state.promptMut = (state.promptMut + 1) % ROGUE_MODS.length;
+        updateSunoPrompt();
+        showToast("⚡ !rogue MUTATION APPLIED");
+      });
+      document.getElementById("btnExportTxt").addEventListener("click", () => {
+        const blob = new Blob([document.getElementById("sunoPrompt").value], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `non-instrument-${state.songAId}-${getEffBpm()}bpm.txt`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        showToast("EXPORTED .TXT CUE SHEET");
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      window.onload = () => {
+        populateDropdowns();
+        renderSongs();
+        renderMatrix();
+        renderTuring();
+        renderEuclidean();
+        resizeCanvas();
+        syncUI();
+        requestAnimationFrame(renderPad);
+      };
+    })();
+  </script>
+</body>
+</html>

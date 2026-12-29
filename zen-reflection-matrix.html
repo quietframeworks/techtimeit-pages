@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZEN REFLECTION MATRIX // [!q]uiet — FLAT LAKE &amp; PHASE TELEMETRY</title>
+  <style>
+    /* =========================================================================
+       ZEN REFLECTION MATRIX // [!q]uiet — FLAT LAKE & PHASE TELEMETRY
+       ========================================================================= */
+    :root {
+      --lake-flat: #0b0e13;
+      --gold: #e5b869;
+      --gold-bright: #f7d699;
+      --cyan: #42f5e6;
+      --indigo: #6366f1;
+      --violet: #a855f7;
+      --magenta: #f472b6;
+      --crimson: #ff3b5c;
+      --glass-bg: rgba(11, 14, 19, 0.80);
+      --glass-border: rgba(229, 184, 105, 0.22);
+      --glass-border-hi: rgba(247, 214, 153, 0.52);
+      --text-main: #f1e7d5;
+      --text-muted: #8b919d;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--lake-flat);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    #zenCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* =========================================================================
+       TOP-LEFT COLLAPSIBLE [!q] HUD BAR
+       ========================================================================= */
+    .top-hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 30;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 6px 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58);
+      overflow-x: auto;
+      scrollbar-width: none;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .top-hud::-webkit-scrollbar { display: none; }
+    .top-hud.collapsed {
+      border-radius: 999px;
+      padding: 5px 10px;
+    }
+    .top-hud.collapsed .hud-group,
+    .top-hud.collapsed .hud-sep {
+      display: none;
+    }
+
+    .brand-toggle {
+      background: rgba(229, 184, 105, 0.14);
+      border: 1px solid rgba(229, 184, 105, 0.42);
+      color: var(--gold-bright);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .brand-toggle:hover {
+      background: rgba(229, 184, 105, 0.25);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+
+    .hbtn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .hbtn:hover {
+      color: var(--text-main);
+      border-color: rgba(229, 184, 105, 0.45);
+      background: rgba(229, 184, 105, 0.1);
+    }
+    .hbtn.active {
+      color: var(--gold-bright);
+      border-color: var(--gold);
+      background: rgba(229, 184, 105, 0.18);
+      box-shadow: 0 0 10px rgba(229, 184, 105, 0.2);
+    }
+    .hbtn.cyan-on {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(66, 245, 230, 0.14);
+      box-shadow: 0 0 10px rgba(66, 245, 230, 0.18);
+    }
+    .hbtn.flip-on {
+      color: #c4b5fd;
+      border-color: var(--indigo);
+      background: rgba(99, 102, 241, 0.22);
+    }
+
+    /* =========================================================================
+       TOP-RIGHT COMPACT Φ TELEMETRY PANEL (COLLAPSIBLE)
+       ========================================================================= */
+    .telemetry-panel {
+      position: fixed;
+      top: 60px;
+      right: 12px;
+      z-index: 25;
+      width: 248px;
+      max-width: calc(100vw - 24px);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 9.5px;
+      line-height: 1.45;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .telemetry-panel.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+    }
+    .telemetry-panel.minimized .tel-body {
+      display: none;
+    }
+
+    .tel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .telemetry-panel.minimized .tel-header {
+      border-bottom: none;
+      padding-bottom: 0;
+      margin-bottom: 0;
+    }
+    .tel-title {
+      font-weight: 800;
+      color: var(--gold-bright);
+      letter-spacing: 0.08em;
+      font-size: 9.5px;
+    }
+    .tel-min-btn {
+      color: var(--text-muted);
+      font-size: 10px;
+      padding: 0 4px;
+    }
+
+    .tel-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .tel-k {
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+    .tel-v {
+      color: var(--text-main);
+      font-weight: 700;
+      text-align: right;
+    }
+    .tel-v.gold { color: var(--gold-bright); }
+    .tel-v.cyan { color: var(--cyan); }
+
+    .tel-locks {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tel-locks-title {
+      color: var(--text-muted);
+      font-size: 8.5px;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+    .lock-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.8px;
+      padding: 2px 0;
+      color: #d6dde8;
+    }
+    .lock-ratio {
+      color: var(--gold-bright);
+      font-weight: 800;
+    }
+    .lock-ratio.phase-inv {
+      color: var(--cyan);
+    }
+
+    /* =========================================================================
+       BOTTOM-LEFT BAG EDITION SELECTOR
+       ========================================================================= */
+    .bag-controls {
+      position: fixed;
+      left: 12px;
+      bottom: 184px;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      max-width: min(380px, calc(100vw - 24px));
+    }
+
+    .edition-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 4px 6px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    .edition-bar::-webkit-scrollbar { display: none; }
+
+    .ed-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-family: var(--font-mono);
+      font-size: 8.8px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .ed-btn:hover { color: #fff; border-color: rgba(229, 184, 105, 0.45); }
+    .ed-btn.active {
+      color: var(--gold-bright);
+      border-color: var(--gold);
+      background: rgba(229, 184, 105, 0.2);
+    }
+    .ed-btn[data-ed="darkmatter"].active {
+      color: #d8b4fe; border-color: var(--violet); background: rgba(168, 85, 247, 0.22);
+    }
+    .ed-btn[data-ed="virtual"].active,
+    .ed-btn[data-ed="artificial"].active {
+      color: var(--cyan); border-color: var(--cyan); background: rgba(66, 245, 230, 0.16);
+    }
+    .ed-btn[data-ed="booster"].active {
+      color: #f9a8d4; border-color: var(--magenta); background: rgba(244, 114, 182, 0.2);
+    }
+
+    /* =========================================================================
+       BOTTOM-CENTER STACK: INSPECTOR PILL & PEEK CATALOG DRAWER
+       ========================================================================= */
+    .bottom-center {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      max-width: calc(100vw - 16px);
+      pointer-events: none;
+    }
+    .bottom-center > * { pointer-events: auto; }
+
+    .inspector-pill {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      background: rgba(13, 16, 24, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border-hi);
+      border-radius: 999px;
+      padding: 5px 10px 5px 13px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .inspector-pill.visible { display: flex; }
+    .inspector-pill::-webkit-scrollbar { display: none; }
+
+    .insp-id {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .insp-tag {
+      font-size: 8.8px;
+      color: var(--cyan);
+      background: rgba(66, 245, 230, 0.1);
+      border: 1px solid rgba(66, 245, 230, 0.3);
+      border-radius: 999px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .peek-drawer {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 6px 8px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .peek-drawer.open { display: flex; }
+    .peek-drawer::-webkit-scrollbar { display: none; }
+
+    .toy-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 5px 9px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+    .toy-btn:hover {
+      border-color: var(--gold);
+      background: rgba(229, 184, 105, 0.14);
+      transform: translateY(-1px);
+    }
+    .toy-btn .t-id { font-size: 8.8px; font-weight: 800; letter-spacing: 0.06em; }
+    .toy-btn .t-name { font-size: 9.5px; color: var(--text-muted); white-space: nowrap; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 35;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border-hi);
+      color: var(--gold-bright);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 9.8px;
+      letter-spacing: 0.06em;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 680px) {
+      .telemetry-panel {
+        top: 56px;
+        width: 215px;
+        font-size: 8.8px;
+      }
+      .bag-controls {
+        bottom: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="zenCanvas"></canvas>
+
+  <!-- TOP-LEFT COLLAPSIBLE [!q] HUD BAR -->
+  <nav class="top-hud" id="topHud">
+    <button class="brand-toggle" id="btnCollapse" title="Toggle HUD">[!q]uiet</button>
+
+    <div class="hud-sep"></div>
+
+    <div class="hud-group">
+      <button class="hbtn active" id="btnSubstrate">LAKE</button>
+      <button class="hbtn" id="btnFlipSkin">⇅ FLIP SKIN</button>
+    </div>
+
+    <div class="hud-sep"></div>
+
+    <div class="hud-group" id="seamGroup">
+      <button class="hbtn active" data-seam="open">OPEN</button>
+      <button class="hbtn" data-seam="horizon">HORIZON</button>
+      <button class="hbtn" data-seam="yinyang">YIN-YANG</button>
+      <button class="hbtn" data-seam="vertical">VERT</button>
+    </div>
+
+    <div class="hud-sep"></div>
+
+    <div class="hud-group" id="coupleGroup">
+      <button class="hbtn active" data-couple="mirror">MIRROR</button>
+      <button class="hbtn" data-couple="inverse">INVERSE</button>
+      <button class="hbtn" data-couple="elastic">ELASTIC</button>
+    </div>
+
+    <div class="hud-sep"></div>
+
+    <div class="hud-group">
+      <button class="hbtn cyan-on" id="btnTelemetry">Φ TELEMETRY</button>
+      <button class="hbtn active" id="btnIdTags">ID TAGS</button>
+      <button class="hbtn" id="btnPeek">👁 PEEK</button>
+    </div>
+
+    <div class="hud-sep"></div>
+
+    <div class="hud-group">
+      <button class="hbtn" id="btnDemoSkip">🌊 DEMO SKIP</button>
+      <button class="hbtn" id="btnStill">≈ STILL</button>
+      <button class="hbtn" id="btnScan">✦ SCAN</button>
+      <button class="hbtn" id="btnAudio">AUDIO: OFF</button>
+    </div>
+  </nav>
+
+  <!-- TOP-RIGHT COMPACT Φ TELEMETRY PANEL -->
+  <aside class="telemetry-panel" id="telemetryPanel">
+    <div class="tel-header" id="telHeader" title="Collapse/Expand Telemetry">
+      <span class="tel-title">Φ PHASE &amp; RATIO TELEMETRY</span>
+      <span class="tel-min-btn" id="telMinIcon">▾</span>
+    </div>
+    <div class="tel-body">
+      <div class="tel-row">
+        <span class="tel-k">SURFACE</span>
+        <span class="tel-v" id="telSurface">FLAT (0.0%)</span>
+      </div>
+      <div class="tel-row">
+        <span class="tel-k">SKIN SIDE</span>
+        <span class="tel-v gold" id="telSkin">TOP (+1) · EVEN</span>
+      </div>
+      <div class="tel-row">
+        <span class="tel-k">LAST SKIP</span>
+        <span class="tel-v cyan" id="telSkip">—</span>
+      </div>
+      <div class="tel-row">
+        <span class="tel-k">NODES</span>
+        <span class="tel-v" id="telNodes">+0 / ○0</span>
+      </div>
+      <div class="tel-locks">
+        <div class="tel-locks-title">HARMONIC LOCKS (RELATIONAL)</div>
+        <div id="telLocksList">
+          <div class="lock-item"><span style="color:#6b7280;">Awaiting rock intervals...</span></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- FLOATING TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- BOTTOM-LEFT BAG EDITION SELECTOR -->
+  <div class="bag-controls" id="bagControls">
+    <div class="edition-bar" id="editionBar">
+      <button class="ed-btn active" data-ed="standard">STANDARD</button>
+      <button class="ed-btn" data-ed="booster">BOOSTER x3</button>
+      <button class="ed-btn" data-ed="signature">SIGNATURE</button>
+      <button class="ed-btn" data-ed="darkmatter">DARK MATTER</button>
+      <button class="ed-btn" data-ed="artificial">ARTIFICIAL</button>
+      <button class="ed-btn" data-ed="atem">!atem</button>
+      <button class="ed-btn" data-ed="virtual">VIRTUAL</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM-CENTER STACK: INSPECTOR PILL + PEEK CATALOG -->
+  <div class="bottom-center">
+    <div class="inspector-pill" id="inspectorPill">
+      <span class="insp-id" id="inspId">[--]</span>
+      <span class="insp-tag" id="inspTag">STANDARD</span>
+      <button class="hbtn active" id="btnInspSkip">↻ SKIP</button>
+      <button class="hbtn cyan-on" id="btnInspPulse">⚡ PULSE</button>
+      <button class="hbtn" id="btnInspMutate" style="display:none;">🎲 MUTATE</button>
+      <button class="hbtn" id="btnInspBagIt">🎒 BAG IT</button>
+    </div>
+
+    <div class="peek-drawer" id="peekDrawer"></div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================================
+         1. CATALOGS: 7 PROCEDURAL ID ROCKS, 6 TRICLOPS VARIANTS, 7 BAG EDITIONS
+         ========================================================================= */
+      const SHEEP_VARIANTS = [
+        { name: "OBSIDIAN",       accent: "#b8c0cc", wool: "#151820" },
+        { name: "GOLD LEAF",      accent: "#f7d699", wool: "#282012" },
+        { name: "CYBER CYAN",     accent: "#42f5e6", wool: "#102329" },
+        { name: "CRIMSON !ROGUE", accent: "#ff3b5c", wool: "#2a1219" },
+        { name: "GHOST WIRE",     accent: "#9be7ff", wool: "#0f1520" },
+        { name: "PRISM FOIL",     accent: "#f472b6", wool: "#1f1529" }
+      ];
+
+      const SMPTE_BARS = ["#d8d8d8", "#e8e838", "#38e8e8", "#38e838", "#e838e8", "#e83838", "#3838e8"];
+
+      const TOY_CATALOG = [
+        { type: "dreadnought", id: "SAT-9624",  name: "Rune Dreadnought", accent: "#f59e0b", radius: 24, skipEff: 0.78, mass: 1.3 },
+        { type: "jesusbeam",   id: "CAM-0089",  name: "Jesus Beam",       accent: "#f7d699", radius: 24, skipEff: 0.82, mass: 1.1 },
+        { type: "wyvern",      id: "SOAL-0x0E", name: "Magma Wyvern",     accent: "#ff6a2b", radius: 24, skipEff: 0.76, mass: 1.25 },
+        { type: "hatchling",   id: "FRAME-00",  name: "Hatchling",        accent: "#42f5e6", radius: 22, skipEff: 0.88, mass: 0.85 },
+        { type: "sheep",       id: "TRICLOPS",  name: "[!q]uiet Sheep",   accent: "#a855f7", radius: 24, skipEff: 0.80, mass: 1.0 },
+        { type: "effigy",      id: "DRACO-01",  name: "Burn Effigy",      accent: "#fb923c", radius: 23, skipEff: 0.81, mass: 1.05 },
+        { type: "classic",     id: "ZEN-00",    name: "Classic Skimmer",  accent: "#cbd5e1", radius: 21, skipEff: 0.93, mass: 0.9 }
+      ];
+
+      const BAG_EDITIONS = {
+        standard:   { id: "standard",   label: "STANDARD",    price: "$19.99", body: "#352e23", bodyHi: "#4e4332", stroke: "#e5b869", accent: "#f7d699" },
+        booster:    { id: "booster",    label: "BOOSTER",     price: "$24.99", body: "#241f35", bodyHi: "#473766", stroke: "#f472b6", accent: "#42f5e6" },
+        signature:  { id: "signature",  label: "SIGNATURE",   price: "$49.99", body: "#141419", bodyHi: "#26262f", stroke: "#f7d699", accent: "#e5b869" },
+        darkmatter: { id: "darkmatter", label: "DARK MATTER", price: "−$19.99", body: "#0c0714", bodyHi: "#211036", stroke: "#a855f7", accent: "#c084fc" },
+        artificial: { id: "artificial", label: "ARTIFICIAL",  price: "$19.99", body: "#1f2731", bodyHi: "#354252", stroke: "#42f5e6", accent: "#94a3b8" },
+        atem:       { id: "atem",       label: "!atem",       price: "66.61$", body: "#1c1724", bodyHi: "#312740", stroke: "#f59e0b", accent: "#42f5e6" },
+        virtual:    { id: "virtual",    label: "VIRTUAL",     price: "0.00 ETH", body: "rgba(10,30,38,0.5)", bodyHi: "rgba(66,245,230,0.2)", stroke: "#42f5e6", accent: "#42f5e6" }
+      };
+
+      const RATIONAL_TARGETS = [
+        { val: 1.0,              label: "1:1",  name: "UNISON" },
+        { val: 5 / 4,            label: "5:4",  name: "M3" },
+        { val: 4 / 3,            label: "4:3",  name: "FOURTH" },
+        { val: 7 / 5,            label: "7:5",  name: "TRITONE" },
+        { val: 3 / 2,            label: "3:2",  name: "FIFTH" },
+        { val: 8 / 5,            label: "8:5",  name: "m6" },
+        { val: 1.6180339887,     label: "φ",    name: "GOLDEN" },
+        { val: 5 / 3,            label: "5:3",  name: "M6" },
+        { val: 2.0,              label: "2:1",  name: "OCTAVE" }
+      ];
+
+      const getDef = (type) => TOY_CATALOG.find(t => t.type === type) || TOY_CATALOG[6];
+
+      /* =========================================================================
+         2. CORE APPLICATION STATE
+         ========================================================================= */
+      const canvas = document.getElementById("zenCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const state = {
+        w: window.innerWidth,
+        h: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+
+        substrate: "lake",   // lake | sand
+        skinFlip: 1,         // +1 = Top Gold / Underside Cyan, -1 = Inverted
+        seam: "open",        // open | horizon | yinyang | vertical
+        couple: "mirror",    // mirror | inverse | elastic
+
+        showTelemetry: true,
+        showIdTags: true,
+        audioOn: false,
+        selectedUid: null,
+
+        // Bag of Rocks
+        bag: {
+          edition: "standard",
+          x: 74,
+          y: window.innerHeight - 96,
+          w: 88,
+          h: 100,
+          stored: 12,
+          active: 3,
+          shake: 0,
+          tilt: 0,
+          stretch: 0,
+          mouthOpen: 0,
+          hoverDrop: false,
+          hintAlpha: 1.0,
+          pulling: false,
+          pullX: 0, pullY: 0, pullDist: 0
+        },
+
+        // Sweeping & Pulse FX
+        scanWave: { active: false, progress: -0.25 },
+        fxParticles: [],
+        fxBeams: [],
+        fxSkipTrails: [], // { hops: [{x,y}], ratioLabel, alpha }
+
+        // Telemetry live readings
+        telemetry: {
+          activePct: 0,
+          maxNodes: [],   // { x, y }
+          nullNodes: [],  // { x, y }
+          locks: [],      // { a, b, ratio, name, cents, locked, inv }
+          lastSkipText: "—",
+          lastLockSoundKey: ""
+        },
+
+        pointer: {
+          down: false,
+          x: 0, y: 0, px: 0, py: 0,
+          vx: 0, vy: 0,
+          draggingRock: null,
+          lastTapTime: 0,
+          lastTapUid: null
+        },
+
+        time: 0
+      };
+
+      /* =========================================================================
+         3. REAL-TIME 2D SHALLOW-WATER WAVE PDE GRID (160x100)
+         ========================================================================= */
+      const GW = 160;
+      const GH = 100;
+      const GSIZE = GW * GH;
+      let wavePrev = new Float32Array(GSIZE);
+      let waveCurr = new Float32Array(GSIZE);
+      let waveNext = new Float32Array(GSIZE);
+      let sandGroove = new Float32Array(GSIZE); // Used when SUBSTRATE === 'sand'
+      const microGrain = new Int8Array(GSIZE);  // Subtle matte grain for flat lake
+
+      for (let i = 0; i < GSIZE; i++) {
+        microGrain[i] = Math.floor((Math.random() - 0.5) * 7);
+      }
+
+      const offCanvas = document.createElement("canvas");
+      offCanvas.width = GW;
+      offCanvas.height = GH;
+      const offCtx = offCanvas.getContext("2d", { alpha: false });
+      const offImg = offCtx.createImageData(GW, GH);
+      const offData = offImg.data;
+
+      function clearWavesInstant() {
+        wavePrev.fill(0);
+        waveCurr.fill(0);
+        waveNext.fill(0);
+        sandGroove.fill(0);
+      }
+
+      /**
+       * Injects a dual-surface impulse into the 2D wave PDE grid.
+       * Positive strength = top-down strike (crest ring + central trough).
+       * Negative strength = underside-up strike (!atem / DARK MATTER).
+       */
+      function injectWaveImpulse(px, py, strength = 1.6, radiusCells = 3.2, isArtificial = false) {
+        const gx = Math.round((px / state.w) * (GW - 1));
+        const gy = Math.round((py / state.h) * (GH - 1));
+        const r = Math.ceil(radiusCells);
+
+        for (let dy = -r; dy <= r; dy++) {
+          const y = gy + dy;
+          if (y <= 1 || y >= GH - 2) continue;
+          for (let dx = -r; dx <= r; dx++) {
+            const x = gx + dx;
+            if (x <= 1 || x >= GW - 2) continue;
+            const d = Math.hypot(dx, dy);
+            if (d <= radiusCells) {
+              const t = d / radiusCells;
+              // Mexican-hat / dual-surface pinch: center depresses, rim rises
+              let val = (Math.cos(t * Math.PI) - 0.35 * Math.cos(t * Math.PI * 2)) * strength;
+              if (isArtificial) val = Math.round(val * 3) / 3; // Quantized digital ripple
+              waveCurr[y * GW + x] += val;
+            }
+          }
+        }
+      }
+
+      function injectCoupledImpulse(px, py, strength, radiusCells, isArtificial = false) {
+        injectWaveImpulse(px, py, strength, radiusCells, isArtificial);
+        if (state.seam !== "open") {
+          const m = mirrorPoint(px, py);
+          const s = (state.couple === "inverse") ? -strength : strength;
+          injectWaveImpulse(m.x, m.y, s, radiusCells, isArtificial);
+        }
+      }
+
+      function sampleWaveAt(px, py) {
+        const gx = Math.max(1, Math.min(GW - 2, Math.round((px / state.w) * (GW - 1))));
+        const gy = Math.max(1, Math.min(GH - 2, Math.round((py / state.h) * (GH - 1))));
+        const idx = gy * GW + gx;
+        const h = waveCurr[idx];
+        const dx = waveCurr[idx + 1] - waveCurr[idx - 1];
+        const dy = waveCurr[idx + GW] - waveCurr[idx - GW];
+        return { h, slope: Math.hypot(dx, dy) };
+      }
+
+      function stepWavePDE() {
+        const damp = (state.substrate === "lake") ? 0.985 : 0.94;
+        for (let y = 1; y < GH - 1; y++) {
+          const row = y * GW;
+          for (let x = 1; x < GW - 1; x++) {
+            const i = row + x;
+            let val = ((waveCurr[i - 1] + waveCurr[i + 1] + waveCurr[i - GW] + waveCurr[i + GW]) * 0.5 - wavePrev[i]) * damp;
+            if (Math.abs(val) < 0.0004) val = 0;
+            waveNext[i] = val;
+          }
+        }
+        // Swap buffers
+        const tmp = wavePrev;
+        wavePrev = waveCurr;
+        waveCurr = waveNext;
+        waveNext = tmp;
+      }
+
+      /**
+       * Renders the 2D wave grid into offImg:
+       * - Flat undisturbed water = matte deep obsidian-slate (#0b0e13) + subtle micro-grain (ZERO reflection!)
+       * - Wave Crests (Top Surface) = warm amber-gold / moonlit caustics
+       * - Wave Troughs (Underside Surface) = deep luminous cyan / indigo-prism caustics
+       * - Zero-Crossing Meniscus = razor-thin pearlescent highlight
+       */
+      function renderWaveBuffer() {
+        const flip = state.skinFlip;
+        const isSand = (state.substrate === "sand");
+        const scanA = state.scanWave.active;
+        const scanP = state.scanWave.progress;
+
+        let activeCount = 0;
+        const maxNodes = [];
+        const nullNodes = [];
+
+        for (let y = 1; y < GH - 1; y++) {
+          const row = y * GW;
+          const ny = y / GH;
+          for (let x = 1; x < GW - 1; x++) {
+            const i = row + x;
+            const p = i * 4;
+
+            const hRaw = waveCurr[i];
+            const h = hRaw * flip;
+            const gx = (waveCurr[i + 1] - waveCurr[i - 1]) * flip;
+            const gy = (waveCurr[i + GW] - waveCurr[i - GW]) * flip;
+            const slope = Math.hypot(gx, gy);
+            const energy = Math.abs(h) + slope * 1.4;
+
+            // Base matte obsidian-slate (#0b0e13) + micro-grain
+            const g = microGrain[i];
+            let r = 11 + g * 0.35;
+            let gr = 14 + g * 0.35;
+            let b = 19 + g * 0.45;
+
+            if (isSand) {
+              // Karesansui warm sand tone + 5-prong rake grooves
+              const gv = sandGroove[i];
+              r = 22 + gv * 28 + h * 40;
+              gr = 19 + gv * 22 + h * 30;
+              b = 15 + gv * 12 + (h < 0 ? -h * 45 : 0);
+            } else {
+              // FLAT LAKE: strictly matte until disturbed!
+              if (energy > 0.025) {
+                activeCount++;
+                const reveal = Math.min(1.0, (energy - 0.025) * 2.8);
+
+                // Directional caustic lighting
+                const spec = Math.max(0, gx * 0.7 + gy * 0.7);
+
+                if (h > 0.015) {
+                  // WAVE CREST -> TOP SURFACE (Warm Amber-Gold / Moonlit Caustics)
+                  const c = Math.min(1.2, h * 2.4 + spec * 1.6);
+                  r  += reveal * (195 * c + 35);
+                  gr += reveal * (145 * c + 24);
+                  b  += reveal * (68  * c + 10);
+                } else if (h < -0.015) {
+                  // WAVE TROUGH -> UNDERSIDE SURFACE (Luminous Cyan / Indigo-Prism)
+                  const t = Math.min(1.2, -h * 2.5 + slope * 1.2);
+                  r  += reveal * (28  * t + 14);
+                  gr += reveal * (188 * t + 32);
+                  b  += reveal * (215 * t + 45);
+                }
+
+                // ZERO-CROSSING MENISCUS CONTOUR (Pearlescent inflection ring)
+                if (Math.abs(h) < 0.045 && slope > 0.09) {
+                  const men = Math.min(1.0, (slope - 0.09) * 5.2);
+                  r  += men * 190;
+                  gr += men * 205;
+                  b  += men * 220;
+                }
+
+                // Interference Node Sampling (stride 3 to keep markers crisp)
+                if (state.showTelemetry && (x % 4 === 0) && (y % 4 === 0)) {
+                  if (hRaw > 0.22 &&
+                      hRaw >= waveCurr[i - 1] && hRaw >= waveCurr[i + 1] &&
+                      hRaw >= waveCurr[i - GW] && hRaw >= waveCurr[i + GW] &&
+                      maxNodes.length < 18) {
+                    maxNodes.push({ x: (x / (GW - 1)) * state.w, y: (y / (GH - 1)) * state.h });
+                  } else if (Math.abs(hRaw) < 0.025 && slope > 0.26 && nullNodes.length < 18) {
+                    nullNodes.push({ x: (x / (GW - 1)) * state.w, y: (y / (GH - 1)) * state.h });
+                  }
+                }
+              }
+            }
+
+            // Diagonal Optical Scan Wave overlay
+            if (scanA) {
+              const diag = ((x / GW) + ny) * 0.5;
+              const diff = Math.abs(diag - scanP);
+              if (diff < 0.07) {
+                const sb = Math.cos((diff / 0.07) * Math.PI * 0.5);
+                r  += sb * 90;
+                gr += sb * 170;
+                b  += sb * 180;
+              }
+            }
+
+            offData[p]     = r < 0 ? 0 : r > 255 ? 255 : r;
+            offData[p + 1] = gr < 0 ? 0 : gr > 255 ? 255 : gr;
+            offData[p + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+            offData[p + 3] = 255;
+          }
+        }
+
+        state.telemetry.activePct = Math.min(100, (activeCount / (GSIZE * 0.65)) * 100);
+        state.telemetry.maxNodes = maxNodes;
+        state.telemetry.nullNodes = nullNodes;
+
+        offCtx.putImageData(offImg, 0, 0);
+      }
+
+      /* =========================================================================
+         4. SEAM GEOMETRY (OPEN / HORIZON / YIN-YANG / VERTICAL)
+         ========================================================================= */
+      function mirrorPoint(x, y) {
+        if (state.seam === "horizon") return { x, y: state.h - y };
+        if (state.seam === "vertical") return { x: state.w - x, y };
+        if (state.seam === "yinyang") {
+          const ny = y / state.h;
+          const amp = Math.min(state.w, state.h) * 0.22;
+          const cx = state.w * 0.5 + Math.sin((ny - 0.5) * Math.PI * 2) * amp;
+          return { x: cx + (cx - x), y: state.h - y };
+        }
+        return { x, y };
+      }
+
+      function drawSeamLine() {
+        if (state.seam === "open") return;
+        ctx.save();
+        ctx.beginPath();
+        if (state.seam === "horizon") {
+          ctx.moveTo(0, state.h * 0.5); ctx.lineTo(state.w, state.h * 0.5);
+        } else if (state.seam === "vertical") {
+          ctx.moveTo(state.w * 0.5, 0); ctx.lineTo(state.w * 0.5, state.h);
+        } else {
+          const amp = Math.min(state.w, state.h) * 0.22;
+          for (let i = 0; i <= 40; i++) {
+            const t = i / 40;
+            const cx = state.w * 0.5 + Math.sin((t - 0.5) * Math.PI * 2) * amp;
+            if (i === 0) ctx.moveTo(cx, t * state.h); else ctx.lineTo(cx, t * state.h);
+          }
+        }
+        ctx.strokeStyle = "rgba(229, 184, 105, 0.35)";
+        ctx.setLineDash([5, 6]);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /* =========================================================================
+         5. PURE WEB AUDIO API (SKIP PLIPS, PLUNKS, BAG FOLEY, JUST-INTONATION)
+         ========================================================================= */
+      let audioCtx = null;
+      let noiseBuf = null;
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        const len = audioCtx.sampleRate;
+        noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.4;
+      }
+
+      function playSkipPlip(hopIndex, isArtificial = false) {
+        if (!state.audioOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const baseFreq = 340 + Math.min(8, hopIndex) * 78;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = isArtificial ? "triangle" : "sine";
+        o.frequency.setValueAtTime(baseFreq * 0.85, now);
+        o.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.055);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.11, now + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.15);
+      }
+
+      function playPlunk() {
+        if (!state.audioOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(165, now);
+        o.frequency.exponentialRampToValueAtTime(72, now + 0.18);
+        g.gain.setValueAtTime(0.12, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.24);
+      }
+
+      function playLockChime(ratioVal) {
+        if (!state.audioOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const f1 = 261.63;
+        const f2 = f1 * ratioVal;
+        [f1, f2].forEach(freq => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = "sine"; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.04, now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now); o.stop(now + 1.15);
+        });
+      }
+
+      function playBagFoley(kind) {
+        if (!state.audioOn || !audioCtx || !noiseBuf) return;
+        const now = audioCtx.currentTime;
+        if (kind === "foil") {
+          const n = audioCtx.createBufferSource(); n.buffer = noiseBuf;
+          const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3000;
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          n.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+          n.start(now); n.stop(now + 0.24);
+        } else {
+          const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(kind === "store" ? 360 : 240, now);
+          o.frequency.exponentialRampToValueAtTime(kind === "store" ? 130 : 480, now + 0.09);
+          g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now); o.stop(now + 0.12);
+        }
+      }
+
+      /* =========================================================================
+         6. RATIO & PHASE-LOCK SOLVER (ZERO RAW PIXEL COORDS)
+         ========================================================================= */
+      function solveRationalInterval(ratio) {
+        if (!isFinite(ratio) || ratio <= 0) return null;
+        let r = ratio < 1 ? 1 / ratio : ratio;
+        while (r > 2.05) r *= 0.5;
+        while (r < 0.98) r *= 2.0;
+
+        let best = RATIONAL_TARGETS[0];
+        let bestCents = Infinity;
+        for (const t of RATIONAL_TARGETS) {
+          const cents = 1200 * Math.log2(r / t.val);
+          if (Math.abs(cents) < Math.abs(bestCents)) {
+            bestCents = cents;
+            best = t;
+          }
+        }
+        return {
+          label: best.label,
+          name: best.name,
+          val: best.val,
+          cents: bestCents,
+          locked: Math.abs(bestCents) <= 12
+        };
+      }
+
+      function computeHarmonicTelemetry() {
+        const resting = rocks.filter(rk => !rk.skipping && !rk.returning);
+        if (resting.length < 2) {
+          state.telemetry.locks = [];
+          return;
+        }
+
+        // Collect all pairwise distances
+        const pairs = [];
+        let minDist = Infinity;
+        for (let i = 0; i < resting.length; i++) {
+          for (let j = i + 1; j < resting.length; j++) {
+            const d = Math.hypot(resting[i].x - resting[j].x, resting[i].y - resting[j].y);
+            if (d > 20) {
+              pairs.push({ a: resting[i], b: resting[j], d });
+              if (d < minDist) minDist = d;
+            }
+          }
+        }
+
+        const locks = [];
+        for (const p of pairs) {
+          const ratio = p.d / minDist;
+          const solved = solveRationalInterval(ratio);
+          if (solved && Math.abs(solved.cents) <= 38) {
+            const inv = (p.a.edition === "darkmatter" || p.b.edition === "darkmatter" || p.a.edition === "atem" || p.b.edition === "atem");
+            locks.push({
+              a: p.a, b: p.b,
+              ratio: solved.label,
+              name: solved.name,
+              val: solved.val,
+              cents: solved.cents,
+              locked: solved.locked,
+              inv
+            });
+          }
+        }
+
+        locks.sort((u, v) => Math.abs(u.cents) - Math.abs(v.cents));
+        state.telemetry.locks = locks.slice(0, 4);
+
+        if (locks.length > 0 && locks[0].locked) {
+          const key = `${locks[0].a.uid}-${locks[0].b.uid}-${locks[0].ratio}`;
+          if (key !== state.telemetry.lastLockSoundKey) {
+            state.telemetry.lastLockSoundKey = key;
+            playLockChime(locks[0].val);
+          }
+        }
+      }
+
+      /* =========================================================================
+         7. ROCK ENTITIES & 3D BALLISTIC SKIPPING PHYSICS
+         ========================================================================= */
+      let rocks = [];
+      let uidSeq = 1;
+
+      function flipAtemText(str) {
+        const map = { q: "p", p: "q", d: "b", b: "d", i: "!", "!": "i", u: "n", n: "u", Q: "P", I: "!" };
+        return [...str].map(ch => map[ch] || ch).join("");
+      }
+
+      function createRock(type, x, y, edition = "standard") {
+        const def = getDef(type);
+        const uid = uidSeq++;
+        const verts = [];
+        const pts = (type === "dreadnought" || type === "wyvern") ? 9 : 14;
+        for (let i = 0; i < pts; i++) {
+          const a = (i / pts) * Math.PI * 2;
+          const jag = (type === "wyvern") ? 0.16 : (type === "dreadnought" ? 0.11 : 0.04);
+          verts.push({ a, r: 0.88 + Math.sin(a * 3 + uid * 1.7) * jag + Math.cos(a * 2 - uid) * (jag * 0.5) });
+        }
+        return {
+          uid,
+          type: def.type,
+          id: def.id,
+          name: def.name,
+          r: def.radius,
+          skipEff: def.skipEff,
+          x, y,
+          z: 0,
+          vx: 0, vy: 0, vz: 0,
+          angle: 0,
+          spin: 0,
+          skipping: false,
+          returning: false,
+          hops: [],
+          edition,
+          variantIdx: Math.floor(Math.random() * SHEEP_VARIANTS.length),
+          verts,
+          pulse: 0,
+          wakeReveal: 0, // 0..1 when passing ripples wake its underside twin
+          trail: []
+        };
+      }
+
+      function launchSkip(rock, vx, vy, initialZ = 24) {
+        rock.vx = vx;
+        rock.vy = vy;
+        rock.z = initialZ;
+        rock.vz = 115;
+        rock.spin = (Math.random() > 0.5 ? 1 : -1) * 9;
+        rock.skipping = true;
+        rock.hops = [{ x: rock.x, y: rock.y }];
+      }
+
+      function spawnParticles(x, y, count, color) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 25 + Math.random() * 95;
+          state.fxParticles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 18,
+            color,
+            size: 1.3 + Math.random() * 2.1,
+            alpha: 1.0,
+            life: 0.45 + Math.random() * 0.4
+          });
+        }
+      }
+
+      function triggerRockPulse(rock) {
+        if (!rock) return;
+        rock.pulse = 1.0;
+        const sign = (rock.edition === "darkmatter" || rock.edition === "atem") ? -1 : 1;
+        injectCoupledImpulse(rock.x, rock.y, 3.2 * sign, 5.2, rock.edition === "artificial");
+        spawnParticles(rock.x, rock.y, 16, sign > 0 ? "#f7d699" : "#42f5e6");
+        playPlunk();
+
+        if (rock.type === "jesusbeam") {
+          const m = state.seam !== "open" ? mirrorPoint(rock.x, rock.y) : { x: state.w - rock.x, y: state.h - rock.y };
+          state.fxBeams.push({ x1: rock.x, y1: rock.y, x2: m.x, y2: m.y, alpha: 1.0 });
+        }
+        showToast(`⚡ [${rock.id}] DUAL-SURFACE PULSE`);
+      }
+
+      function demoSkip(specificType = "classic") {
+        const startX = state.w * 0.14;
+        const startY = state.h * (0.32 + Math.random() * 0.34);
+        const rk = createRock(specificType, startX, startY, state.bag.edition);
+        rocks.push(rk);
+        state.bag.active = rocks.length;
+        selectRock(rk.uid);
+        const speedX = Math.min(820, state.w * 0.72);
+        const speedY = (Math.random() - 0.5) * 160;
+        launchSkip(rk, speedX, speedY, 26);
+        showToast(`🌊 SKIPPING [${rk.id}]`);
+      }
+
+      function stepRocks(dt) {
+        const GRAVITY = 880;
+
+        for (let i = rocks.length - 1; i >= 0; i--) {
+          const rk = rocks[i];
+
+          if (rk.pulse > 0) rk.pulse = Math.max(0, rk.pulse - dt * 1.4);
+
+          // Returning to bag animation
+          if (rk.returning) {
+            rk.x += (state.bag.x - rk.x) * Math.min(1, dt * 10);
+            rk.y += ((state.bag.y - 34) - rk.y) * Math.min(1, dt * 10);
+            if (Math.hypot(rk.x - state.bag.x, rk.y - (state.bag.y - 34)) < 16) {
+              rocks.splice(i, 1);
+              state.bag.stored++;
+              state.bag.active = rocks.length;
+              state.bag.shake = 0.75;
+              playBagFoley("store");
+              continue;
+            }
+            continue;
+          }
+
+          // 3D Ballistic Skipping
+          if (rk.skipping) {
+            rk.x += rk.vx * dt;
+            rk.y += rk.vy * dt;
+            rk.vz -= GRAVITY * dt;
+            rk.z += rk.vz * dt;
+            rk.angle += rk.spin * dt;
+
+            // Virtual spectral wake trail
+            if (rk.edition === "virtual") {
+              rk.trail.push({ x: rk.x, y: rk.y, alpha: 0.9 });
+              if (rk.trail.length > 20) rk.trail.shift();
+            }
+
+            // Soft boundary bounce off viewport edges
+            if (rk.x < 28) { rk.x = 28; rk.vx = Math.abs(rk.vx) * 0.75; }
+            if (rk.x > state.w - 28) { rk.x = state.w - 28; rk.vx = -Math.abs(rk.vx) * 0.75; }
+            if (rk.y < 64) { rk.y = 64; rk.vy = Math.abs(rk.vy) * 0.75; }
+            if (rk.y > state.h - 40) { rk.y = state.h - 40; rk.vy = -Math.abs(rk.vy) * 0.75; }
+
+            // Water surface contact!
+            if (rk.z <= 0) {
+              rk.z = 0;
+              const hSpeed = Math.hypot(rk.vx, rk.vy);
+              const sign = (rk.edition === "darkmatter" || rk.edition === "atem") ? -1 : 1;
+
+              rk.hops.push({ x: rk.x, y: rk.y });
+
+              if (hSpeed > 135 && rk.hops.length < 12) {
+                // SKIP BOUNCE!
+                rk.vz = Math.min(270, hSpeed * 0.42 * rk.skipEff);
+                rk.vx *= (0.76 + rk.skipEff * 0.1);
+                rk.vy *= (0.76 + rk.skipEff * 0.1);
+
+                injectCoupledImpulse(rk.x, rk.y, (1.8 + hSpeed * 0.0022) * sign, 3.4, rk.edition === "artificial");
+                spawnParticles(rk.x, rk.y, 9, sign > 0 ? "#f7d699" : "#42f5e6");
+                playSkipPlip(rk.hops.length, rk.edition === "artificial");
+              } else {
+                // FINAL SETTLE / PLUNK!
+                rk.skipping = false;
+                rk.vx = 0; rk.vy = 0; rk.vz = 0; rk.spin = 0;
+                injectCoupledImpulse(rk.x, rk.y, 2.8 * sign, 4.8, rk.edition === "artificial");
+                spawnParticles(rk.x, rk.y, 14, "#42f5e6");
+                playPlunk();
+
+                if (rk.edition === "signature") triggerRockPulse(rk);
+
+                // Compute Skip-Hop Ratio Telemetry
+                if (rk.hops.length >= 3) {
+                  const d1 = Math.hypot(rk.hops[1].x - rk.hops[0].x, rk.hops[1].y - rk.hops[0].y);
+                  const d2 = Math.hypot(rk.hops[2].x - rk.hops[1].x, rk.hops[2].y - rk.hops[1].y);
+                  const solved = d2 > 5 ? solveRationalInterval(d1 / d2) : null;
+                  const ratioStr = solved ? `λ ${solved.label}` : "";
+                  state.telemetry.lastSkipText = `${rk.hops.length - 1} HOPS · ${ratioStr}`;
+                  state.fxSkipTrails.push({
+                    hops: rk.hops.slice(),
+                    ratioLabel: solved ? `λ₁/λ₂ ≈ ${solved.label}` : `${rk.hops.length - 1} HOPS`,
+                    alpha: 1.0
+                  });
+                } else {
+                  state.telemetry.lastSkipText = `1 PLUNK`;
+                }
+              }
+            }
+          } else {
+            // Resting rock: check if passing ripples wake its underside twin!
+            const w = sampleWaveAt(rk.x, rk.y);
+            const targetReveal = Math.min(1.0, (Math.abs(w.h) + w.slope * 1.6) * 2.6 + rk.pulse);
+            rk.wakeReveal += (targetReveal - rk.wakeReveal) * Math.min(1, dt * 12);
+          }
+
+          // Decay virtual wake trails
+          for (let j = rk.trail.length - 1; j >= 0; j--) {
+            rk.trail[j].alpha -= dt * 1.3;
+            if (rk.trail[j].alpha <= 0) rk.trail.splice(j, 1);
+          }
+        }
+      }
+
+      /* =========================================================================
+         8. PROCEDURAL VECTOR ART FOR ALL 7 ID ROCKS (TOP SIDE & UNDERSIDE TWIN)
+         ========================================================================= */
+      function drawPoly(x, y, rk, scale = 1) {
+        ctx.beginPath();
+        rk.verts.forEach((v, i) => {
+          const vx = x + Math.cos(v.a + rk.angle) * rk.r * v.r * scale;
+          const vy = y + Math.sin(v.a + rk.angle) * rk.r * v.r * scale;
+          if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+        });
+        ctx.closePath();
+      }
+
+      function drawRockTwin(x, y, rk, isUnderside, alpha = 1.0, scale = 1.0) {
+        if (alpha <= 0.02) return;
+        const r = rk.r * scale;
+        const t = state.time;
+
+        ctx.save();
+        ctx.globalAlpha = (rk.edition === "virtual" ? 0.72 : 1.0) * alpha;
+
+        // DARK MATTER violet Hawking ring
+        if (rk.edition === "darkmatter") {
+          ctx.beginPath(); ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(168, 85, 247, 0.75)";
+          ctx.lineWidth = 1.5; ctx.stroke();
+        }
+
+        if (rk.type === "dreadnought") {
+          if (!isUnderside) {
+            drawPoly(x, y, rk, scale);
+            ctx.fillStyle = "#16131a"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.5;
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+            ctx.fillStyle = "#060609"; ctx.strokeStyle = "#ff5a2a"; ctx.lineWidth = 1.6;
+            ctx.fill(); ctx.stroke();
+          } else {
+            // Underside: inverted eclipse & thruster rings
+            ctx.beginPath(); ctx.arc(x, y, r * 0.88, 0, Math.PI * 2);
+            ctx.fillStyle = "#05070c"; ctx.strokeStyle = "#42f5e6"; ctx.lineWidth = 2;
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(255, 90, 42, 0.7)"; ctx.setLineDash([4, 3]); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        } else if (rk.type === "jesusbeam") {
+          if (!isUnderside) {
+            const g = ctx.createRadialGradient(x - 5, y - 5, 2, x, y, r);
+            g.addColorStop(0, "#fffdf5"); g.addColorStop(0.65, "#d8cfb8"); g.addColorStop(1, "#7c673b");
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = g; ctx.strokeStyle = "#f7d699"; ctx.lineWidth = 1.8;
+            ctx.fill(); ctx.stroke();
+            // Tilted yellow sticky note: "Jesus beam"
+            ctx.save(); ctx.translate(x + r * 0.5, y + r * 0.34); ctx.rotate(-0.18);
+            ctx.fillStyle = "#ffe85c"; ctx.fillRect(-15, -8.5, 30, 17);
+            ctx.fillStyle = "#1a1812"; ctx.font = "italic 700 6.5px ui-monospace, monospace"; ctx.textAlign = "center";
+            ctx.fillText("Jesus", 0, -1); ctx.fillText("beam", 0, 6);
+            ctx.restore();
+          } else {
+            // Underside: open optical aperture
+            ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(15, 30, 44, 0.8)"; ctx.strokeStyle = "#42f5e6"; ctx.lineWidth = 1.8;
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x, y, r * 0.38, 0, Math.PI * 2);
+            ctx.fillStyle = "#f7d699"; ctx.fill();
+          }
+        } else if (rk.type === "wyvern") {
+          if (!isUnderside) {
+            drawPoly(x, y, rk, scale);
+            ctx.fillStyle = "#161110"; ctx.strokeStyle = "#ff6a2b"; ctx.lineWidth = 1.6;
+            ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = "#ff8533"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(x - 10, y - 4); ctx.lineTo(x, y + 2); ctx.lineTo(x + 9, y - 6); ctx.stroke();
+          } else {
+            // Underside: glowing cyan ACTNET_WIREFRAME polyhedral lattice
+            ctx.strokeStyle = "#42f5e6"; ctx.lineWidth = 1.2;
+            drawPoly(x, y, rk, scale); ctx.stroke();
+            ctx.beginPath();
+            rk.verts.forEach(v => { ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(v.a + rk.angle) * r * v.r, y + Math.sin(v.a + rk.angle) * r * v.r); });
+            ctx.stroke();
+            ctx.fillStyle = "#42f5e6"; ctx.font = "700 6.8px ui-monospace, monospace"; ctx.textAlign = "center";
+            ctx.fillText("ACTNET_WIREFRAME", x, y + r + 10);
+          }
+        } else if (rk.type === "hatchling") {
+          if (!isUnderside) {
+            drawPoly(x, y, rk, scale);
+            ctx.fillStyle = "#1b242e"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.5;
+            ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = "#42f5e6"; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.stroke();
+          } else {
+            // Underside: TARGET PANEL DELTA reticle
+            ctx.save(); ctx.translate(x, y); ctx.rotate(-t * 1.1);
+            ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = "#f59e0b"; ctx.font = "700 6.8px ui-monospace, monospace"; ctx.textAlign = "center";
+            ctx.fillText("TARGET PANEL DELTA", x, y + r + 10);
+          }
+        } else if (rk.type === "sheep") {
+          const v = SHEEP_VARIANTS[rk.variantIdx];
+          if (!isUnderside) {
+            drawPoly(x, y, rk, scale);
+            ctx.fillStyle = v.wool; ctx.strokeStyle = v.accent; ctx.lineWidth = 1.5;
+            ctx.fill(); ctx.stroke();
+            [{ ex: x - 6, ey: y - 3 }, { ex: x + 6, ey: y - 3 }, { ex: x, ey: y - 10 }].forEach(e => {
+              ctx.beginPath(); ctx.arc(e.ex, e.ey, 3.4, 0, Math.PI * 2); ctx.fillStyle = v.accent; ctx.fill();
+              ctx.beginPath(); ctx.arc(e.ex, e.ey, 1.3, 0, Math.PI * 2); ctx.fillStyle = "#08090d"; ctx.fill();
+            });
+            for (let b = 0; b < 7; b++) {
+              ctx.fillStyle = SMPTE_BARS[b];
+              ctx.fillRect(x - 9 + b * (18 / 7), y + 4, 18 / 7 + 0.4, 5);
+            }
+          } else {
+            // Underside: SIGNAL LOST visor
+            ctx.fillStyle = "#0c1018"; ctx.strokeStyle = v.accent; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(x - 24, y - 13, 48, 26, 5); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = v.accent; ctx.font = "700 6.2px ui-monospace, monospace"; ctx.textAlign = "center";
+            ctx.fillText("SIGNAL LOST", x, y - 2);
+            ctx.fillStyle = "#fff"; ctx.font = "800 7.2px ui-monospace, monospace";
+            ctx.fillText("[!q]uiet", x, y + 7);
+          }
+        } else if (rk.type === "effigy") {
+          if (!isUnderside) {
+            drawPoly(x, y, rk, scale);
+            ctx.fillStyle = "#24160c"; ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 1.6;
+            ctx.fill(); ctx.stroke();
+            const sx = x + Math.cos(t * 2) * (r + 7), sy = y + Math.sin(t * 2) * (r + 7);
+            ctx.fillStyle = "#f7d699";
+            ctx.beginPath(); ctx.ellipse(sx, sy, 3.8, 2.5, t * 2, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Underside: star-charted constellation dragon ring
+            ctx.strokeStyle = "rgba(168, 85, 247, 0.85)"; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2); ctx.stroke();
+            for (let s = 0; s < 5; s++) {
+              const a = (s / 5) * Math.PI * 2 + t * 0.4;
+              ctx.fillStyle = "#42f5e6";
+              ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.65, y + Math.sin(a) * r * 0.65, 2.1, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        } else {
+          // [ZEN-00] Classic Skimmer
+          if (!isUnderside) {
+            const g = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, r);
+            g.addColorStop(0, "#383d47"); g.addColorStop(1, "#12151c");
+            drawPoly(x, y, rk, scale);
+            ctx.fillStyle = g; ctx.strokeStyle = "rgba(229, 184, 105, 0.65)"; ctx.lineWidth = 1.4;
+            ctx.fill(); ctx.stroke();
+          } else {
+            // Underside: concentric silver-cyan moonstone rings
+            ctx.strokeStyle = "#42f5e6"; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.arc(x, y, r * 0.88, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = "rgba(241, 245, 249, 0.7)";
+            ctx.beginPath(); ctx.arc(x, y, r * 0.48, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawAllRocks() {
+        const flipped = (state.skinFlip === -1);
+
+        for (const rk of rocks) {
+          // Virtual spectral wake trail
+          for (const tr of rk.trail) {
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, rk.r * 0.4 * tr.alpha, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(66, 245, 230, ${tr.alpha * 0.35})`;
+            ctx.fill();
+          }
+
+          const selected = (rk.uid === state.selectedUid);
+          if (selected && !rk.skipping) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(rk.x, rk.y, rk.r + 9 + Math.sin(state.time * 4) * 1.5, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(247, 214, 153, 0.75)";
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (rk.skipping) {
+            // During a skip, BOTH upper rock and underside twin strike from opposite sides!
+            const lift = rk.z * 0.55;
+            const scale = 1 + rk.z * 0.004;
+            // Underside twin pushing up from beneath the surface plane
+            drawRockTwin(rk.x, rk.y + lift * 0.75, rk, !flipped, 0.55, Math.max(0.7, 1 - rk.z * 0.003));
+            // Upper rock flying above the surface plane
+            drawRockTwin(rk.x, rk.y - lift, rk, flipped, 1.0, scale);
+          } else {
+            // Resting rock: when lake is flat, ONLY primary surface rock is visible!
+            // When ripples pass over it, its underside twin shimmers into view!
+            if (rk.wakeReveal > 0.06) {
+              drawRockTwin(rk.x + 3, rk.y + 6, rk, !flipped, Math.min(0.85, rk.wakeReveal * 0.9), 0.96);
+            }
+            drawRockTwin(rk.x, rk.y, rk, flipped, 1.0, 1.0);
+          }
+
+          // Micro-HUD ID Tag
+          if (state.showIdTags && !rk.skipping && !rk.returning) {
+            const idStr = (rk.edition === "atem") ? flipAtemText(rk.id) : rk.id;
+            const tx = rk.x + rk.r + 8, ty = rk.y - rk.r * 0.45;
+            ctx.save();
+            ctx.fillStyle = "rgba(11, 14, 19, 0.82)";
+            ctx.strokeStyle = "rgba(229, 184, 105, 0.34)";
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.roundRect(tx, ty - 8, 66, 16, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = getDef(rk.type).accent;
+            ctx.font = "700 8px ui-monospace, monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(idStr, tx + 5, ty + 2.5);
+            ctx.restore();
+          }
+        }
+      }
+
+      /* =========================================================================
+         9. TELEMETRY CANVAS OVERLAY (HARMONIC CHORDS, INTERFERENCE NODES, SKIPS)
+         ========================================================================= */
+      function drawTelemetryOverlay() {
+        if (!state.showTelemetry) return;
+        ctx.save();
+
+        // 1. Harmonic Chord Lines between locked rocks
+        for (const lk of state.telemetry.locks) {
+          ctx.beginPath();
+          ctx.moveTo(lk.a.x, lk.a.y);
+          ctx.lineTo(lk.b.x, lk.b.y);
+          ctx.strokeStyle = lk.inv
+            ? "rgba(66, 245, 230, 0.45)"
+            : (lk.locked ? "rgba(247, 214, 153, 0.52)" : "rgba(229, 184, 105, 0.22)");
+          ctx.lineWidth = lk.locked ? 1.35 : 0.9;
+          ctx.setLineDash(lk.locked ? [] : [4, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const mx = (lk.a.x + lk.b.x) * 0.5;
+          const my = (lk.a.y + lk.b.y) * 0.5;
+          const label = `${lk.ratio} · ${lk.name}`;
+          ctx.fillStyle = "rgba(11, 14, 19, 0.84)";
+          ctx.beginPath(); ctx.roundRect(mx - 36, my - 8, 72, 16, 4); ctx.fill();
+          ctx.fillStyle = lk.inv ? "#42f5e6" : (lk.locked ? "#f7d699" : "#94a3b8");
+          ctx.font = "700 8px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(label, mx, my + 2.5);
+        }
+
+        // 2. Live Wave Interference Nodes (+ gold constructive, ○ cyan null)
+        for (const mn of state.telemetry.maxNodes) {
+          ctx.strokeStyle = "rgba(247, 214, 153, 0.75)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(mn.x - 4, mn.y); ctx.lineTo(mn.x + 4, mn.y);
+          ctx.moveTo(mn.x, mn.y - 4); ctx.lineTo(mn.x, mn.y + 4);
+          ctx.stroke();
+        }
+        for (const nn of state.telemetry.nullNodes) {
+          ctx.strokeStyle = "rgba(66, 245, 230, 0.72)";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(nn.x, nn.y, 3.6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 3. Fading Skip Hop Arc Telemetry
+        for (let i = state.fxSkipTrails.length - 1; i >= 0; i--) {
+          const tr = state.fxSkipTrails[i];
+          ctx.globalAlpha = tr.alpha * 0.8;
+          ctx.strokeStyle = "#42f5e6";
+          ctx.setLineDash([3, 4]);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          tr.hops.forEach((h, idx) => idx === 0 ? ctx.moveTo(h.x, h.y) : ctx.lineTo(h.x, h.y));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (tr.hops.length >= 2) {
+            const p1 = tr.hops[1];
+            ctx.fillStyle = "#42f5e6";
+            ctx.font = "700 8.5px ui-monospace, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(tr.ratioLabel, p1.x, p1.y - 12);
+          }
+          tr.alpha -= 0.004;
+          if (tr.alpha <= 0) state.fxSkipTrails.splice(i, 1);
+        }
+
+        ctx.restore();
+      }
+
+      /* =========================================================================
+         10. TACTILE DRAWSTRING "BAG OF ROCKS" POUCH RENDERER
+         ========================================================================= */
+      function drawBag() {
+        const b = state.bag;
+        const ed = BAG_EDITIONS[b.edition];
+        const t = state.time;
+
+        const shakeX = b.shake > 0 ? Math.sin(t * 50) * b.shake * 5.5 : 0;
+        const bx = b.x + shakeX;
+        const by = b.y + Math.sin(t * 2.1) * 2;
+
+        ctx.save();
+        ctx.translate(bx, by);
+        if (b.edition === "atem") ctx.rotate(Math.PI);
+        ctx.rotate(b.tilt);
+        ctx.scale(1 - b.stretch * 0.14, 1 + b.stretch * 0.18);
+
+        const hw = b.w * 0.5, hh = b.h * 0.5;
+        const mouthW = 22 + b.mouthOpen * 15;
+
+        ctx.shadowColor = b.hoverDrop ? "#42f5e6" : "rgba(0,0,0,0.65)";
+        ctx.shadowBlur = b.hoverDrop ? 24 : 16;
+
+        ctx.beginPath();
+        ctx.moveTo(-mouthW, -hh);
+        ctx.quadraticCurveTo(-mouthW * 0.7, -hh + 16, -hw, -hh + 32);
+        ctx.bezierCurveTo(-hw - 5, hh * 0.55, -hw * 0.75, hh, 0, hh);
+        ctx.bezierCurveTo(hw * 0.75, hh, hw + 5, hh * 0.55, hw, -hh + 32);
+        ctx.quadraticCurveTo(mouthW * 0.7, -hh + 16, mouthW, -hh);
+        ctx.closePath();
+
+        const g = ctx.createRadialGradient(-8, -6, 5, 0, 8, hw * 1.4);
+        g.addColorStop(0, ed.bodyHi); g.addColorStop(1, ed.body);
+        ctx.fillStyle = g;
+        ctx.strokeStyle = b.hoverDrop ? "#42f5e6" : ed.stroke;
+        ctx.lineWidth = (b.edition === "virtual" || b.hoverDrop) ? 2.1 : 1.6;
+        if (b.edition === "virtual") ctx.setLineDash([5, 3]);
+        ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.shadowBlur = 0;
+
+        // Mouth interior
+        ctx.beginPath();
+        ctx.ellipse(0, -hh + 2, mouthW, 6 + b.mouthOpen * 5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#06080c"; ctx.strokeStyle = ed.stroke; ctx.lineWidth = 1.3;
+        ctx.fill(); ctx.stroke();
+
+        // Drawstring cord
+        ctx.strokeStyle = ed.accent; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-mouthW + 2, -hh + 14);
+        ctx.quadraticCurveTo(0, -hh + 19, mouthW - 2, -hh + 14);
+        ctx.stroke();
+
+        // Stamped label
+        ctx.fillStyle = ed.accent; ctx.font = "800 9.5px ui-monospace, monospace"; ctx.textAlign = "center";
+        ctx.fillText(b.edition === "atem" ? "[ip]niet" : "[!q]uiet", 0, 2);
+        ctx.fillStyle = "#f1e7d5"; ctx.font = "700 7.5px ui-monospace, monospace";
+        ctx.fillText("BAG OF ROCKS", 0, 13);
+        ctx.fillStyle = ed.stroke; ctx.font = "700 7.5px ui-monospace, monospace";
+        ctx.fillText(`${ed.label} · ${ed.price}`, 0, 24);
+        ctx.restore();
+
+        // Stored / Active counter pill
+        ctx.save();
+        ctx.fillStyle = "rgba(11, 14, 19, 0.88)";
+        ctx.strokeStyle = ed.stroke; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(bx + hw * 0.4, by + hh * 0.5, 48, 17, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f7d699"; ctx.font = "700 8px ui-monospace, monospace"; ctx.textAlign = "center";
+        ctx.fillText(`${b.stored} | ${rocks.length}`, bx + hw * 0.4 + 24, by + hh * 0.5 + 11);
+
+        if (b.hoverDrop) {
+          ctx.fillStyle = "#42f5e6"; ctx.font = "800 9px ui-monospace, monospace";
+          ctx.fillText("DROP TO STORE", bx, by - hh - 10);
+        } else if (b.hintAlpha > 0.05) {
+          ctx.fillStyle = `rgba(247, 214, 153, ${b.hintAlpha * (0.55 + Math.sin(t * 3.5) * 0.35)})`;
+          ctx.font = "700 8.5px ui-monospace, monospace";
+          ctx.fillText("↑ FLICK TO SKIP", bx, by - hh - 9);
+        }
+        ctx.restore();
+
+        // Tension cord during drag-to-pull
+        if (b.pulling) {
+          ctx.save();
+          ctx.strokeStyle = ed.stroke; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(bx, by - hh + 4); ctx.lineTo(b.pullX, b.pullY); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(b.pullX, b.pullY, 15, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(14, 18, 26, 0.88)"; ctx.strokeStyle = ed.accent; ctx.lineWidth = 1.8;
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = ed.accent; ctx.font = "800 10px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("?", b.pullX, b.pullY);
+          ctx.restore();
+        }
+      }
+
+      function drawFX() {
+        for (let i = state.fxBeams.length - 1; i >= 0; i--) {
+          const bm = state.fxBeams[i];
+          ctx.save();
+          ctx.strokeStyle = `rgba(247, 214, 153, ${bm.alpha})`;
+          ctx.shadowColor = "#42f5e6"; ctx.shadowBlur = 18;
+          ctx.lineWidth = 10 * bm.alpha;
+          ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+          ctx.restore();
+          bm.alpha -= 0.03;
+          if (bm.alpha <= 0) state.fxBeams.splice(i, 1);
+        }
+        for (let i = state.fxParticles.length - 1; i >= 0; i--) {
+          const pt = state.fxParticles[i];
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = Math.max(0, pt.alpha);
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* =========================================================================
+         11. POINTER & TOUCH INTERACTION (FLICK-TO-SKIP + BAG PULL + RAKE)
+         ========================================================================= */
+      function hitTestBag(x, y) {
+        return Math.abs(x - state.bag.x) <= state.bag.w * 0.62 && Math.abs(y - state.bag.y) <= state.bag.h * 0.62;
+      }
+
+      function hitTestRock(x, y) {
+        for (let i = rocks.length - 1; i >= 0; i--) {
+          const rk = rocks[i];
+          if (rk.skipping || rk.returning) continue;
+          if (Math.hypot(x - rk.x, y - rk.y) <= rk.r + 12) return rk;
+        }
+        return null;
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button === 2) return;
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        const x = e.clientX, y = e.clientY;
+        state.pointer.down = true;
+        state.pointer.x = state.pointer.px = x;
+        state.pointer.y = state.pointer.py = y;
+        state.pointer.vx = 0; state.pointer.vy = 0;
+
+        if (hitTestBag(x, y)) {
+          state.bag.pulling = true;
+          state.bag.pullX = x; state.bag.pullY = y; state.bag.pullDist = 0;
+          state.bag.mouthOpen = 1.0;
+          state.bag.hintAlpha = 0;
+          playBagFoley("rustle");
+          return;
+        }
+
+        const hit = hitTestRock(x, y);
+        if (hit) {
+          selectRock(hit.uid);
+          const now = performance.now();
+          if (state.pointer.lastTapUid === hit.uid && now - state.pointer.lastTapTime < 340) {
+            triggerRockPulse(hit);
+            state.pointer.lastTapUid = null;
+          } else {
+            state.pointer.lastTapUid = hit.uid;
+            state.pointer.lastTapTime = now;
+          }
+          state.pointer.draggingRock = hit;
+        } else {
+          selectRock(null);
+          injectCoupledImpulse(x, y, 1.4 * state.skinFlip, 2.8);
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.pointer.down) return;
+        e.preventDefault();
+        const x = e.clientX, y = e.clientY;
+        const dx = x - state.pointer.px, dy = y - state.pointer.py;
+        state.pointer.vx = state.pointer.vx * 0.45 + dx * 28;
+        state.pointer.vy = state.pointer.vy * 0.45 + dy * 28;
+
+        if (state.bag.pulling) {
+          state.bag.pullX = x; state.bag.pullY = y;
+          state.bag.pullDist = Math.hypot(x - state.bag.x, y - state.bag.y);
+          state.bag.tilt = Math.max(-0.4, Math.min(0.4, (x - state.bag.x) * 0.004));
+          state.bag.stretch = Math.min(1.0, state.bag.pullDist / 120);
+          state.pointer.px = x; state.pointer.py = y;
+          return;
+        }
+
+        if (state.pointer.draggingRock) {
+          const rk = state.pointer.draggingRock;
+          rk.x = Math.max(24, Math.min(state.w - 24, x));
+          rk.y = Math.max(54, Math.min(state.h - 24, y));
+          state.bag.hoverDrop = hitTestBag(x, y);
+          if (state.bag.hoverDrop) state.bag.mouthOpen = 1.0;
+          if (Math.hypot(dx, dy) > 1.5) {
+            injectCoupledImpulse(x, y, 0.75 * state.skinFlip, 2.6, rk.edition === "artificial");
+          }
+        } else {
+          // Direct ripple or sand rake
+          if (state.substrate === "sand") {
+            const gx = Math.round((x / state.w) * (GW - 1));
+            const gy = Math.round((y / state.h) * (GH - 1));
+            for (let oy = -3; oy <= 3; oy++) {
+              for (let ox = -3; ox <= 3; ox++) {
+                const ix = gx + ox, iy = gy + oy;
+                if (ix > 1 && ix < GW - 2 && iy > 1 && iy < GH - 2) {
+                  sandGroove[iy * GW + ix] = Math.sin((ox + oy) * 1.6) * 0.85;
+                }
+              }
+            }
+          }
+          injectCoupledImpulse(x, y, 0.85 * state.skinFlip, 2.5);
+        }
+
+        state.pointer.px = x; state.pointer.py = y;
+      });
+
+      const endPointer = () => {
+        const vx = Math.max(-980, Math.min(980, state.pointer.vx));
+        const vy = Math.max(-980, Math.min(980, state.pointer.vy));
+        const flickSpeed = Math.hypot(vx, vy);
+
+        // Release from Bag of Rocks
+        if (state.bag.pulling) {
+          state.bag.pulling = false;
+          const ed = state.bag.edition;
+          const count = (ed === "booster") ? 3 : 1;
+          playBagFoley(ed === "booster" ? "foil" : "pop");
+          state.bag.shake = 0.85;
+
+          for (let k = 0; k < count; k++) {
+            const type = TOY_CATALOG[Math.floor(Math.random() * TOY_CATALOG.length)].type;
+            const rk = createRock(type, state.bag.pullX, state.bag.pullY, ed);
+            rocks.push(rk);
+            state.bag.stored = Math.max(0, state.bag.stored - 1);
+            state.bag.active = rocks.length;
+            selectRock(rk.uid);
+
+            if (flickSpeed > 180) {
+              const fan = (k - (count - 1) * 0.5) * 0.28;
+              const ang = Math.atan2(vy, vx) + fan;
+              launchSkip(rk, Math.cos(ang) * flickSpeed, Math.sin(ang) * flickSpeed, 22);
+            } else {
+              // Tap or gentle release -> auto-skip onto the flat lake
+              const ang = -0.35 + (k - (count - 1) * 0.5) * 0.32 + (Math.random() - 0.5) * 0.25;
+              const sp = 520 + Math.random() * 200;
+              launchSkip(rk, Math.cos(ang) * sp, Math.sin(ang) * sp, 24);
+            }
+          }
+          showToast(count > 1 ? "✦ BOOSTER TRIPLE-SKIP!" : `SKIPPED FROM ${BAG_EDITIONS[ed].label} BAG`);
+        }
+
+        // Release dragged rock
+        if (state.pointer.draggingRock) {
+          const rk = state.pointer.draggingRock;
+          if (state.bag.hoverDrop) {
+            rk.returning = true;
+            if (state.selectedUid === rk.uid) selectRock(null);
+            showToast(`🎒 STORED [${rk.id}]`);
+          } else if (flickSpeed > 220) {
+            launchSkip(rk, vx, vy, 18);
+          }
+        }
+
+        state.bag.hoverDrop = false;
+        state.pointer.down = false;
+        state.pointer.draggingRock = null;
+      };
+
+      canvas.addEventListener("pointerup", endPointer);
+      canvas.addEventListener("pointercancel", endPointer);
+
+      canvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        const hit = hitTestRock(e.clientX, e.clientY);
+        if (!hit) return;
+        selectRock(hit.uid);
+        if (hit.type === "sheep") {
+          hit.variantIdx = (hit.variantIdx + 1) % SHEEP_VARIANTS.length;
+          selectRock(hit.uid);
+          showToast(`TRICLOPS: ${SHEEP_VARIANTS[hit.variantIdx].name}`);
+        } else {
+          triggerRockPulse(hit);
+        }
+      });
+
+      /* =========================================================================
+         12. UI CONTROLS, INSPECTOR & TELEMETRY DOM UPDATES
+         ========================================================================= */
+      function selectRock(uid) {
+        state.selectedUid = uid;
+        const pill = document.getElementById("inspectorPill");
+        const rk = rocks.find(r => r.uid === uid);
+        if (!rk) { pill.classList.remove("visible"); return; }
+        const idStr = rk.edition === "atem" ? flipAtemText(rk.id) : rk.id;
+        document.getElementById("inspId").textContent = `[${idStr}] ${rk.name.toUpperCase()}`;
+        const edLabel = BAG_EDITIONS[rk.edition].label;
+        document.getElementById("inspTag").textContent = rk.type === "sheep" ? `${edLabel} · ${SHEEP_VARIANTS[rk.variantIdx].name}` : edLabel;
+        document.getElementById("btnInspMutate").style.display = rk.type === "sheep" ? "inline-flex" : "none";
+        pill.classList.add("visible");
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1850);
+      }
+
+      function updateTelemetryPanelDOM() {
+        if (!state.showTelemetry) return;
+        const pct = state.telemetry.activePct;
+        const surfEl = document.getElementById("telSurface");
+        if (pct < 0.8) {
+          surfEl.textContent = "FLAT (0.0%)";
+          surfEl.className = "tel-v";
+        } else {
+          surfEl.textContent = `DUAL-SKIN (${pct.toFixed(1)}%)`;
+          surfEl.className = "tel-v cyan";
+        }
+
+        const parity = (rocks.length % 2 === 0) ? "EVEN" : "ODD";
+        const skinEl = document.getElementById("telSkin");
+        skinEl.textContent = state.skinFlip > 0 ? `TOP (+1) · ${parity}` : `UNDERSIDE (-1) · ${parity}`;
+        skinEl.className = state.skinFlip > 0 ? "tel-v gold" : "tel-v cyan";
+
+        document.getElementById("telSkip").textContent = state.telemetry.lastSkipText;
+        document.getElementById("telNodes").textContent = `+${state.telemetry.maxNodes.length} / ○${state.telemetry.nullNodes.length}`;
+
+        const list = document.getElementById("telLocksList");
+        if (state.telemetry.locks.length === 0) {
+          list.innerHTML = `<div class="lock-item"><span style="color:#6b7280;">No rational locks yet</span></div>`;
+        } else {
+          list.innerHTML = state.telemetry.locks.map(lk => {
+            const dev = lk.locked ? "LOCKED" : `${lk.cents >= 0 ? "+" : ""}${lk.cents.toFixed(0)}¢`;
+            return `<div class="lock-item">
+              <span>[${lk.a.id}]↔[${lk.b.id}]</span>
+              <span class="lock-ratio ${lk.inv ? "phase-inv" : ""}">${lk.ratio} ${lk.name} · ${dev}</span>
+            </div>`;
+          }).join("");
+        }
+      }
+
+      function buildPeekDrawer() {
+        const dr = document.getElementById("peekDrawer");
+        dr.innerHTML = "";
+        TOY_CATALOG.forEach(t => {
+          const b = document.createElement("button");
+          b.className = "toy-btn";
+          b.innerHTML = `<span class="t-id" style="color:${t.accent};">${t.id}</span><span class="t-name">${t.name}</span>`;
+          b.addEventListener("click", () => demoSkip(t.type));
+          dr.appendChild(b);
+        });
+      }
+
+      document.getElementById("btnCollapse").addEventListener("click", () => {
+        document.getElementById("topHud").classList.toggle("collapsed");
+      });
+
+      document.getElementById("telHeader").addEventListener("click", () => {
+        const p = document.getElementById("telemetryPanel");
+        const min = p.classList.toggle("minimized");
+        document.getElementById("telMinIcon").textContent = min ? "▸" : "▾";
+      });
+
+      document.getElementById("btnSubstrate").addEventListener("click", (e) => {
+        state.substrate = (state.substrate === "lake") ? "sand" : "lake";
+        e.target.textContent = state.substrate.toUpperCase();
+        showToast(`SUBSTRATE: ${state.substrate.toUpperCase()}`);
+      });
+
+      document.getElementById("btnFlipSkin").addEventListener("click", (e) => {
+        state.skinFlip *= -1;
+        e.target.classList.toggle("flip-on", state.skinFlip < 0);
+        showToast(state.skinFlip > 0 ? "SKIN: TOP SURFACE (+1)" : "SKIN: UNDERSIDE SURFACE (-1)");
+      });
+
+      document.getElementById("seamGroup").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-seam]");
+        if (!b) return;
+        state.seam = b.dataset.seam;
+        document.querySelectorAll("#seamGroup button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        showToast(`SEAM: ${b.textContent}`);
+      });
+
+      document.getElementById("coupleGroup").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-couple]");
+        if (!b) return;
+        state.couple = b.dataset.couple;
+        document.querySelectorAll("#coupleGroup button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+      });
+
+      document.getElementById("btnTelemetry").addEventListener("click", (e) => {
+        state.showTelemetry = !state.showTelemetry;
+        e.target.classList.toggle("cyan-on", state.showTelemetry);
+        document.getElementById("telemetryPanel").classList.toggle("hidden", !state.showTelemetry);
+      });
+
+      document.getElementById("btnIdTags").addEventListener("click", (e) => {
+        state.showIdTags = !state.showIdTags;
+        e.target.classList.toggle("active", state.showIdTags);
+      });
+
+      document.getElementById("btnPeek").addEventListener("click", (e) => {
+        const open = document.getElementById("peekDrawer").classList.toggle("open");
+        e.target.classList.toggle("active", open);
+      });
+
+      document.getElementById("btnDemoSkip").addEventListener("click", () => demoSkip("classic"));
+
+      document.getElementById("btnStill").addEventListener("click", () => {
+        clearWavesInstant();
+        showToast("≈ LAKE STILLED TO FLAT");
+      });
+
+      document.getElementById("btnScan").addEventListener("click", () => {
+        state.scanWave.active = true;
+        state.scanWave.progress = -0.15;
+        showToast("✦ OPTICAL SCAN WAVE");
+      });
+
+      document.getElementById("btnAudio").addEventListener("click", (e) => {
+        state.audioOn = !state.audioOn;
+        if (state.audioOn) initAudio();
+        e.target.textContent = `AUDIO: ${state.audioOn ? "ON" : "OFF"}`;
+        e.target.classList.toggle("active", state.audioOn);
+      });
+
+      document.getElementById("editionBar").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-ed]");
+        if (!b) return;
+        state.bag.edition = b.dataset.ed;
+        state.bag.shake = 0.6;
+        document.querySelectorAll("#editionBar .ed-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        playBagFoley("rustle");
+        showToast(`BAG EDITION: ${BAG_EDITIONS[state.bag.edition].label}`);
+      });
+
+      document.getElementById("btnInspSkip").addEventListener("click", () => {
+        const rk = rocks.find(r => r.uid === state.selectedUid);
+        if (!rk) return;
+        const ang = Math.atan2(state.h * 0.5 - rk.y, state.w * 0.5 - rk.x) + (Math.random() - 0.5) * 0.5;
+        launchSkip(rk, Math.cos(ang) * 640, Math.sin(ang) * 640, 22);
+      });
+
+      document.getElementById("btnInspPulse").addEventListener("click", () => {
+        triggerRockPulse(rocks.find(r => r.uid === state.selectedUid));
+      });
+
+      document.getElementById("btnInspMutate").addEventListener("click", () => {
+        const rk = rocks.find(r => r.uid === state.selectedUid);
+        if (rk && rk.type === "sheep") {
+          rk.variantIdx = (rk.variantIdx + 1) % SHEEP_VARIANTS.length;
+          selectRock(rk.uid);
+          showToast(`TRICLOPS: ${SHEEP_VARIANTS[rk.variantIdx].name}`);
+        }
+      });
+
+      document.getElementById("btnInspBagIt").addEventListener("click", () => {
+        const rk = rocks.find(r => r.uid === state.selectedUid);
+        if (rk) { rk.returning = true; selectRock(null); }
+      });
+
+      /* =========================================================================
+         13. RESIZE & 60FPS MAIN LOOP
+         ========================================================================= */
+      function resize() {
+        const ow = state.w || window.innerWidth, oh = state.h || window.innerHeight;
+        state.w = window.innerWidth; state.h = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(state.w * state.dpr);
+        canvas.height = Math.floor(state.h * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        state.bag.x = Math.min(74, state.w * 0.15);
+        state.bag.y = state.h - 94;
+
+        for (const rk of rocks) {
+          rk.x = (rk.x / ow) * state.w;
+          rk.y = (rk.y / oh) * state.h;
+        }
+      }
+
+      let lastTs = 0;
+      let telemetryTick = 0;
+
+      function frame(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.033, (ts - lastTs) / 1000);
+        lastTs = ts;
+        state.time += dt;
+
+        // Bag spring decay
+        state.bag.shake = Math.max(0, state.bag.shake - dt * 2.8);
+        if (!state.bag.pulling) {
+          state.bag.tilt *= Math.pow(0.02, dt);
+          state.bag.stretch *= Math.pow(0.02, dt);
+          state.bag.mouthOpen = Math.max(state.bag.hoverDrop ? 0.85 : 0, state.bag.mouthOpen - dt * 2.4);
+        }
+
+        // Scan wave progression
+        if (state.scanWave.active) {
+          state.scanWave.progress += dt * 0.72;
+          if (state.scanWave.progress > 1.35) state.scanWave.active = false;
+        }
+
+        // Particle physics
+        for (let i = state.fxParticles.length - 1; i >= 0; i--) {
+          const pt = state.fxParticles[i];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+          pt.vx *= 0.95; pt.vy *= 0.95;
+          pt.alpha -= dt / pt.life;
+          if (pt.alpha <= 0) state.fxParticles.splice(i, 1);
+        }
+
+        // Step 2D Wave PDE + 3D Skipping Rocks
+        stepWavePDE();
+        stepRocks(dt);
+        renderWaveBuffer();
+
+        // Composite wave surface to full viewport
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(offCanvas, 0, 0, state.w, state.h);
+
+        drawSeamLine();
+        drawTelemetryOverlay();
+        drawFX();
+        drawAllRocks();
+        drawBag();
+
+        // Update relational telemetry DOM at ~12Hz
+        telemetryTick += dt;
+        if (telemetryTick >= 0.085) {
+          telemetryTick = 0;
+          computeHarmonicTelemetry();
+          updateTelemetryPanelDOM();
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("resize", resize);
+      window.onload = () => {
+        buildPeekDrawer();
+        resize();
+
+        // Initial calm flat lake with 3 resting rocks
+        rocks.push(createRock("classic",   state.w * 0.36, state.h * 0.34, "standard"));
+        rocks.push(createRock("jesusbeam", state.w * 0.64, state.h * 0.34, "standard"));
+        rocks.push(createRock("wyvern",    state.w * 0.50, state.h * 0.62, "standard"));
+        state.bag.active = rocks.length;
+
+        requestAnimationFrame(frame);
+
+        // Introductory skip after 0.6s to crack open the flat matte lake!
+        setTimeout(() => {
+          demoSkip("classic");
+        }, 600);
+      };
+    })();
+  </script>
+</body>
+</html>
