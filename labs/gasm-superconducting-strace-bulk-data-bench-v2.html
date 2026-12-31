@@ -1,0 +1,2481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gASM Superconducting Strace &amp; Bulk Data Bench v2</title>
+  <style>
+    /* =========================================================================
+       OSCILLOSCOPE / LINUX KERNEL TERMINAL THEME (ZERO-DEPENDENCY OFFLINE)
+       ========================================================================= */
+    :root {
+      --bg-base: #090c10;
+      --bg-panel: #0f141b;
+      --bg-card: #141b24;
+      --bg-input: #0b0f15;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text-main: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --crimson: #f43f5e;
+      --violet: #a78bfa;
+      --slate: #475569;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.35;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+
+    /* TOP MODE & EXECUTION BAR */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-sub {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-input);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .tab-btn:hover { color: var(--text-main); border-color: var(--text-dim); }
+    .tab-btn.active {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.18);
+    }
+    .tab-btn.tab-bulk.active {
+      background: rgba(167, 139, 250, 0.14);
+      border-color: var(--violet);
+      color: var(--violet);
+      box-shadow: 0 0 8px rgba(167, 139, 250, 0.2);
+    }
+
+    .exec-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+    button:hover { background: #1d2735; border-color: var(--text-dim); }
+    button:active { transform: translateY(1px); }
+
+    button.btn-cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    button.btn-cyan:hover { background: rgba(34, 211, 238, 0.18); }
+    button.btn-emerald { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.08); }
+    button.btn-emerald:hover { background: rgba(16, 185, 129, 0.18); }
+    button.btn-amber { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+    button.btn-amber:hover { background: rgba(245, 158, 11, 0.18); }
+    button.btn-crimson { border-color: var(--crimson); color: var(--crimson); background: rgba(244, 63, 94, 0.08); }
+    button.btn-crimson:hover { background: rgba(244, 63, 94, 0.18); }
+    button.btn-violet { border-color: var(--violet); color: var(--violet); background: rgba(167, 139, 250, 0.08); }
+    button.btn-violet:hover { background: rgba(167, 139, 250, 0.18); }
+    button.btn-sm { padding: 3px 6px; font-size: 10px; }
+
+    /* MAIN WORKBENCH VIEW (REGIMES A / B / C) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 285px 1fr 360px;
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    @media (max-width: 1150px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 3px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      color: var(--text-dim);
+      background: var(--bg-input);
+    }
+    .tag-cyan { border-color: var(--cyan); color: var(--cyan); }
+    .tag-emerald { border-color: var(--emerald); color: var(--emerald); }
+    .tag-amber { border-color: var(--amber); color: var(--amber); }
+    .tag-crimson { border-color: var(--crimson); color: var(--crimson); }
+    .tag-violet { border-color: var(--violet); color: var(--violet); }
+
+    /* CONTROLS */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .preset-grid .full { grid-column: span 2; }
+
+    .ctrl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .ctrl-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+    }
+    .ctrl-label { color: var(--text-dim); }
+    .ctrl-val { font-weight: 700; color: var(--cyan); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 13px;
+    }
+
+    .inline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .toggle-btn {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-input);
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .toggle-btn.active {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    /* CANVASES */
+    .viz-panel {
+      flex: 1;
+      min-height: 360px;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 310px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .scope-wrap {
+      position: relative;
+      width: 100%;
+      height: 122px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 9.5px;
+      color: var(--text-dim);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+    .leg-sw { width: 8px; height: 3px; border-radius: 2px; }
+
+    /* HALT BANNER */
+    .halt-banner {
+      display: none;
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid var(--crimson);
+      color: #fecdd3;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .halt-banner.show { display: flex; }
+
+    /* 5-STAGE PIPELINE */
+    .pipeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 10px;
+    }
+    .stage-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--slate);
+      flex-shrink: 0;
+    }
+    .led.ok { background: var(--emerald); box-shadow: 0 0 6px var(--emerald); }
+    .led.cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .led.warn { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    .led.err { background: var(--crimson); box-shadow: 0 0 7px var(--crimson); }
+    .stage-state { font-size: 9.5px; font-weight: 700; color: var(--text-dim); }
+
+    /* REGISTERS */
+    .reg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+    }
+    .reg-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+    }
+    .reg-k { color: var(--text-muted); font-size: 9px; }
+    .reg-v { font-weight: 700; color: var(--text-main); }
+    .reg-v.cyan { color: var(--cyan); }
+    .reg-v.emerald { color: var(--emerald); }
+    .reg-v.amber { color: var(--amber); }
+    .reg-v.crimson { color: var(--crimson); }
+    .reg-v.violet { color: var(--violet); }
+
+    /* STRACE -F CONSOLE */
+    .strace-panel {
+      flex: 1;
+      min-height: 185px;
+    }
+    .strace-log {
+      flex: 1;
+      min-height: 145px;
+      max-height: 250px;
+      overflow-y: auto;
+      background: #06090d;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 6px;
+      font-size: 9.5px;
+      line-height: 1.38;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .st-line {
+      white-space: pre-wrap;
+      word-break: break-all;
+      border-bottom: 1px dashed rgba(30, 41, 59, 0.45);
+      padding-bottom: 2px;
+    }
+    .st-pid { color: var(--text-muted); }
+    .st-call { color: var(--text-main); }
+    .st-ret-ok { color: var(--emerald); font-weight: 700; }
+    .st-ret-nop { color: var(--cyan); font-weight: 700; }
+    .st-ret-warn { color: var(--amber); font-weight: 700; }
+    .st-ret-err { color: var(--crimson); font-weight: 700; }
+
+    /* BULK SWEEP & DATA ENGINE VIEW */
+    .bulk-view {
+      display: none;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+    }
+    .bulk-view.active { display: grid; }
+    @media (max-width: 1080px) {
+      .bulk-view.active { grid-template-columns: 1fr; }
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.08s linear;
+    }
+
+    .bulk-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .stream-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 165px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    textarea.stimulus-box {
+      width: 100%;
+      height: 115px;
+      background: #06090d;
+      color: var(--emerald);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+      resize: vertical;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      background: #141b24;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot" id="globalLed"></div>
+        <div>
+          <div class="brand-title">gASM SUPERCONDUCTING STRACE &amp; BULK DATA BENCH v2</div>
+          <div class="brand-sub">Exact-Integer Transport · BCS s-Wave · Cuprate d-Wave · Josephson Air-Gap · Bulk Runner</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs">
+        <button class="tab-btn active" data-mode="BCS">A: BCS s-Wave</button>
+        <button class="tab-btn" data-mode="CUPRATE">B: Cuprate d-Wave</button>
+        <button class="tab-btn" data-mode="JOSEPHSON">C: Josephson Air-Gap</button>
+        <button class="tab-btn tab-bulk" data-mode="BULK">⚡ Bulk Sweep &amp; Data Engine</button>
+      </nav>
+
+      <div class="exec-controls">
+        <button id="btnPlay" class="btn-cyan">⏸ Pause</button>
+        <button id="btnStep">+1 Tick</button>
+        <button id="btnReset">↺ Reset</button>
+        <button id="btnClearHalt" class="btn-emerald" style="display:none;">✓ Clear Halt</button>
+      </div>
+    </header>
+
+    <!-- LIVE 3-COLUMN WORKBENCH (REGIMES A, B, C) -->
+    <main class="main-grid" id="liveWorkbench">
+      <!-- LEFT COLUMN: REGIME CONTROLS + PRESETS + FAULT INJECTORS -->
+      <section class="col">
+        <!-- Quick Presets (Dynamic per regime) -->
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Regime Scenarios</span>
+            <span class="tag tag-cyan" id="presetTag">BCS</span>
+          </div>
+          <div class="preset-grid" id="presetContainer"></div>
+        </div>
+
+        <!-- Regime A: BCS Controls -->
+        <div class="panel" id="ctrlBCS">
+          <div class="panel-hdr">
+            <span>BCS s-Wave Parameters</span>
+            <span class="tag">M=60 · PHI_CRIT=10</span>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">T_jitter (Thermal Noise)</span><span class="ctrl-val" id="vBcsT">3</span></div>
+            <input type="range" id="sBcsT" min="0" max="25" step="1" value="3" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">k_lat (Phonon Wake TTL)</span><span class="ctrl-val" id="vBcsK">5</span></div>
+            <input type="range" id="sBcsK" min="1" max="10" step="1" value="5" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">BIND_W (Lattice Coupling)</span><span class="ctrl-val" id="vBcsB">14</span></div>
+            <input type="range" id="sBcsB" min="2" max="24" step="1" value="14" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">dphi_drive (Phase Step/Hop)</span><span class="ctrl-val" id="vBcsD">+5</span></div>
+            <input type="range" id="sBcsD" min="-15" max="15" step="1" value="5" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">ext_drive (Outside Influence)</span><span class="ctrl-val" id="vBcsE" style="color:var(--violet);">2</span></div>
+            <input type="range" id="sBcsE" min="0" max="14" step="1" value="2" />
+          </div>
+          <div class="inline-row" style="margin-top:2px;">
+            <span class="ctrl-label" style="font-size:10px;">Boundary Isolation (Zeno Wall)</span>
+            <button id="btnBcsIso" class="toggle-btn">OFF (Open)</button>
+          </div>
+        </div>
+
+        <!-- Regime B: Cuprate Controls -->
+        <div class="panel" id="ctrlCUPRATE" style="display:none;">
+          <div class="panel-hdr">
+            <span>Cuprate d-Wave Parameters</span>
+            <span class="tag tag-violet">10×10 CuO2</span>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">p_dope (Hole Doping %)</span><span class="ctrl-val" id="vCupP">16%</span></div>
+            <input type="range" id="sCupP" min="0" max="30" step="1" value="16" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">J_ex (Spin-Exchange Coupling)</span><span class="ctrl-val" id="vCupJ">18</span></div>
+            <input type="range" id="sCupJ" min="4" max="30" step="1" value="18" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">T_jitter (Thermal Noise)</span><span class="ctrl-val" id="vCupT">6</span></div>
+            <input type="range" id="sCupT" min="0" max="30" step="1" value="6" />
+          </div>
+        </div>
+
+        <!-- Regime C: Josephson Controls -->
+        <div class="panel" id="ctrlJOSEPHSON" style="display:none;">
+          <div class="panel-hdr">
+            <span>Josephson Air-Gap / SQUID</span>
+            <span class="tag tag-emerald">RSJ · M=60</span>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">I_bias (Drive Current)</span><span class="ctrl-val" id="vJosI">14</span></div>
+            <input type="range" id="sJosI" min="-30" max="30" step="1" value="14" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">I_c (Gap Critical Current)</span><span class="ctrl-val" id="vJosIc">16</span></div>
+            <input type="range" id="sJosIc" min="4" max="30" step="1" value="16" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">RF_amp (Shapiro AC Drive)</span><span class="ctrl-val" id="vJosRfa" style="color:var(--amber);">0</span></div>
+            <input type="range" id="sJosRfa" min="0" max="24" step="1" value="0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">RF_freq (Clock Ticks/Cycle)</span><span class="ctrl-val" id="vJosRff" style="color:var(--amber);">12</span></div>
+            <input type="range" id="sJosRff" min="4" max="30" step="1" value="12" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">Phi_ext (SQUID Flux / 60)</span><span class="ctrl-val" id="vJosPhi" style="color:var(--emerald);">0</span></div>
+            <input type="range" id="sJosPhi" min="0" max="120" step="1" value="0" />
+          </div>
+        </div>
+
+        <!-- Fault & Impulse Injectors -->
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Impulse &amp; Fail-Closed Faults</span>
+            <span class="tag tag-crimson">INJECT</span>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-meta"><span class="ctrl-label">Impulse Magnitude (dE)</span><span class="ctrl-val" id="vStrikeDE" style="color:var(--amber);">8</span></div>
+            <input type="range" id="sStrikeDE" min="1" max="36" step="1" value="8" />
+          </div>
+          <div class="preset-grid">
+            <button id="btnStrike" class="btn-amber btn-sm">⚡ Strike (dE)</button>
+            <button id="btnNodalStrike" class="btn-violet btn-sm">⟁ Nodal 45° Strike</button>
+            <button id="btnPluckerFault" class="btn-crimson btn-sm">Inject Plücker Fault</button>
+            <button id="btnSignFault" class="btn-crimson btn-sm">Inject Sign-Flip</button>
+          </div>
+        </div>
+
+        <!-- Compact Exact-Integer Registers -->
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Exact-Integer Registers</span>
+            <span class="tag">INT32</span>
+          </div>
+          <div class="reg-grid">
+            <div class="reg-box"><span class="reg-k">TICK</span><span class="reg-v" id="rTick">0</span></div>
+            <div class="reg-box"><span class="reg-k">GAP / ORDER</span><span class="reg-v cyan" id="rGap">0</span></div>
+            <div class="reg-box"><span class="reg-k">WINDING / V</span><span class="reg-v emerald" id="rW">0</span></div>
+            <div class="reg-box"><span class="reg-k">TAX / SLIPS</span><span class="reg-v crimson" id="rTax">0</span></div>
+            <div class="reg-box"><span class="reg-k">NOP REJECTS</span><span class="reg-v cyan" id="rNop">0</span></div>
+            <div class="reg-box"><span class="reg-k">FRACT / LEAK</span><span class="reg-v amber" id="rFrac">0</span></div>
+            <div class="reg-box"><span class="reg-k">PLUCKER RES</span><span class="reg-v emerald" id="rPluck">0</span></div>
+            <div class="reg-box"><span class="reg-k">HOLD_REF</span><span class="reg-v emerald" id="rHold">+1 OK</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER COLUMN: LIVE REGIME CANVAS + OSCILLOSCOPE STRIP -->
+      <section class="col">
+        <div class="panel viz-panel">
+          <div class="panel-hdr">
+            <span id="vizTitle">Marked-Cycle-v1 Loom Ring (12 × 3-Wall Cells)</span>
+            <span class="tag tag-cyan" id="vizRegimeBadge">BOOTING</span>
+          </div>
+
+          <div class="halt-banner" id="haltBanner">
+            <span id="haltBannerText">HALT_RED: ZERO-PIVOT ROLLBACK</span>
+            <button id="btnBannerClear" class="btn-sm btn-emerald">Clear Halt</button>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="mainCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Live Multi-Channel Oscilloscope (140 Ticks)</span>
+            <div class="legend">
+              <span class="leg-item"><span class="leg-sw" style="background:var(--cyan);"></span>Gap / Order</span>
+              <span class="leg-item"><span class="leg-sw" style="background:var(--crimson);"></span>Tax / Voltage</span>
+              <span class="leg-item"><span class="leg-sw" style="background:var(--emerald);"></span>Winding / Stiffness</span>
+              <span class="leg-item"><span class="leg-sw" style="background:var(--amber);"></span>NOP / Leak Pulse</span>
+            </div>
+          </div>
+          <div class="scope-wrap">
+            <canvas id="scopeCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: 5-STAGE FAIL-CLOSED HUD + STRACE -F CONSOLE -->
+      <section class="col">
+        <!-- 5-Stage Fail-Closed Commit Auditor -->
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>5-Stage Fail-Closed Commit Auditor</span>
+            <span class="tag tag-emerald" id="pipeStatus">LIVE</span>
+          </div>
+          <div class="pipeline-list">
+            <div class="stage-row">
+              <div class="stage-left"><span class="led" id="ledS1"></span><span>S1 · Aperture / Gap Gate</span></div>
+              <span class="stage-state" id="stS1">IDLE</span>
+            </div>
+            <div class="stage-row">
+              <div class="stage-left"><span class="led" id="ledS2"></span><span>S2 · Pair / Critical Ceiling</span></div>
+              <span class="stage-state" id="stS2">IDLE</span>
+            </div>
+            <div class="stage-row">
+              <div class="stage-left"><span class="led" id="ledS3"></span><span>S3 · Winding &amp; HOLD REF</span></div>
+              <span class="stage-state" id="stS3">IDLE</span>
+            </div>
+            <div class="stage-row">
+              <div class="stage-left"><span class="led" id="ledS4"></span><span>S4 · Gr(2,4) Plücker Quadric</span></div>
+              <span class="stage-state" id="stS4">RES=0</span>
+            </div>
+            <div class="stage-row">
+              <div class="stage-left"><span class="led" id="ledS5"></span><span>S5 · Atomic 7-DLL Commit</span></div>
+              <span class="stage-state" id="stS5">COMMIT</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linux Kernel strace -f Console -->
+        <div class="panel strace-panel">
+          <div class="panel-hdr">
+            <span>strace -f /dev/gasm_loom</span>
+            <div class="inline-row" style="gap:3px;">
+              <button id="btnStraceFilter" class="btn-sm">Filter: ALL</button>
+              <button id="btnStracePause" class="btn-sm">Freeze</button>
+              <button id="btnStraceClear" class="btn-sm">Clear</button>
+              <button id="btnCopyStrace" class="btn-sm btn-cyan">Copy</button>
+            </div>
+          </div>
+          <div class="strace-log" id="straceLog"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BULK DATA SWEEP & INJECTION ENGINE VIEW -->
+    <section class="bulk-view" id="bulkView">
+      <!-- LEFT: HIGH-SPEED PRESET BATCH SWEEPS & HEATMAP -->
+      <div class="col">
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>High-Speed Parameter Grid Sweeps (Chunked Non-Blocking)</span>
+            <span class="tag tag-violet" id="sweepStatusTag">READY</span>
+          </div>
+          <div class="preset-grid">
+            <button class="btn-cyan btn-sm" data-sweep="bcs">1. BCS T_jitter × BIND_W Map</button>
+            <button class="btn-violet btn-sm" data-sweep="cuprate">2. Cuprate Doping Dome (p × T)</button>
+            <button class="btn-amber btn-sm" data-sweep="shapiro">3. Josephson Shapiro Staircase</button>
+            <button class="btn-emerald btn-sm" data-sweep="squid">4. SQUID Flux Interference</button>
+          </div>
+          <div class="inline-row" style="margin-top:2px;">
+            <div class="progress-bar" style="flex:1;"><div class="progress-fill" id="sweepProgFill"></div></div>
+            <span class="tag" id="sweepTickCount">0 ticks</span>
+          </div>
+          <div class="bulk-canvas-wrap">
+            <canvas id="bulkCanvas"></canvas>
+          </div>
+          <div class="inline-row">
+            <span id="sweepSummaryText" style="color:var(--text-dim); font-size:10px;">Select a batch sweep above to run grid simulation.</span>
+            <div class="inline-row" style="gap:4px;">
+              <button id="btnExportCSV" class="btn-emerald btn-sm">⬇ Export Sweep CSV</button>
+              <button id="btnExportJSON" class="btn-cyan btn-sm">⬇ Export Telemetry JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: CUSTOM DATA STIMULUS STREAMER -->
+      <div class="col">
+        <div class="panel" style="flex:1;">
+          <div class="panel-hdr">
+            <span>Custom Data Stimulus Streamer (CSV / JSON)</span>
+            <span class="tag tag-emerald">BATCH KERNEL</span>
+          </div>
+          <div class="inline-row">
+            <button id="btnGenSample" class="btn-sm btn-cyan">Generate Sample CSV</button>
+            <label style="cursor:pointer;">
+              <span class="tag" style="padding:3px 7px; cursor:pointer;">📂 Upload .csv / .json</span>
+              <input type="file" id="fileStimulus" accept=".csv,.json,.txt" style="display:none;" />
+            </label>
+            <button id="btnRunStream" class="btn-sm btn-emerald">▶ Stream Batch Through Kernel</button>
+          </div>
+          <textarea class="stimulus-box" id="stimulusText" spellcheck="false" placeholder="T_jitter,dE,dphi,I_bias,RF_amp&#10;3,6,5,10,0&#10;3,10,5,14,0&#10;14,8,5,20,8"></textarea>
+
+          <div class="reg-grid">
+            <div class="reg-box"><span class="reg-k">BATCH TICKS</span><span class="reg-v" id="stBatchTicks">0</span></div>
+            <div class="reg-box"><span class="reg-k">NOP SHIELD %</span><span class="reg-v cyan" id="stNopRate">0%</span></div>
+            <div class="reg-box"><span class="reg-k">FRACTURES</span><span class="reg-v amber" id="stFracCount">0</span></div>
+            <div class="reg-box"><span class="reg-k">PHASE SLIPS</span><span class="reg-v crimson" id="stSlipCount">0</span></div>
+            <div class="reg-box"><span class="reg-k">PLUCKER HALTS</span><span class="reg-v crimson" id="stHaltCount">0</span></div>
+            <div class="reg-box"><span class="reg-k">MEAN V / R</span><span class="reg-v emerald" id="stMeanVR">0.00</span></div>
+          </div>
+
+          <div class="stream-canvas-wrap">
+            <canvas id="streamCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         1. GLOBAL CONSTANTS, HELPERS & STATE
+         ======================================================================= */
+      const M = 60;          // Discrete 2*pi phase ticks
+      const N_CELLS = 12;    // BCS 3-wall cells
+      const PHI_CRIT = 10;   // BCS critical phase-step ceiling
+      const SCOPE_LEN = 140;
+
+      function imod(n, mod) {
+        const r = n % mod;
+        return r < 0 ? r + mod : r;
+      }
+
+      function iwrap(diff, mod) {
+        const half = mod >> 1;
+        let r = imod(diff, mod);
+        if (r >= half) r -= mod;
+        return r;
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove("show"), 1800);
+      }
+
+      // Active UI mode: "BCS" | "CUPRATE" | "JOSEPHSON" | "BULK"
+      let activeMode = "BCS";
+      let running = true;
+      let straceFrozen = false;
+      let straceFilter = "ALL"; // ALL | FAIL | LOCK
+      let straceEntries = [];
+
+      // Shared Fault / Impulse Flags
+      let pendingStrikeDE = 0;
+      let pendingNodalStrike = false;
+      let injectPluckerFault = false;
+      let injectSignFault = false;
+
+      // Exact-Integer Plucker Quadric Gr(2,4) Verifier
+      function computePlucker(tick, W, nLock, drive, faultFlag) {
+        const u1 = 1 + (Math.abs(nLock) % 5);
+        const u2 = 2 + (Math.abs(W) % 7);
+        const u3 = 1 + (Math.abs(tick + drive) % 5);
+        const u4 = 3;
+        const v1 = 2;
+        const v2 = 1 + (tick % 4);
+        const v3 = 3 + (Math.abs(nLock) % 3);
+        const v4 = 1 + (Math.abs(drive) % 4);
+
+        let p12 = u1 * v2 - u2 * v1;
+        const p13 = u1 * v3 - u3 * v1;
+        const p14 = u1 * v4 - u4 * v1;
+        const p23 = u2 * v3 - u3 * v2;
+        const p24 = u2 * v4 - u4 * v2;
+        const p34 = u3 * v4 - u4 * v3;
+        if (faultFlag) p12 += 7;
+        const res = p12 * p34 - p13 * p24 + p14 * p23;
+        return { p12, p13, p14, p23, p24, p34, res };
+      }
+
+      function logStrace(pid, call, retText, retClass) {
+        const entry = {
+          tick: getActiveState().tick,
+          mode: activeMode,
+          pid: pid,
+          call: call,
+          ret: retText,
+          cls: retClass
+        };
+        straceEntries.unshift(entry);
+        if (straceEntries.length > 180) straceEntries.pop();
+      }
+
+      /* =======================================================================
+         2. REGIME A: BCS s-WAVE KERNEL (PHONON WAKE)
+         ======================================================================= */
+      const bcsParams = { T_jitter: 3, k_lat: 5, BIND_W: 14, dphi_drive: 5, ext_drive: 2, iso_mode: false };
+      let bcsState = {};
+      let bcsSparks = [];
+      let isoFlip = 1;
+
+      function initBCS() {
+        const wakes = Array.from({ length: N_CELLS }, () => ({ ttl: 0, s: 0, p: 0, depth: 0, ownerId: -1 }));
+        const phi = new Array(N_CELLS).fill(0);
+        const solos = Array.from({ length: 24 }, (_, i) => ({
+          id: i + 1, cell: i % N_CELLS, s: i % 2 === 0 ? 1 : -1, p: i % 2 === 0 ? 1 : -1
+        }));
+        bcsSparks = [];
+        bcsState = {
+          tick: 0, wakes, phi, solos, pairs: [], W: 0,
+          gap: 0, taxTotal: 0, taxLast: 0, nop: 0, frac: 0, slips: 0,
+          pluckerRes: 0, holdRefOk: true, halted: false, haltReason: "",
+          regime: "WARM SCATTER",
+          stages: [
+            { led: "ok", text: "IDLE" }, { led: "ok", text: "OK" },
+            { led: "ok", text: "W=0" }, { led: "ok", text: "RES=0" }, { led: "ok", text: "COMMIT" }
+          ],
+          scope: { a: [], b: [], c: [], d: [] }
+        };
+      }
+
+      function stepBCS(p, stObj, silent) {
+        if (stObj.halted) return;
+        const nextTick = stObj.tick + 1;
+        let tickTax = 0;
+        let pulseD = 0;
+
+        const wakes = stObj.wakes.map(w => ({ ...w }));
+        const solos = stObj.solos.map(s => ({ ...s }));
+        const pairs = stObj.pairs.map(pr => ({ ...pr }));
+        const phi = stObj.phi.slice();
+        let W = stObj.W;
+
+        const stages = [
+          { led: "ok", text: "PASS" }, { led: "ok", text: "OK" },
+          { led: "ok", text: "LOCKED" }, { led: "ok", text: "RES=0" }, { led: "ok", text: "COMMIT" }
+        ];
+
+        // Phonon wake erosion
+        for (let i = 0; i < N_CELLS; i++) {
+          const w = wakes[i];
+          if (w.ttl > 0) {
+            w.depth -= p.T_jitter;
+            w.ttl -= 1;
+            if (w.depth <= 0 || w.ttl <= 0) {
+              if (!silent && nextTick % 9 === 0 && i === 4) {
+                logStrace(100, `ioctl(cell_${i}_wake, ERODE_THERMAL, T=${p.T_jitter})`, `= -1 ENOENT (Shredded)`, "st-ret-warn");
+              }
+              w.ttl = 0; w.depth = 0; w.s = 0; w.p = 0; w.ownerId = -1;
+            }
+          }
+        }
+
+        // Solo fermion hops + conjugate prime=2 pairing
+        const pairedIds = new Set();
+        for (let i = 0; i < solos.length; i++) {
+          const f = solos[i];
+          if (pairedIds.has(f.id)) continue;
+          f.cell = imod(f.cell + f.p, N_CELLS);
+          const w = wakes[f.cell];
+          if (w.ttl > 0 && w.depth > 0 && (f.s + w.s === 0) && (f.p + w.p === 0)) {
+            const pIdx = solos.findIndex(o => o.id === w.ownerId && !pairedIds.has(o.id));
+            if (pIdx !== -1 && pairs.length < 12) {
+              const partner = solos[pIdx];
+              pairedIds.add(f.id); pairedIds.add(partner.id);
+              pairs.push({ idA: partner.id, idB: f.id, cell: f.cell });
+              w.ttl = 0; w.depth = 0; w.s = 0; w.p = 0; w.ownerId = -1;
+              if (!silent) {
+                bcsSparks.push({ cell: f.cell, type: "PAIR", age: 0, maxAge: 16 });
+                logStrace(100 + f.id, `connect(cell_${f.cell}_wake, {s=${f.s}, p=${f.p}})`, `= 3 (fd_condensate -> NODE_2)`, "st-ret-ok");
+              }
+              continue;
+            }
+          }
+          w.ttl = p.k_lat; w.depth = p.BIND_W; w.s = f.s; w.p = f.p; w.ownerId = f.id;
+        }
+        const remSolos = solos.filter(f => !pairedIds.has(f.id));
+        let nLock = pairs.length;
+        let GAP_2D = 2 * nLock;
+
+        // External influence vs Boundary Isolation Mode
+        let effDE = silent ? 0 : pendingStrikeDE;
+        if (!silent) pendingStrikeDE = 0;
+
+        if (p.ext_drive > 0) {
+          if (p.iso_mode) {
+            isoFlip = -isoFlip;
+            if (!silent && nextTick % 8 === 0) {
+              logStrace(99, `ioctl(ZENO_WALL, DD_FLIP, ext=${p.ext_drive})`, `= 0 (Canceled)`, "st-ret-ok");
+            }
+          } else {
+            effDE += p.ext_drive;
+          }
+        }
+        if (p.T_jitter > 0 && nextTick % 3 === 0) effDE += p.T_jitter;
+
+        // Stage 1: 2*Delta Gap Gate
+        if (effDE > 0 && nLock > 0) {
+          if (effDE < GAP_2D) {
+            stObj.nop += 1;
+            pulseD = 8;
+            stages[0] = { led: "cyan", text: `NOP (${effDE}<${GAP_2D})` };
+            if (!silent) {
+              bcsSparks.push({ cell: pairs[nextTick % nLock].cell, type: "NOP", age: 0, maxAge: 16 });
+              logStrace(0, `kill(fd_condensate, SIGTHERM, dE=${effDE})`, `= -1 EINVAL (Sub-2Δ NOP)`, "st-ret-nop");
+            }
+          } else {
+            const brk = pairs.pop();
+            nLock = pairs.length; GAP_2D = 2 * nLock;
+            const surplus = effDE - GAP_2D;
+            tickTax += surplus;
+            stObj.frac += 1;
+            pulseD = -10;
+            remSolos.push({ id: brk.idA, cell: brk.cell, s: 1, p: 1 }, { id: brk.idB, cell: imod(brk.cell + 1, N_CELLS), s: -1, p: -1 });
+            stages[0] = { led: "warn", text: `FRACTURE (${effDE})` };
+            if (!silent) {
+              bcsSparks.push({ cell: brk.cell, type: "FRAC", age: 0, maxAge: 18 });
+              logStrace(0, `kill(fd_condensate, SIGTHERM, dE=${effDE})`, `= -1 EAGAIN (Fracture tax=${surplus})`, "st-ret-warn");
+            }
+          }
+        } else {
+          stages[0] = { led: nLock > 0 ? "ok" : "warn", text: `GAP=${GAP_2D}` };
+        }
+
+        // Stage 2: Critical Current Ceiling
+        let slipped = false;
+        if (Math.abs(p.dphi_drive) > PHI_CRIT && nLock > 0) {
+          slipped = true;
+          stObj.slips += 1;
+          if (W > 0) W -= 1; else if (W < 0) W += 1;
+          const qn = Math.min(2, pairs.length);
+          for (let q = 0; q < qn; q++) {
+            const brk = pairs.pop();
+            remSolos.push({ id: brk.idA, cell: brk.cell, s: 1, p: 1 }, { id: brk.idB, cell: imod(brk.cell + 1, N_CELLS), s: -1, p: -1 });
+          }
+          nLock = pairs.length; GAP_2D = 2 * nLock;
+          tickTax += Math.abs(p.dphi_drive) * 2;
+          stages[1] = { led: "err", text: `SLIP > ${PHI_CRIT}` };
+          if (!silent) logStrace(202, `write(loop_ring, {dphi=${p.dphi_drive}})`, `= -1 EPIPE (PHASE_SLIP W->${W})`, "st-ret-err");
+        } else {
+          stages[1] = { led: "ok", text: `|${p.dphi_drive}|<=${PHI_CRIT}` };
+        }
+
+        // Stage 3: Winding & HOLD REF
+        if (nLock > 0 && !slipped) {
+          const targetW = Math.trunc((p.dphi_drive * N_CELLS) / M);
+          if (W < targetW) W += 1; else if (W > targetW) W -= 1;
+        } else if (nLock === 0) W = 0;
+
+        const baseStep = Math.trunc((W * M) / N_CELLS);
+        for (let i = 0; i < N_CELLS; i++) phi[i] = imod(i * baseStep + (nLock > 0 ? nextTick * (W || 1) : 0), M);
+
+        if (!silent && injectSignFault) {
+          injectSignFault = false;
+          stObj.halted = true;
+          stObj.holdRefOk = false;
+          stObj.haltReason = "HALT_RED: UNLOGGED_SIGN_FLIP (Stage 3 HOLD REF Parity -1 != +1)";
+          stObj.regime = "HALT RED";
+          stObj.stages = [stages[0], stages[1], { led: "err", text: "SIGN_FLIP!" }, { led: "warn", text: "ABORT" }, { led: "err", text: "ROLLBACK" }];
+          logStrace(0, `audit(HOLD_REF, parity=-1)`, `HALT_RED (Zero-Pivot Rollback)`, "st-ret-err");
+          return;
+        }
+        stages[2] = { led: "ok", text: `W=${W} (+1)` };
+
+        // Stage 4: Gr(2,4) Plucker Quadric
+        const plk = computePlucker(nextTick, W, nLock, p.dphi_drive, !silent && injectPluckerFault);
+        if (plk.res !== 0) {
+          injectPluckerFault = false;
+          stObj.halted = true;
+          stObj.pluckerRes = plk.res;
+          stObj.haltReason = `HALT_RED: PLUCKER_QUADRIC_DRIFT (res=${plk.res} != 0)`;
+          stObj.regime = "HALT RED";
+          stObj.stages = [stages[0], stages[1], stages[2], { led: "err", text: `RES=${plk.res}` }, { led: "err", text: "ROLLBACK" }];
+          logStrace(0, `audit(Gr24_PLUCKER, res=${plk.res})`, `HALT_RED (Quadric Drift)`, "st-ret-err");
+          return;
+        }
+        stages[3] = { led: "ok", text: "RES=0" };
+
+        // Stage 5: Atomic Commit
+        const pStep = p.dphi_drive === 0 ? 0 : (p.dphi_drive > 0 ? 1 : -1);
+        for (let i = 0; i < pairs.length; i++) pairs[i].cell = imod(pairs[i].cell + pStep, N_CELLS);
+        tickTax += remSolos.length * (p.T_jitter + 1);
+        stages[4] = { led: nLock > 0 ? "cyan" : "ok", text: nLock > 0 ? "TAX=0 RAIL" : "WARM" };
+
+        if (!silent && nLock > 0 && nextTick % 6 === 0) {
+          logStrace(102, `write(loop_ring, {dphi=${p.dphi_drive}, W=${W}, Gr24=0})`, `= ${nLock} (tax_paid=0)`, "st-ret-ok");
+        }
+
+        stObj.tick = nextTick;
+        stObj.wakes = wakes; stObj.solos = remSolos; stObj.pairs = pairs; stObj.phi = phi;
+        stObj.W = W; stObj.gap = GAP_2D; stObj.taxLast = tickTax; stObj.taxTotal += tickTax;
+        stObj.pluckerRes = 0; stObj.holdRefOk = true; stObj.stages = stages;
+        stObj.regime = slipped ? "PHASE SLIP" : (nLock >= 4 ? "CONDENSATE LOCK" : (nLock > 0 ? "PARTIAL LOCK" : "WARM SCATTER"));
+
+        stObj.scope.a.push(GAP_2D);
+        stObj.scope.b.push(tickTax);
+        stObj.scope.c.push(W * 5);
+        stObj.scope.d.push(pulseD);
+        if (stObj.scope.a.length > SCOPE_LEN) {
+          stObj.scope.a.shift(); stObj.scope.b.shift(); stObj.scope.c.shift(); stObj.scope.d.shift();
+        }
+      }
+
+      /* =======================================================================
+         3. REGIME B: CUPRATE d-WAVE KERNEL (10x10 AFM CuO2 SPIN-FLUCTUATION)
+         ======================================================================= */
+      const GRID_N = 10;
+      const cupParams = { p_dope: 16, J_ex: 18, T_jitter: 6 };
+      let cupState = {};
+      let cupNodeLeaks = [];
+
+      function initCuprate() {
+        const spins = [];
+        const scars = [];
+        for (let r = 0; r < GRID_N; r++) {
+          for (let c = 0; c < GRID_N; c++) {
+            spins.push(((r + c) % 2 === 0) ? 1 : -1); // Staggered AFM Neel order
+            scars.push(0);
+          }
+        }
+        cupNodeLeaks = [];
+        cupState = {
+          tick: 0, spins, scars, holes: [],
+          pairDensity: 0,   // T* pseudogap local pairs (0..100)
+          stiffness: 0,     // Tc global phase stiffness rho_s (0..100)
+          gap: 0,           // d-wave max antinodal gap
+          taxTotal: 0, taxLast: 0, nop: 0, frac: 0,
+          pluckerRes: 0, holdRefOk: true, halted: false, haltReason: "",
+          regime: "SUPERCONDUCTING DOME",
+          stages: [
+            { led: "ok", text: "d-WAVE" }, { led: "ok", text: "SPIN_WAKE" },
+            { led: "ok", text: "RHO_S" }, { led: "ok", text: "RES=0" }, { led: "ok", text: "COMMIT" }
+          ],
+          scope: { a: [], b: [], c: [], d: [] }
+        };
+        syncCuprateHoles(cupParams.p_dope, cupState);
+      }
+
+      function syncCuprateHoles(pDope, stObj) {
+        const target = Math.max(0, Math.min(30, pDope));
+        while (stObj.holes.length < target) {
+          const idx = (stObj.holes.length * 7 + 3) % (GRID_N * GRID_N);
+          stObj.holes.push({ r: Math.floor(idx / GRID_N), c: idx % GRID_N, paired: false });
+        }
+        while (stObj.holes.length > target) stObj.holes.pop();
+      }
+
+      function stepCuprate(p, stObj, silent) {
+        if (stObj.halted) return;
+        const nextTick = stObj.tick + 1;
+        syncCuprateHoles(p.p_dope, stObj);
+
+        // Decay spin-fluctuation scars
+        for (let i = 0; i < stObj.scars.length; i++) {
+          if (stObj.scars[i] > 0) stObj.scars[i] -= 1;
+        }
+
+        // Mott insulator lock below p_dope < 5%
+        const isMott = p.p_dope < 5;
+        let pulseD = 0;
+        let tickTax = 0;
+
+        // Hopping holes leave paramagnon spin-fluctuation scars
+        let localPaired = 0;
+        for (let i = 0; i < stObj.holes.length; i++) {
+          const h = stObj.holes[i];
+          if (!isMott) {
+            const oldIdx = h.r * GRID_N + h.c;
+            stObj.scars[oldIdx] = Math.min(6, Math.max(2, Math.floor(p.J_ex / 4)));
+            // Deterministic pseudo-random walk on 2D CuO2 lattice
+            const dir = (nextTick + i * 3 + h.r + h.c) % 4;
+            if (dir === 0) h.r = imod(h.r + 1, GRID_N);
+            else if (dir === 1) h.r = imod(h.r - 1, GRID_N);
+            else if (dir === 2) h.c = imod(h.c + 1, GRID_N);
+            else h.c = imod(h.c - 1, GRID_N);
+
+            const newIdx = h.r * GRID_N + h.c;
+            if (stObj.scars[newIdx] > 0 && p.T_jitter < p.J_ex) {
+              h.paired = true;
+              localPaired++;
+            } else {
+              h.paired = false;
+            }
+          } else {
+            h.paired = false;
+          }
+        }
+
+        // Two-stage Cuprate dome physics:
+        // T* (Pseudogap local pair formation): high at underdoping, falls with p_dope
+        const tStar = Math.max(0, Math.round(p.J_ex * 1.45 - p.p_dope * 0.65));
+        // Tc (Global phase stiffness dome): peaks at optimal doping p ~ 16%
+        const domeShape = Math.max(0, 1 - Math.pow((p.p_dope - 16) / 11, 2));
+        const tCrit = isMott ? 0 : Math.round(p.J_ex * 0.85 * domeShape);
+
+        const pairDensity = isMott ? 0 : Math.max(0, Math.min(100, Math.round(((tStar - p.T_jitter) / Math.max(1, tStar)) * 100)));
+        const stiffness = (isMott || p.T_jitter >= tCrit)
+          ? 0
+          : Math.max(0, Math.min(100, Math.round(((tCrit - p.T_jitter) / Math.max(1, tCrit)) * 100)));
+        const dWaveGap = Math.round((pairDensity * 24) / 100);
+
+        // Regime classification
+        let regime = "STRANGE METAL";
+        if (isMott) regime = "MOTT INSULATOR";
+        else if (stiffness > 5) regime = "SUPERCONDUCTING DOME";
+        else if (pairDensity > 10) regime = "PSEUDOGAP (T* > T > Tc)";
+
+        const stages = [
+          { led: dWaveGap > 0 ? "cyan" : "warn", text: `Δ_max=${dWaveGap}` },
+          { led: stiffness > 0 ? "ok" : "warn", text: `ρ_s=${stiffness}%` },
+          { led: "ok", text: `T*=${tStar} Tc=${tCrit}` },
+          { led: "ok", text: "RES=0" },
+          { led: stiffness > 0 ? "cyan" : "ok", text: stiffness > 0 ? "d-WAVE LOCK" : "INCOHERENT" }
+        ];
+
+        // Handle Strike (Antinodal vs Nodal 45-degree leak)
+        if (!silent && pendingNodalStrike) {
+          pendingNodalStrike = false;
+          const dE = parseInt(document.getElementById("sStrikeDE").value, 10);
+          stObj.frac += 1;
+          tickTax += dE;
+          pulseD = -12;
+          cupNodeLeaks.push({ ang: (Math.PI / 4) + (nextTick % 4) * (Math.PI / 2), age: 0, maxAge: 22 });
+          stages[0] = { led: "err", text: `45° NODE LEAK` };
+          logStrace(304, `kill(fd_dwave, SIG_NODE_LEAK, 45deg, dE=${dE})`, `= -1 EAGAIN (Zero-gap node!)`, "st-ret-warn");
+        } else if (!silent && pendingStrikeDE > 0) {
+          const dE = pendingStrikeDE;
+          pendingStrikeDE = 0;
+          if (dE < dWaveGap && stiffness > 0) {
+            stObj.nop += 1;
+            pulseD = 10;
+            stages[0] = { led: "cyan", text: `ANTINODE NOP` };
+            logStrace(301, `kill(fd_dwave, SIGTHERM, 0deg, dE=${dE})`, `= -1 EINVAL (Antinodal NOP)`, "st-ret-nop");
+          } else {
+            stObj.frac += 1;
+            tickTax += dE;
+            pulseD = -10;
+            stages[0] = { led: "warn", text: `PAIR BREAK` };
+            logStrace(301, `kill(fd_dwave, SIGTHERM, dE=${dE})`, `= -1 EAGAIN (Fracture)`, "st-ret-warn");
+          }
+        } else if (stiffness > 0 && p.T_jitter > 0 && nextTick % 5 === 0) {
+          // Ambient low-energy nodal quasiparticle leakage even inside SC dome
+          tickTax += Math.max(1, Math.floor(p.T_jitter / 3));
+          if (!silent) {
+            cupNodeLeaks.push({ ang: (Math.PI / 4) + (nextTick % 4) * (Math.PI / 2), age: 0, maxAge: 16 });
+          }
+        } else if (stiffness === 0) {
+          tickTax += isMott ? 28 : (p.T_jitter * 2 + 4);
+        }
+
+        // Stage 3 & 4 Fault checks
+        if (!silent && injectSignFault) {
+          injectSignFault = false;
+          stObj.halted = true; stObj.holdRefOk = false;
+          stObj.haltReason = "HALT_RED: d-WAVE SIGN PARITY CORRUPTION (+ vs - lobe)";
+          stObj.regime = "HALT RED";
+          stObj.stages = [stages[0], stages[1], { led: "err", text: "SIGN_FLIP!" }, { led: "warn", text: "ABORT" }, { led: "err", text: "ROLLBACK" }];
+          logStrace(0, `audit(HOLD_REF_DWAVE, parity=-1)`, `HALT_RED (Rollback)`, "st-ret-err");
+          return;
+        }
+        const plk = computePlucker(nextTick, stiffness, localPaired, p.p_dope, !silent && injectPluckerFault);
+        if (plk.res !== 0) {
+          injectPluckerFault = false;
+          stObj.halted = true; stObj.pluckerRes = plk.res;
+          stObj.haltReason = `HALT_RED: PLUCKER_QUADRIC_DRIFT (res=${plk.res})`;
+          stObj.regime = "HALT RED";
+          stObj.stages = [stages[0], stages[1], stages[2], { led: "err", text: `RES=${plk.res}` }, { led: "err", text: "ROLLBACK" }];
+          logStrace(0, `audit(Gr24_PLUCKER, res=${plk.res})`, `HALT_RED (Rollback)`, "st-ret-err");
+          return;
+        }
+
+        if (!silent && nextTick % 7 === 0) {
+          if (isMott) logStrace(300, `poll(CuO2_grid, MOTT_LOCK, p=${p.p_dope}%)`, `= -1 EBUSY (Exclusion Jam)`, "st-ret-warn");
+          else if (stiffness > 0) logStrace(302, `connect(spin_socket, {J=${p.J_ex}, p=${p.p_dope}%})`, `= 4 (d-wave ρ_s=${stiffness}%)`, "st-ret-ok");
+          else logStrace(302, `ioctl(spin_socket, PSEUDOGAP_PHASE_DRIFT)`, `= -1 EAGAIN (T*=${tStar}, Tc=${tCrit})`, "st-ret-warn");
+        }
+
+        stObj.tick = nextTick;
+        stObj.pairDensity = pairDensity; stObj.stiffness = stiffness; stObj.gap = dWaveGap;
+        stObj.taxLast = tickTax; stObj.taxTotal += tickTax;
+        stObj.pluckerRes = 0; stObj.holdRefOk = true; stObj.regime = regime; stObj.stages = stages;
+
+        stObj.scope.a.push(dWaveGap);
+        stObj.scope.b.push(tickTax);
+        stObj.scope.c.push(Math.round(stiffness / 4));
+        stObj.scope.d.push(pulseD);
+        if (stObj.scope.a.length > SCOPE_LEN) {
+          stObj.scope.a.shift(); stObj.scope.b.shift(); stObj.scope.c.shift(); stObj.scope.d.shift();
+        }
+      }
+
+      /* =======================================================================
+         4. REGIME C: JOSEPHSON AIR-GAP BRIDGE (SIS / SHAPIRO / SQUID)
+         ======================================================================= */
+      const josParams = { I_bias: 14, I_c: 16, RF_amp: 0, RF_freq: 12, Phi_ext: 0 };
+      let josState = {};
+
+      function initJosephson() {
+        josState = {
+          tick: 0,
+          dphi: 0,         // Continuous phase difference (radians) for RSJ step
+          dphiMod60: 0,    // Exact discrete mod 60 projection
+          icEff: 16,       // SQUID-modulated critical current
+          vInst: 0,        // Instantaneous voltage (d(dphi)/dt)
+          vMean: 0,        // Rolling mean voltage
+          vHist: [],
+          slips: 0,
+          nop: 0,
+          ivTrace: [],     // { I, V } points for live I-V plot
+          pluckerRes: 0, holdRefOk: true, halted: false, haltReason: "",
+          regime: "DC ZERO-V LEASE",
+          stages: [
+            { led: "ok", text: "SIS GAP" }, { led: "ok", text: "DC LOCK" },
+            { led: "ok", text: "dφ=0" }, { led: "ok", text: "RES=0" }, { led: "ok", text: "COMMIT" }
+          ],
+          scope: { a: [], b: [], c: [], d: [] }
+        };
+      }
+
+      function stepJosephson(p, stObj, silent) {
+        if (stObj.halted) return;
+        const nextTick = stObj.tick + 1;
+
+        // Dual-bridge DC SQUID critical current modulation: I_c_eff = I_c * |cos(pi * Phi_ext / 60)|
+        const fluxRad = (Math.PI * p.Phi_ext) / M;
+        const icEff = Math.max(0.5, p.I_c * Math.abs(Math.cos(fluxRad)));
+
+        // External RF clock drive for Shapiro phase locking
+        const rfPhase = (2 * Math.PI * nextTick) / Math.max(2, p.RF_freq);
+        const iTotal = p.I_bias + p.RF_amp * Math.sin(rfPhase);
+
+        // Overdamped RSJ equation: d(dphi)/dt = (iTotal - icEff * sin(dphi)) * dt
+        const dt = 0.08;
+        let subSteps = 4;
+        let dphi = stObj.dphi;
+        let slipThisTick = 0;
+        let sumV = 0;
+
+        for (let s = 0; s < subSteps; s++) {
+          const prevW = Math.floor(dphi / (2 * Math.PI));
+          const dd = (iTotal - icEff * Math.sin(dphi)) * (dt / subSteps);
+          dphi += dd;
+          sumV += dd / (dt / subSteps);
+          const newW = Math.floor(dphi / (2 * Math.PI));
+          if (newW !== prevW) slipThisTick += Math.abs(newW - prevW);
+        }
+
+        const vInst = sumV / subSteps;
+        stObj.vHist.push(vInst);
+        if (stObj.vHist.length > 24) stObj.vHist.shift();
+        const vMean = stObj.vHist.reduce((a, b) => a + b, 0) / stObj.vHist.length;
+
+        const dphiMod60 = imod(Math.round((dphi / (2 * Math.PI)) * M), M);
+        let pulseD = 0;
+
+        // Handle manual Strike (dE) on bridge
+        if (!silent && pendingStrikeDE > 0) {
+          const dE = pendingStrikeDE; pendingStrikeDE = 0;
+          if (dE < Math.round(icEff)) {
+            stObj.nop += 1; pulseD = 8;
+            logStrace(401, `kill(fd_josephson, SIGNOISE, dE=${dE})`, `= -1 EINVAL (Sub-Ic NOP)`, "st-ret-nop");
+          } else {
+            dphi += Math.PI * 2;
+            slipThisTick += 1; pulseD = -10;
+            logStrace(401, `josephson_slip(air_gap, dE=${dE})`, `= -1 EAGAIN (Forced 2π Slip)`, "st-ret-warn");
+          }
+        }
+
+        if (slipThisTick > 0) {
+          stObj.slips += slipThisTick;
+          pulseD = -8;
+        }
+
+        const isDC = Math.abs(vMean) < 0.35 && Math.abs(p.I_bias) <= icEff + 0.5;
+        const regime = isDC
+          ? "DC ZERO-V LEASE"
+          : (p.RF_amp > 0 ? "AC SHAPIRO LOCK" : "AC JOSEPHSON SLIP");
+
+        const stages = [
+          { led: "cyan", text: `Ic_eff=${icEff.toFixed(1)}` },
+          { led: isDC ? "ok" : "warn", text: isDC ? "V=0 DC" : `V=${vMean.toFixed(1)}` },
+          { led: "ok", text: `dφ=${dphiMod60}/60` },
+          { led: "ok", text: "RES=0" },
+          { led: isDC ? "cyan" : "ok", text: isDC ? "SHADOW LEASE" : "AC SLIP" }
+        ];
+
+        // Fault checks
+        if (!silent && injectSignFault) {
+          injectSignFault = false;
+          stObj.halted = true; stObj.holdRefOk = false;
+          stObj.haltReason = "HALT_RED: JOSEPHSON π-JUNCTION SIGN FLIP";
+          stObj.regime = "HALT RED";
+          stObj.stages = [stages[0], stages[1], { led: "err", text: "SIGN_FLIP!" }, { led: "warn", text: "ABORT" }, { led: "err", text: "ROLLBACK" }];
+          logStrace(0, `audit(HOLD_REF_SIS, parity=-1)`, `HALT_RED (Rollback)`, "st-ret-err");
+          return;
+        }
+        const plk = computePlucker(nextTick, stObj.slips, Math.round(icEff), p.I_bias, !silent && injectPluckerFault);
+        if (plk.res !== 0) {
+          injectPluckerFault = false;
+          stObj.halted = true; stObj.pluckerRes = plk.res;
+          stObj.haltReason = `HALT_RED: PLUCKER_QUADRIC_DRIFT (res=${plk.res})`;
+          stObj.regime = "HALT RED";
+          stObj.stages = [stages[0], stages[1], stages[2], { led: "err", text: `RES=${plk.res}` }, { led: "err", text: "ROLLBACK" }];
+          logStrace(0, `audit(Gr24_PLUCKER, res=${plk.res})`, `HALT_RED (Rollback)`, "st-ret-err");
+          return;
+        }
+
+        if (!silent && nextTick % 7 === 0) {
+          if (isDC) logStrace(400, `connect(CellL <-> CellR, air_gap, dphi=${dphiMod60})`, `= 0 (V=0.00 Reverse Lease)`, "st-ret-ok");
+          else logStrace(400, `josephson_slip(air_gap, I=${p.I_bias}, RF=${p.RF_amp})`, `= ${slipThisTick} (V=${vMean.toFixed(2)})`, "st-ret-warn");
+        }
+
+        stObj.tick = nextTick;
+        stObj.dphi = dphi; stObj.dphiMod60 = dphiMod60; stObj.icEff = icEff;
+        stObj.vInst = vInst; stObj.vMean = vMean;
+        stObj.pluckerRes = 0; stObj.holdRefOk = true; stObj.regime = regime; stObj.stages = stages;
+
+        if (!silent && nextTick % 2 === 0) {
+          stObj.ivTrace.push({ I: p.I_bias, V: vMean });
+          if (stObj.ivTrace.length > 120) stObj.ivTrace.shift();
+        }
+
+        stObj.scope.a.push(icEff);
+        stObj.scope.b.push(Math.abs(vMean) * 1.6);
+        stObj.scope.c.push((dphiMod60 / 60) * 20);
+        stObj.scope.d.push(pulseD);
+        if (stObj.scope.a.length > SCOPE_LEN) {
+          stObj.scope.a.shift(); stObj.scope.b.shift(); stObj.scope.c.shift(); stObj.scope.d.shift();
+        }
+      }
+
+      function getActiveState() {
+        if (activeMode === "CUPRATE") return cupState;
+        if (activeMode === "JOSEPHSON") return josState;
+        return bcsState;
+      }
+
+      /* =======================================================================
+         5. HIGH-DPI CANVAS RENDERERS (MAIN REGIME + OSCILLOSCOPE)
+         ======================================================================= */
+      const mainCanvas = document.getElementById("mainCanvas");
+      const mainCtx = mainCanvas.getContext("2d");
+      const scopeCanvas = document.getElementById("scopeCanvas");
+      const scopeCtx = scopeCanvas.getContext("2d");
+
+      function prepCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(100, Math.floor(rect.width));
+        const h = Math.max(90, Math.floor(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function renderBCS() {
+        const { ctx, w, h } = prepCanvas(mainCanvas);
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2;
+        const maxR = Math.min(w, h) * 0.42;
+        const rOuter = maxR, rCell = maxR * 0.84, rNode2 = maxR * 0.64, rHub = maxR * 0.37;
+        const nLock = bcsState.pairs.length;
+
+        // Zeno Boundary Isolation Ring
+        if (bcsParams.iso_mode) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, rOuter + 11, 0, Math.PI * 2);
+          ctx.strokeStyle = isoFlip > 0 ? "rgba(16,185,129,0.8)" : "rgba(34,211,238,0.7)";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 5]);
+          ctx.lineDashOffset = bcsState.tick * 4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Outer Warm Track
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Inner Node 2 Rail
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rNode2, 0, Math.PI * 2);
+        ctx.strokeStyle = bcsState.halted ? "#f43f5e" : (nLock > 0 ? "rgba(34,211,238,0.85)" : "#1e293b");
+        ctx.lineWidth = nLock > 0 ? 2 + Math.min(3.5, nLock * 0.25) : 1.5;
+        if (nLock > 0 && !bcsState.halted) { ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = 10; }
+        ctx.stroke();
+        ctx.restore();
+
+        // 12 Cells + Phonon Wakes + Phase Ticks
+        for (let i = 0; i < N_CELLS; i++) {
+          const ang = (i / N_CELLS) * Math.PI * 2 - Math.PI / 2;
+          const xC = cx + Math.cos(ang) * rCell, yC = cy + Math.sin(ang) * rCell;
+          const wk = bcsState.wakes[i];
+          if (wk.ttl > 0 && wk.depth > 0) {
+            const sp = (Math.PI * 2 / N_CELLS) * 0.4;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rOuter, ang - sp, ang + sp);
+            ctx.strokeStyle = `rgba(245,158,11,${Math.min(0.95, 0.25 + wk.depth / 22)})`;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+          }
+          ctx.save();
+          ctx.translate(xC, yC);
+          ctx.rotate(ang + Math.PI / 2);
+          ctx.strokeStyle = nLock > 0 ? "#334155" : "#1e293b";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-8, 5); ctx.lineTo(-8, -5); ctx.lineTo(8, -5); ctx.lineTo(8, 5);
+          ctx.stroke();
+          ctx.fillStyle = "#64748b"; ctx.font = "9px monospace"; ctx.textAlign = "center";
+          ctx.fillText(`c${i}`, 0, -9);
+          ctx.fillStyle = nLock > 0 ? "#10b981" : "#475569";
+          ctx.fillText(`φ${bcsState.phi[i]}`, 0, 14);
+          ctx.restore();
+        }
+
+        // Solo Fermions
+        const cCnt = new Array(N_CELLS).fill(0);
+        for (const f of bcsState.solos) {
+          const off = cCnt[f.cell]++;
+          const ang = (f.cell / N_CELLS) * Math.PI * 2 - Math.PI / 2 + (off * 0.08 - 0.04);
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(ang) * rOuter, cy + Math.sin(ang) * rOuter, 4, 0, Math.PI * 2);
+          ctx.fillStyle = f.s > 0 ? "#f43f5e" : "#f59e0b";
+          ctx.fill();
+        }
+
+        // Cooper Pairs on Node 2 Rail
+        const pCnt = new Array(N_CELLS).fill(0);
+        for (const pr of bcsState.pairs) {
+          const off = pCnt[pr.cell]++;
+          const ang = (pr.cell / N_CELLS) * Math.PI * 2 - Math.PI / 2 + off * 0.14;
+          ctx.save();
+          ctx.translate(cx + Math.cos(ang) * rNode2, cy + Math.sin(ang) * rNode2);
+          ctx.rotate(ang);
+          ctx.fillStyle = "#22d3ee"; ctx.beginPath(); ctx.arc(0, -3.2, 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#10b981"; ctx.beginPath(); ctx.arc(0, 3.2, 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Sparks
+        for (let i = bcsSparks.length - 1; i >= 0; i--) {
+          const sp = bcsSparks[i]; sp.age++;
+          if (sp.age >= sp.maxAge) { bcsSparks.splice(i, 1); continue; }
+          const ang = (sp.cell / N_CELLS) * Math.PI * 2 - Math.PI / 2;
+          const r = sp.type === "NOP" ? rNode2 : rCell;
+          const pr = sp.age / sp.maxAge;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 6 + pr * 16, 0, Math.PI * 2);
+          ctx.strokeStyle = sp.type === "NOP" ? `rgba(34,211,238,${1 - pr})` : (sp.type === "FRAC" ? `rgba(244,63,94,${1 - pr})` : `rgba(16,185,129,${1 - pr})`);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Central Node 0 Hub
+        ctx.beginPath(); ctx.arc(cx, cy, rHub, 0, Math.PI * 2);
+        ctx.fillStyle = "#090c10"; ctx.fill();
+        ctx.strokeStyle = bcsState.halted ? "#f43f5e" : (nLock > 0 ? "#22d3ee" : "#334155");
+        ctx.lineWidth = 2; ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#64748b"; ctx.font = "bold 9px monospace";
+        ctx.fillText("NODE 0 · CHASSIS GND", cx, cy - 20);
+        ctx.fillStyle = bcsState.halted ? "#f43f5e" : "#10b981"; ctx.font = "bold 17px monospace";
+        ctx.fillText(`W = ${bcsState.W}`, cx, cy - 1);
+        ctx.fillStyle = "#22d3ee"; ctx.font = "bold 10.5px monospace";
+        ctx.fillText(`GAP_2D = ${bcsState.gap}`, cx, cy + 14);
+        ctx.fillStyle = bcsState.halted ? "#f43f5e" : "#94a3b8"; ctx.font = "bold 9px monospace";
+        ctx.fillText(bcsState.regime, cx, cy + 28);
+      }
+
+      function renderCuprate() {
+        const { ctx, w, h } = prepCanvas(mainCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        // Split view: Left = 10x10 AFM CuO2 Checkerboard, Right = 4-Lobe d_{x^2-y^2} Polar Plot + T*/Tc Gauge
+        const midX = w * 0.52;
+        ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(midX, 8); ctx.lineTo(midX, h - 8); ctx.stroke();
+
+        // LEFT: 10x10 CuO2 Grid
+        const gridSize = Math.min(midX - 24, h - 42);
+        const cell = gridSize / GRID_N;
+        const gx0 = (midX - gridSize) / 2;
+        const gy0 = (h - gridSize) / 2 + 8;
+
+        ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+        ctx.fillText(`CuO2 AFM LATTICE (p=${cupParams.p_dope}%, J=${cupParams.J_ex})`, midX / 2, 16);
+
+        for (let r = 0; r < GRID_N; r++) {
+          for (let c = 0; c < GRID_N; c++) {
+            const idx = r * GRID_N + c;
+            const x = gx0 + c * cell, y = gy0 + r * cell;
+            const scar = cupState.scars[idx];
+            ctx.fillStyle = scar > 0 ? `rgba(245,158,11,${0.18 + scar * 0.12})` : ((r + c) % 2 === 0 ? "#0f172a" : "#0b1120");
+            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+            ctx.strokeStyle = "#1e293b"; ctx.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
+
+            // Spin arrow (+ up cyan, - down violet)
+            const sp = cupState.spins[idx];
+            ctx.fillStyle = sp > 0 ? "rgba(34,211,238,0.45)" : "rgba(167,139,250,0.45)";
+            ctx.font = "10px monospace"; ctx.textAlign = "center";
+            ctx.fillText(sp > 0 ? "↑" : "↓", x + cell / 2, y + cell / 2 + 3.5);
+          }
+        }
+
+        // Draw hopping holes
+        for (const hl of cupState.holes) {
+          const hx = gx0 + (hl.c + 0.5) * cell, hy = gy0 + (hl.r + 0.5) * cell;
+          ctx.beginPath();
+          ctx.arc(hx, hy, cell * 0.34, 0, Math.PI * 2);
+          ctx.fillStyle = hl.paired ? "#10b981" : "#f43f5e";
+          ctx.fill();
+          ctx.strokeStyle = "#090c10"; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+
+        // RIGHT: 4-Lobe Signed d_{x^2-y^2} Polar Plot
+        const rx = midX + (w - midX) / 2;
+        const ry = h * 0.44;
+        const maxLobe = Math.min((w - midX) * 0.36, h * 0.31) * (0.25 + (cupState.gap / 24) * 0.75);
+
+        ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+        ctx.fillText("d_{x²-y²} SIGNED GAP & 45° NODES", rx, 16);
+
+        // 45-degree nodal dashed lines
+        ctx.save();
+        ctx.strokeStyle = "rgba(244,63,94,0.45)";
+        ctx.setLineDash([4, 4]);
+        const nr = Math.min((w - midX) * 0.4, h * 0.34);
+        ctx.beginPath();
+        ctx.moveTo(rx - nr * 0.7, ry - nr * 0.7); ctx.lineTo(rx + nr * 0.7, ry + nr * 0.7);
+        ctx.moveTo(rx + nr * 0.7, ry - nr * 0.7); ctx.lineTo(rx - nr * 0.7, ry + nr * 0.7);
+        ctx.stroke();
+        ctx.restore();
+
+        // Plot cos(2*theta) lobes: + (cyan along kx), - (violet along ky)
+        for (let sign = 1; sign >= -1; sign -= 2) {
+          ctx.beginPath();
+          for (let deg = 0; deg <= 360; deg += 2) {
+            const rad = (deg * Math.PI) / 180;
+            const val = Math.cos(2 * rad) * sign;
+            const r = val > 0 ? val * maxLobe : 0;
+            const px = rx + Math.cos(rad) * r, py = ry + Math.sin(rad) * r;
+            if (deg === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = sign > 0 ? "rgba(34,211,238,0.22)" : "rgba(167,139,250,0.22)";
+          ctx.fill();
+          ctx.strokeStyle = sign > 0 ? "#22d3ee" : "#a78bfa";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Labels + / -
+        ctx.font = "bold 11px monospace";
+        ctx.fillStyle = "#22d3ee"; ctx.fillText("+", rx + maxLobe * 0.65, ry + 4); ctx.fillText("+", rx - maxLobe * 0.65, ry + 4);
+        ctx.fillStyle = "#a78bfa"; ctx.fillText("−", rx, ry - maxLobe * 0.62); ctx.fillText("−", rx, ry + maxLobe * 0.72);
+
+        // Nodal 45-degree leak flashes
+        for (let i = cupNodeLeaks.length - 1; i >= 0; i--) {
+          const lk = cupNodeLeaks[i]; lk.age++;
+          if (lk.age >= lk.maxAge) { cupNodeLeaks.splice(i, 1); continue; }
+          const pr = lk.age / lk.maxAge;
+          const dist = 10 + pr * nr * 0.85;
+          ctx.beginPath();
+          ctx.arc(rx + Math.cos(lk.ang) * dist, ry + Math.sin(lk.ang) * dist, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(244,63,94,${1 - pr})`;
+          ctx.fill();
+        }
+
+        // Bottom-Right T* (Pseudogap) vs Tc (Phase Stiffness) Gauges
+        const bw = (w - midX) - 32;
+        const bx = midX + 16;
+        const by1 = h - 54;
+        const by2 = h - 26;
+
+        ctx.textAlign = "left"; ctx.font = "9.5px monospace";
+        ctx.fillStyle = "#a78bfa"; ctx.fillText(`T* Local Pairs (Pseudogap): ${cupState.pairDensity}%`, bx, by1 - 4);
+        ctx.fillStyle = "#141b24"; ctx.fillRect(bx, by1, bw, 9);
+        ctx.fillStyle = "#a78bfa"; ctx.fillRect(bx, by1, (bw * cupState.pairDensity) / 100, 9);
+
+        ctx.fillStyle = "#10b981"; ctx.fillText(`Tc Global Phase Stiffness (ρ_s): ${cupState.stiffness}%`, bx, by2 - 4);
+        ctx.fillStyle = "#141b24"; ctx.fillRect(bx, by2, bw, 9);
+        ctx.fillStyle = "#10b981"; ctx.fillRect(bx, by2, (bw * cupState.stiffness) / 100, 9);
+      }
+
+      function renderJosephson() {
+        const { ctx, w, h } = prepCanvas(mainCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        // Top half: Cell L | Dead Air Gap + dphi Pendulum | Cell R
+        const splitY = h * 0.5;
+        ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(8, splitY); ctx.lineTo(w - 8, splitY); ctx.stroke();
+
+        const cx = w / 2, topCy = splitY * 0.52;
+        const boxW = Math.min(130, w * 0.24), boxH = splitY * 0.62;
+        const gapW = Math.min(130, w * 0.24);
+
+        // Cell L
+        ctx.fillStyle = "rgba(34,211,238,0.08)";
+        ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2;
+        ctx.fillRect(cx - gapW / 2 - boxW, topCy - boxH / 2, boxW, boxH);
+        ctx.strokeRect(cx - gapW / 2 - boxW, topCy - boxH / 2, boxW, boxH);
+        ctx.fillStyle = "#22d3ee"; ctx.font = "bold 11px monospace"; ctx.textAlign = "center";
+        ctx.fillText("CELL L (10.0.42.1)", cx - gapW / 2 - boxW / 2, topCy - 6);
+        ctx.fillStyle = "#94a3b8"; ctx.font = "9.5px monospace";
+        ctx.fillText("φ_L = 0", cx - gapW / 2 - boxW / 2, topCy + 10);
+
+        // Cell R
+        ctx.fillStyle = "rgba(16,185,129,0.08)";
+        ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2;
+        ctx.fillRect(cx + gapW / 2, topCy - boxH / 2, boxW, boxH);
+        ctx.strokeRect(cx + gapW / 2, topCy - boxH / 2, boxW, boxH);
+        ctx.fillStyle = "#10b981"; ctx.font = "bold 11px monospace";
+        ctx.fillText("CELL R (10.0.43.1)", cx + gapW / 2 + boxW / 2, topCy - 6);
+        ctx.fillStyle = "#94a3b8"; ctx.font = "9.5px monospace";
+        ctx.fillText(`φ_R = ${josState.dphiMod60}/60`, cx + gapW / 2 + boxW / 2, topCy + 10);
+
+        // Dead Air Gap + Evanescent Wave Bridge + Spinning dphi Pendulum
+        ctx.fillStyle = "#0b0f15";
+        ctx.fillRect(cx - gapW / 2, topCy - boxH / 2, gapW, boxH);
+        ctx.strokeStyle = "#334155"; ctx.setLineDash([3, 3]);
+        ctx.strokeRect(cx - gapW / 2, topCy - boxH / 2, gapW, boxH);
+        ctx.setLineDash([]);
+
+        // Spinning phase pendulum
+        const pR = Math.min(gapW, boxH) * 0.34;
+        ctx.beginPath(); ctx.arc(cx, topCy, pR, 0, Math.PI * 2);
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5; ctx.stroke();
+
+        const px = cx + Math.cos(josState.dphi - Math.PI / 2) * pR;
+        const py = topCy + Math.sin(josState.dphi - Math.PI / 2) * pR;
+        ctx.beginPath(); ctx.moveTo(cx, topCy); ctx.lineTo(px, py);
+        ctx.strokeStyle = Math.abs(josState.vMean) < 0.35 ? "#22d3ee" : "#f59e0b";
+        ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = Math.abs(josState.vMean) < 0.35 ? "#22d3ee" : "#f59e0b"; ctx.fill();
+
+        ctx.fillStyle = "#94a3b8"; ctx.font = "9px monospace";
+        ctx.fillText(`AIR GAP · Ic_eff=${josState.icEff.toFixed(1)}`, cx, topCy - boxH / 2 - 5);
+        ctx.fillStyle = Math.abs(josState.vMean) < 0.35 ? "#10b981" : "#f59e0b";
+        ctx.fillText(`V = ${josState.vMean.toFixed(2)}`, cx, topCy + boxH / 2 + 12);
+
+        // Bottom half: Live I-V Curve & Shapiro Plateau Tracer
+        const padL = 36, padR = 16, padT = splitY + 20, padB = h - 18;
+        const pw = w - padL - padR, ph = padB - padT;
+        const ox = padL + pw / 2, oy = padT + ph / 2;
+
+        ctx.fillStyle = "#94a3b8"; ctx.font = "bold 9.5px monospace"; ctx.textAlign = "left";
+        ctx.fillText("LIVE I-V CHARACTERISTIC & SHAPIRO PLATEAUS (X: I_bias, Y: V_mean)", padL, splitY + 13);
+
+        // Axes
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, oy); ctx.lineTo(w - padR, oy);
+        ctx.moveTo(ox, padT); ctx.lineTo(ox, padB);
+        ctx.stroke();
+
+        // Ideal RSJ reference curve (subtle dashed)
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(100,116,139,0.45)";
+        ctx.setLineDash([3, 3]);
+        for (let i = -30; i <= 30; i++) {
+          const vRef = Math.abs(i) <= josState.icEff ? 0 : Math.sign(i) * Math.sqrt(i * i - josState.icEff * josState.icEff);
+          const x = ox + (i / 30) * (pw / 2);
+          const y = oy - (vRef / 30) * (ph / 2);
+          if (i === -30) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Live trace points
+        for (let i = 0; i < josState.ivTrace.length; i++) {
+          const pt = josState.ivTrace[i];
+          const x = ox + (pt.I / 30) * (pw / 2);
+          const y = oy - Math.max(-1, Math.min(1, pt.V / 30)) * (ph / 2);
+          ctx.beginPath();
+          ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = Math.abs(pt.V) < 0.35 ? "#10b981" : "#f59e0b";
+          ctx.fill();
+        }
+
+        // Current operating point crosshair
+        const curX = ox + (josParams.I_bias / 30) * (pw / 2);
+        const curY = oy - Math.max(-1, Math.min(1, josState.vMean / 30)) * (ph / 2);
+        ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+        ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2; ctx.stroke();
+      }
+
+      function renderScope() {
+        const { ctx, w, h } = prepCanvas(scopeCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#141d29"; ctx.lineWidth = 1;
+        for (let y = 20; y < h; y += 25) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        const st = getActiveState();
+        const len = st.scope.a.length;
+        if (len < 2) return;
+        const dx = w / (SCOPE_LEN - 1);
+
+        function plot(arr, minV, maxV, color, stepped) {
+          ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+          const span = Math.max(1, maxV - minV);
+          for (let i = 0; i < arr.length; i++) {
+            const x = i * dx;
+            const y = h - 10 - ((arr[i] - minV) / span) * (h - 20);
+            if (i === 0) ctx.moveTo(x, y);
+            else if (stepped) { ctx.lineTo(x, ctx._ly); ctx.lineTo(x, y); }
+            else ctx.lineTo(x, y);
+            ctx._ly = y;
+          }
+          ctx.stroke();
+        }
+
+        let maxB = 30;
+        for (const v of st.scope.b) if (v > maxB) maxB = v;
+
+        plot(st.scope.b, 0, maxB, "#f43f5e", false);
+        plot(st.scope.a, 0, 26, "#22d3ee", false);
+        plot(st.scope.c, -25, 25, "#10b981", true);
+        plot(st.scope.d, -14, 14, "#f59e0b", false);
+      }
+
+      /* =======================================================================
+         6. DOM SYNC & STRACE CONSOLE
+         ======================================================================= */
+      function renderDOM() {
+        const st = getActiveState();
+        const globalLed = document.getElementById("globalLed");
+        const badge = document.getElementById("vizRegimeBadge");
+        const haltBanner = document.getElementById("haltBanner");
+        const btnClear = document.getElementById("btnClearHalt");
+
+        badge.textContent = st.regime;
+        badge.className = "tag " + (st.halted ? "tag-crimson" : "tag-cyan");
+
+        if (st.halted) {
+          globalLed.style.background = "var(--crimson)";
+          globalLed.style.boxShadow = "0 0 8px var(--crimson)";
+          haltBanner.classList.add("show");
+          document.getElementById("haltBannerText").textContent = st.haltReason;
+          btnClear.style.display = "inline-block";
+          document.getElementById("pipeStatus").textContent = "HALT_RED";
+          document.getElementById("pipeStatus").className = "tag tag-crimson";
+        } else {
+          globalLed.style.background = "var(--cyan)";
+          globalLed.style.boxShadow = "0 0 8px var(--cyan)";
+          haltBanner.classList.remove("show");
+          btnClear.style.display = "none";
+          document.getElementById("pipeStatus").textContent = running ? "LIVE" : "PAUSED";
+          document.getElementById("pipeStatus").className = "tag tag-emerald";
+        }
+
+        // 5-Stage Pipeline LEDs
+        for (let i = 0; i < 5; i++) {
+          document.getElementById(`ledS${i + 1}`).className = `led ${st.stages[i].led}`;
+          document.getElementById(`stS${i + 1}`).textContent = st.stages[i].text;
+        }
+
+        // Registers
+        document.getElementById("rTick").textContent = st.tick;
+        document.getElementById("rGap").textContent = activeMode === "JOSEPHSON" ? st.icEff.toFixed(1) : st.gap;
+        document.getElementById("rW").textContent = activeMode === "JOSEPHSON" ? st.vMean.toFixed(2) : (activeMode === "CUPRATE" ? `${st.stiffness}%` : st.W);
+        document.getElementById("rTax").textContent = activeMode === "JOSEPHSON" ? st.slips : st.taxTotal;
+        document.getElementById("rNop").textContent = st.nop;
+        document.getElementById("rFrac").textContent = activeMode === "JOSEPHSON" ? st.slips : st.frac;
+        document.getElementById("rPluck").textContent = st.pluckerRes;
+        document.getElementById("rPluck").className = "reg-v " + (st.pluckerRes === 0 ? "emerald" : "crimson");
+        document.getElementById("rHold").textContent = st.holdRefOk ? "+1 OK" : "-1 FAULT";
+        document.getElementById("rHold").className = "reg-v " + (st.holdRefOk ? "emerald" : "crimson");
+
+        // strace -f console
+        if (!straceFrozen) {
+          const box = document.getElementById("straceLog");
+          const filtered = straceEntries.filter(e => {
+            if (straceFilter === "FAIL") return e.cls === "st-ret-err" || e.cls === "st-ret-warn";
+            if (straceFilter === "LOCK") return e.cls === "st-ret-ok" || e.cls === "st-ret-nop";
+            return true;
+          }).slice(0, 45);
+          box.innerHTML = filtered.map(e =>
+            `<div class="st-line"><span class="st-pid">[pid ${String(e.pid).padStart(3, "0")}]</span> <span class="st-call">${e.call}</span> <span class="${e.cls}">${e.ret}</span></div>`
+          ).join("");
+        }
+      }
+
+      /* =======================================================================
+         7. MODE SWITCHING & PRESETS
+         ======================================================================= */
+      const REGIME_PRESETS = {
+        BCS: [
+          { label: "Cold Failover (BCS)", cls: "btn-cyan", fn: () => { Object.assign(bcsParams, { T_jitter: 3, k_lat: 5, BIND_W: 14, dphi_drive: 5, ext_drive: 2, iso_mode: false }); } },
+          { label: "Warm Jam (T > Tc)", cls: "btn-amber", fn: () => { Object.assign(bcsParams, { T_jitter: 17, k_lat: 3, BIND_W: 12, dphi_drive: 5, ext_drive: 2, iso_mode: false }); } },
+          { label: "Good Cond. (Cu)", cls: "", fn: () => { Object.assign(bcsParams, { T_jitter: 2, k_lat: 3, BIND_W: 3, dphi_drive: 5, ext_drive: 2, iso_mode: false }); } },
+          { label: "Critical Quench", cls: "btn-crimson", fn: () => { Object.assign(bcsParams, { T_jitter: 2, k_lat: 5, BIND_W: 14, dphi_drive: 13, ext_drive: 0, iso_mode: false }); } },
+          { label: "Forced Isolation (Zeno Wall)", cls: "btn-emerald full", fn: () => { Object.assign(bcsParams, { T_jitter: 3, k_lat: 5, BIND_W: 14, dphi_drive: 5, ext_drive: 10, iso_mode: true }); } }
+        ],
+        CUPRATE: [
+          { label: "Mott Insulator (p=2%)", cls: "btn-crimson", fn: () => { Object.assign(cupParams, { p_dope: 2, J_ex: 20, T_jitter: 5 }); } },
+          { label: "Pseudogap (T* > T > Tc)", cls: "btn-violet", fn: () => { Object.assign(cupParams, { p_dope: 9, J_ex: 22, T_jitter: 14 }); } },
+          { label: "Optimal Dome (p=16%)", cls: "btn-emerald", fn: () => { Object.assign(cupParams, { p_dope: 16, J_ex: 20, T_jitter: 5 }); } },
+          { label: "Strange Metal (Overdoped)", cls: "btn-amber", fn: () => { Object.assign(cupParams, { p_dope: 28, J_ex: 14, T_jitter: 18 }); } }
+        ],
+        JOSEPHSON: [
+          { label: "DC Zero-V Lease", cls: "btn-emerald", fn: () => { Object.assign(josParams, { I_bias: 12, I_c: 18, RF_amp: 0, RF_freq: 12, Phi_ext: 0 }); } },
+          { label: "AC Phase-Slip Spin", cls: "btn-amber", fn: () => { Object.assign(josParams, { I_bias: 22, I_c: 14, RF_amp: 0, RF_freq: 12, Phi_ext: 0 }); } },
+          { label: "Shapiro RF Lock", cls: "btn-cyan", fn: () => { Object.assign(josParams, { I_bias: 18, I_c: 14, RF_amp: 12, RF_freq: 10, Phi_ext: 0 }); } },
+          { label: "SQUID Destructive (Φ=30)", cls: "btn-crimson", fn: () => { Object.assign(josParams, { I_bias: 8, I_c: 18, RF_amp: 0, RF_freq: 12, Phi_ext: 30 }); } }
+        ]
+      };
+
+      function syncControlUI() {
+        document.getElementById("sBcsT").value = bcsParams.T_jitter; document.getElementById("vBcsT").textContent = bcsParams.T_jitter;
+        document.getElementById("sBcsK").value = bcsParams.k_lat; document.getElementById("vBcsK").textContent = bcsParams.k_lat;
+        document.getElementById("sBcsB").value = bcsParams.BIND_W; document.getElementById("vBcsB").textContent = bcsParams.BIND_W;
+        document.getElementById("sBcsD").value = bcsParams.dphi_drive; document.getElementById("vBcsD").textContent = (bcsParams.dphi_drive >= 0 ? "+" : "") + bcsParams.dphi_drive;
+        document.getElementById("sBcsE").value = bcsParams.ext_drive; document.getElementById("vBcsE").textContent = bcsParams.ext_drive;
+        const isoBtn = document.getElementById("btnBcsIso");
+        isoBtn.textContent = bcsParams.iso_mode ? "ON (Zeno Wall)" : "OFF (Open)";
+        isoBtn.classList.toggle("active", bcsParams.iso_mode);
+
+        document.getElementById("sCupP").value = cupParams.p_dope; document.getElementById("vCupP").textContent = cupParams.p_dope + "%";
+        document.getElementById("sCupJ").value = cupParams.J_ex; document.getElementById("vCupJ").textContent = cupParams.J_ex;
+        document.getElementById("sCupT").value = cupParams.T_jitter; document.getElementById("vCupT").textContent = cupParams.T_jitter;
+
+        document.getElementById("sJosI").value = josParams.I_bias; document.getElementById("vJosI").textContent = josParams.I_bias;
+        document.getElementById("sJosIc").value = josParams.I_c; document.getElementById("vJosIc").textContent = josParams.I_c;
+        document.getElementById("sJosRfa").value = josParams.RF_amp; document.getElementById("vJosRfa").textContent = josParams.RF_amp;
+        document.getElementById("sJosRff").value = josParams.RF_freq; document.getElementById("vJosRff").textContent = josParams.RF_freq;
+        document.getElementById("sJosPhi").value = josParams.Phi_ext; document.getElementById("vJosPhi").textContent = josParams.Phi_ext;
+      }
+
+      function switchMode(mode) {
+        activeMode = mode;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+        const liveEl = document.getElementById("liveWorkbench");
+        const bulkEl = document.getElementById("bulkView");
+
+        if (mode === "BULK") {
+          liveEl.style.display = "none";
+          bulkEl.classList.add("active");
+          drawBulkResult();
+          drawStreamChart();
+          return;
+        }
+        liveEl.style.display = "grid";
+        bulkEl.classList.remove("active");
+
+        document.getElementById("ctrlBCS").style.display = mode === "BCS" ? "flex" : "none";
+        document.getElementById("ctrlCUPRATE").style.display = mode === "CUPRATE" ? "flex" : "none";
+        document.getElementById("ctrlJOSEPHSON").style.display = mode === "JOSEPHSON" ? "flex" : "none";
+
+        document.getElementById("presetTag").textContent = mode;
+        document.getElementById("vizTitle").textContent =
+          mode === "BCS" ? "Marked-Cycle-v1 Loom Ring (12 × 3-Wall Cells)" :
+          mode === "CUPRATE" ? "CuO2 AFM Spin-Fluctuation Grid & d_{x²-y²} Gap" :
+          "Josephson Air-Gap Bridge (SIS / Shapiro / DC SQUID)";
+
+        const pBox = document.getElementById("presetContainer");
+        pBox.innerHTML = "";
+        REGIME_PRESETS[mode].forEach(pr => {
+          const b = document.createElement("button");
+          b.className = `btn-sm ${pr.cls}`;
+          b.textContent = pr.label;
+          b.addEventListener("click", () => {
+            pr.fn();
+            syncControlUI();
+            logStrace(1, `execve(preset="${pr.label}")`, `= 0`, "st-ret-ok");
+            renderDOM();
+          });
+          pBox.appendChild(b);
+        });
+
+        syncControlUI();
+        renderDOM();
+      }
+
+      /* =======================================================================
+         8. BULK DATA SWEEP ENGINE (CHUNKED NON-BLOCKING) & STIMULUS STREAMER
+         ======================================================================= */
+      const bulkCanvas = document.getElementById("bulkCanvas");
+      const streamCanvas = document.getElementById("streamCanvas");
+      let lastSweepData = null;
+      let sweepRunning = false;
+      let lastStreamResults = [];
+
+      function startSweep(type) {
+        if (sweepRunning) return;
+        sweepRunning = true;
+        const statusTag = document.getElementById("sweepStatusTag");
+        const progFill = document.getElementById("sweepProgFill");
+        const tickCountEl = document.getElementById("sweepTickCount");
+        const sumEl = document.getElementById("sweepSummaryText");
+
+        statusTag.textContent = "RUNNING...";
+        statusTag.className = "tag tag-amber";
+
+        const rows = [];
+        let totalTicks = 0;
+
+        if (type === "bcs") {
+          // 16 x 12 grid: T_jitter (0..22) x BIND_W (2..24)
+          const tVals = Array.from({ length: 16 }, (_, i) => Math.round(i * 1.5));
+          const bVals = Array.from({ length: 12 }, (_, i) => 2 + i * 2);
+          const tasks = [];
+          for (let bi = 0; bi < bVals.length; bi++) {
+            for (let ti = 0; ti < tVals.length; ti++) tasks.push({ bi, ti, T: tVals[ti], B: bVals[bi] });
+          }
+          let idx = 0;
+          const grid = Array.from({ length: bVals.length }, () => new Array(tVals.length).fill(0));
+
+          function chunk() {
+            const end = Math.min(idx + 12, tasks.length);
+            for (; idx < end; idx++) {
+              const t = tasks[idx];
+              const tmp = createDummyBCS();
+              const p = { T_jitter: t.T, k_lat: 5, BIND_W: t.B, dphi_drive: 5, ext_drive: 0, iso_mode: false };
+              for (let k = 0; k < 28; k++) { stepBCS(p, tmp, true); totalTicks++; }
+              grid[t.bi][t.ti] = tmp.gap;
+              rows.push({ T_jitter: t.T, BIND_W: t.B, GAP_2D: tmp.gap, taxLast: tmp.taxLast, W: tmp.W });
+            }
+            progFill.style.width = `${Math.round((idx / tasks.length) * 100)}%`;
+            tickCountEl.textContent = `${totalTicks} ticks`;
+            if (idx < tasks.length) requestAnimationFrame(chunk);
+            else {
+              sweepRunning = false;
+              statusTag.textContent = "COMPLETE"; statusTag.className = "tag tag-emerald";
+              lastSweepData = { type: "heatmap", title: "BCS Phase Map: GAP_2D (X: T_jitter, Y: BIND_W)", xLabel: "T_jitter (0→22)", yLabel: "BIND_W (2→24)", grid, maxVal: 24, rows };
+              sumEl.textContent = `BCS Map complete: ${tasks.length} points (${totalTicks} ticks). Proves Tc cliff & Good Conductor Paradox.`;
+              drawBulkResult();
+            }
+          }
+          requestAnimationFrame(chunk);
+
+        } else if (type === "cuprate") {
+          // 16 x 12 grid: p_dope (0..30%) x T_jitter (0..22)
+          const pVals = Array.from({ length: 16 }, (_, i) => i * 2);
+          const tVals = Array.from({ length: 12 }, (_, i) => i * 2);
+          const tasks = [];
+          for (let ti = 0; ti < tVals.length; ti++) {
+            for (let pi = 0; pi < pVals.length; pi++) tasks.push({ ti, pi, P: pVals[pi], T: tVals[ti] });
+          }
+          let idx = 0;
+          const grid = Array.from({ length: tVals.length }, () => new Array(pVals.length).fill(0));
+
+          function chunk() {
+            const end = Math.min(idx + 16, tasks.length);
+            for (; idx < end; idx++) {
+              const t = tasks[idx];
+              const tmp = createDummyCuprate();
+              const p = { p_dope: t.P, J_ex: 20, T_jitter: t.T };
+              for (let k = 0; k < 12; k++) { stepCuprate(p, tmp, true); totalTicks++; }
+              // Encode regime score: SC dome (stiffness) + pseudogap tint
+              grid[t.ti][t.pi] = tmp.stiffness > 0 ? (100 + tmp.stiffness) : tmp.pairDensity;
+              rows.push({ p_dope: t.P, T_jitter: t.T, stiffness: tmp.stiffness, pairDensity: tmp.pairDensity, regime: tmp.regime });
+            }
+            progFill.style.width = `${Math.round((idx / tasks.length) * 100)}%`;
+            tickCountEl.textContent = `${totalTicks} ticks`;
+            if (idx < tasks.length) requestAnimationFrame(chunk);
+            else {
+              sweepRunning = false;
+              statusTag.textContent = "COMPLETE"; statusTag.className = "tag tag-emerald";
+              lastSweepData = { type: "cuprate", title: "Cuprate Doping Dome (X: p_dope 0→30%, Y: T_jitter 0→22)", xLabel: "Hole Doping p (%)", yLabel: "T_jitter", grid, maxVal: 200, rows };
+              sumEl.textContent = `Cuprate Dome complete: ${tasks.length} points (${totalTicks} ticks). Cyan/Green = SC Dome Tc, Violet = Pseudogap T*.`;
+              drawBulkResult();
+            }
+          }
+          requestAnimationFrame(chunk);
+
+        } else if (type === "shapiro") {
+          // 1D I-V staircase at RF_amp = 10, RF_freq = 10 across I_bias = 0..28
+          const iVals = Array.from({ length: 57 }, (_, i) => i * 0.5);
+          let idx = 0;
+          const pts = [];
+
+          function chunk() {
+            const end = Math.min(idx + 6, iVals.length);
+            for (; idx < end; idx++) {
+              const ib = iVals[idx];
+              const tmp = createDummyJos();
+              const p = { I_bias: ib, I_c: 12, RF_amp: 12, RF_freq: 10, Phi_ext: 0 };
+              for (let k = 0; k < 45; k++) { stepJosephson(p, tmp, true); totalTicks++; }
+              pts.push({ x: ib, y: tmp.vMean });
+              rows.push({ I_bias: ib, RF_amp: 12, V_mean: Number(tmp.vMean.toFixed(3)), slips: tmp.slips });
+            }
+            progFill.style.width = `${Math.round((idx / iVals.length) * 100)}%`;
+            tickCountEl.textContent = `${totalTicks} ticks`;
+            if (idx < iVals.length) requestAnimationFrame(chunk);
+            else {
+              sweepRunning = false;
+              statusTag.textContent = "COMPLETE"; statusTag.className = "tag tag-emerald";
+              lastSweepData = { type: "line", title: "Josephson Shapiro Staircase (I_bias 0→28, RF_amp=12)", xLabel: "I_bias", yLabel: "Mean Voltage V", pts, color: "#f59e0b", rows };
+              sumEl.textContent = `Shapiro sweep complete: ${iVals.length} points (${totalTicks} ticks). Shows quantized voltage plateaus.`;
+              drawBulkResult();
+            }
+          }
+          requestAnimationFrame(chunk);
+
+        } else if (type === "squid") {
+          // SQUID Phi_ext sweep 0..120 (2 full flux quanta)
+          const phiVals = Array.from({ length: 61 }, (_, i) => i * 2);
+          let idx = 0;
+          const pts = [];
+
+          function chunk() {
+            const end = Math.min(idx + 12, phiVals.length);
+            for (; idx < end; idx++) {
+              const ph = phiVals[idx];
+              const tmp = createDummyJos();
+              const p = { I_bias: 8, I_c: 20, RF_amp: 0, RF_freq: 12, Phi_ext: ph };
+              for (let k = 0; k < 15; k++) { stepJosephson(p, tmp, true); totalTicks++; }
+              pts.push({ x: ph, y: tmp.icEff });
+              rows.push({ Phi_ext: ph, flux_quanta: Number((ph / 60).toFixed(3)), Ic_eff: Number(tmp.icEff.toFixed(3)) });
+            }
+            progFill.style.width = `${Math.round((idx / phiVals.length) * 100)}%`;
+            tickCountEl.textContent = `${totalTicks} ticks`;
+            if (idx < phiVals.length) requestAnimationFrame(chunk);
+            else {
+              sweepRunning = false;
+              statusTag.textContent = "COMPLETE"; statusTag.className = "tag tag-emerald";
+              lastSweepData = { type: "line", title: "DC SQUID Flux Interference (Phi_ext 0→120 = 2 Φ₀)", xLabel: "Phi_ext (units of Φ₀/60)", yLabel: "Effective Critical Current Ic_eff", pts, color: "#10b981", rows };
+              sumEl.textContent = `SQUID sweep complete: ${phiVals.length} points (${totalTicks} ticks). Periodic modulation at integer Φ₀.`;
+              drawBulkResult();
+            }
+          }
+          requestAnimationFrame(chunk);
+        }
+      }
+
+      function createDummyBCS() {
+        const wakes = Array.from({ length: N_CELLS }, () => ({ ttl: 0, s: 0, p: 0, depth: 0, ownerId: -1 }));
+        const solos = Array.from({ length: 24 }, (_, i) => ({ id: i + 1, cell: i % N_CELLS, s: i % 2 === 0 ? 1 : -1, p: i % 2 === 0 ? 1 : -1 }));
+        return { tick: 0, wakes, phi: new Array(N_CELLS).fill(0), solos, pairs: [], W: 0, gap: 0, taxTotal: 0, taxLast: 0, nop: 0, frac: 0, slips: 0, pluckerRes: 0, holdRefOk: true, halted: false, stages: [], scope: { a: [], b: [], c: [], d: [] } };
+      }
+      function createDummyCuprate() {
+        const spins = Array.from({ length: 100 }, (_, i) => ((Math.floor(i / 10) + (i % 10)) % 2 === 0 ? 1 : -1));
+        return { tick: 0, spins, scars: new Array(100).fill(0), holes: [], pairDensity: 0, stiffness: 0, gap: 0, taxTotal: 0, taxLast: 0, nop: 0, frac: 0, pluckerRes: 0, holdRefOk: true, halted: false, stages: [], scope: { a: [], b: [], c: [], d: [] } };
+      }
+      function createDummyJos() {
+        return { tick: 0, dphi: 0, dphiMod60: 0, icEff: 16, vInst: 0, vMean: 0, vHist: [], slips: 0, nop: 0, ivTrace: [], pluckerRes: 0, holdRefOk: true, halted: false, stages: [], scope: { a: [], b: [], c: [], d: [] } };
+      }
+
+      function drawBulkResult() {
+        const { ctx, w, h } = prepCanvas(bulkCanvas);
+        ctx.clearRect(0, 0, w, h);
+        if (!lastSweepData) {
+          ctx.fillStyle = "#64748b"; ctx.font = "11px monospace"; ctx.textAlign = "center";
+          ctx.fillText("Click any preset sweep above to generate live phase maps & curves.", w / 2, h / 2);
+          return;
+        }
+        const padL = 44, padR = 16, padT = 26, padB = 28;
+        const pw = w - padL - padR, ph = h - padT - padB;
+
+        ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10.5px monospace"; ctx.textAlign = "left";
+        ctx.fillText(lastSweepData.title, padL, 16);
+
+        if (lastSweepData.type === "heatmap" || lastSweepData.type === "cuprate") {
+          const g = lastSweepData.grid;
+          const nY = g.length, nX = g[0].length;
+          const cw = pw / nX, ch = ph / nY;
+          for (let y = 0; y < nY; y++) {
+            for (let x = 0; x < nX; x++) {
+              const v = g[y][x];
+              if (lastSweepData.type === "cuprate") {
+                if (v > 100) {
+                  const t = (v - 100) / 100;
+                  ctx.fillStyle = `rgba(16, 185, 129, ${0.25 + t * 0.75})`; // SC Dome
+                } else if (v > 5) {
+                  ctx.fillStyle = `rgba(167, 139, 250, ${0.15 + (v / 100) * 0.65})`; // Pseudogap
+                } else {
+                  ctx.fillStyle = "#0f172a"; // Mott / Strange Metal
+                }
+              } else {
+                const t = Math.min(1, v / lastSweepData.maxVal);
+                ctx.fillStyle = t > 0.05 ? `rgba(34, 211, 238, ${0.15 + t * 0.85})` : "#141b24";
+              }
+              // Flip Y so low values are at bottom
+              const drawY = padT + (nY - 1 - y) * ch;
+              ctx.fillRect(padL + x * cw, drawY, cw - 1, ch - 1);
+            }
+          }
+        } else if (lastSweepData.type === "line") {
+          const pts = lastSweepData.pts;
+          const maxX = Math.max(...pts.map(p => p.x), 1);
+          const maxY = Math.max(...pts.map(p => p.y), 1);
+          ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+          ctx.strokeRect(padL, padT, pw, ph);
+          ctx.beginPath();
+          ctx.strokeStyle = lastSweepData.color; ctx.lineWidth = 2.2;
+          pts.forEach((pt, i) => {
+            const x = padL + (pt.x / maxX) * pw;
+            const y = padT + ph - (pt.y / maxY) * ph;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#94a3b8"; ctx.font = "9.5px monospace"; ctx.textAlign = "center";
+        ctx.fillText(lastSweepData.xLabel, padL + pw / 2, h - 8);
+      }
+
+      /* =======================================================================
+         9. CUSTOM DATA STIMULUS STREAMER
+         ======================================================================= */
+      function generateSampleCSV() {
+        const lines = ["T_jitter,dE,dphi,I_bias,RF_amp"];
+        for (let i = 0; i < 40; i++) {
+          const T = i < 20 ? 3 : 14;
+          const dE = (i % 5 === 0) ? 8 : 0;
+          const dphi = (i > 30) ? 12 : 5;
+          const ib = 6 + Math.floor(i * 0.5);
+          const rf = i > 15 ? 10 : 0;
+          lines.push(`${T},${dE},${dphi},${ib},${rf}`);
+        }
+        document.getElementById("stimulusText").value = lines.join("\n");
+      }
+
+      function runStimulusStream() {
+        const raw = document.getElementById("stimulusText").value.trim();
+        if (!raw) return;
+        let records = [];
+        try {
+          if (raw.startsWith("[")) {
+            records = JSON.parse(raw);
+          } else {
+            const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0);
+            const hdr = lines[0].split(",").map(s => s.trim());
+            const start = isNaN(Number(hdr[0])) ? 1 : 0;
+            for (let i = start; i < lines.length; i++) {
+              const cols = lines[i].split(",").map(Number);
+              records.push({
+                T_jitter: cols[0] || 0,
+                dE: cols[1] || 0,
+                dphi: cols[2] || 5,
+                I_bias: cols[3] || 10,
+                RF_amp: cols[4] || 0
+              });
+            }
+          }
+        } catch (err) {
+          showToast("Parse error: check CSV/JSON format");
+          return;
+        }
+
+        const tmp = createDummyBCS();
+        let nopCnt = 0, fracCnt = 0, slipCnt = 0, haltCnt = 0, taxSum = 0;
+        lastStreamResults = [];
+
+        for (let i = 0; i < records.length; i++) {
+          const r = records[i];
+          const prevNop = tmp.nop, prevFrac = tmp.frac, prevSlip = tmp.slips;
+          pendingStrikeDE = r.dE || 0;
+          const p = { T_jitter: r.T_jitter || 0, k_lat: 5, BIND_W: 14, dphi_drive: r.dphi || 5, ext_drive: 0, iso_mode: false };
+          stepBCS(p, tmp, true);
+          if (tmp.nop > prevNop) nopCnt++;
+          if (tmp.frac > prevFrac) fracCnt++;
+          if (tmp.slips > prevSlip) slipCnt++;
+          if (tmp.halted) haltCnt++;
+          taxSum += tmp.taxLast;
+          lastStreamResults.push({ tick: i + 1, gap: tmp.gap, tax: tmp.taxLast });
+        }
+
+        const total = Math.max(1, records.length);
+        const shieldRate = Math.round((nopCnt / Math.max(1, nopCnt + fracCnt)) * 100);
+        document.getElementById("stBatchTicks").textContent = records.length;
+        document.getElementById("stNopRate").textContent = `${shieldRate}%`;
+        document.getElementById("stFracCount").textContent = fracCnt;
+        document.getElementById("stSlipCount").textContent = slipCnt;
+        document.getElementById("stHaltCount").textContent = haltCnt;
+        document.getElementById("stMeanVR").textContent = (taxSum / total).toFixed(2);
+        drawStreamChart();
+        showToast(`Streamed ${records.length} stimulus ticks`);
+      }
+
+      function drawStreamChart() {
+        const { ctx, w, h } = prepCanvas(streamCanvas);
+        ctx.clearRect(0, 0, w, h);
+        if (lastStreamResults.length < 2) {
+          ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+          ctx.fillText("Stream a stimulus batch to plot GAP_2D (cyan) vs Tax (crimson).", w / 2, h / 2);
+          return;
+        }
+        const pad = 14, pw = w - pad * 2, ph = h - pad * 2;
+        const maxTax = Math.max(24, ...lastStreamResults.map(r => r.tax));
+        const dx = pw / (lastStreamResults.length - 1);
+
+        ctx.beginPath(); ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 1.6;
+        lastStreamResults.forEach((r, i) => {
+          const x = pad + i * dx, y = pad + ph - (r.tax / maxTax) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        ctx.beginPath(); ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.8;
+        lastStreamResults.forEach((r, i) => {
+          const x = pad + i * dx, y = pad + ph - (r.gap / 24) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      /* =======================================================================
+         10. EXPORTS & CLIPBOARD
+         ======================================================================= */
+      function downloadBlob(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function copyTextFallback(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed"; ta.style.left = "-9999px";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); showToast("Copied strace log"); }
+        catch (_) { showToast("Copy failed"); }
+        document.body.removeChild(ta);
+      }
+
+      /* =======================================================================
+         11. EVENT LISTENERS & MAIN LOOP
+         ======================================================================= */
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+      });
+
+      // BCS Sliders
+      document.getElementById("sBcsT").addEventListener("input", e => { bcsParams.T_jitter = +e.target.value; syncControlUI(); });
+      document.getElementById("sBcsK").addEventListener("input", e => { bcsParams.k_lat = +e.target.value; syncControlUI(); });
+      document.getElementById("sBcsB").addEventListener("input", e => { bcsParams.BIND_W = +e.target.value; syncControlUI(); });
+      document.getElementById("sBcsD").addEventListener("input", e => { bcsParams.dphi_drive = +e.target.value; syncControlUI(); });
+      document.getElementById("sBcsE").addEventListener("input", e => { bcsParams.ext_drive = +e.target.value; syncControlUI(); });
+      document.getElementById("btnBcsIso").addEventListener("click", () => { bcsParams.iso_mode = !bcsParams.iso_mode; syncControlUI(); });
+
+      // Cuprate Sliders
+      document.getElementById("sCupP").addEventListener("input", e => { cupParams.p_dope = +e.target.value; syncControlUI(); });
+      document.getElementById("sCupJ").addEventListener("input", e => { cupParams.J_ex = +e.target.value; syncControlUI(); });
+      document.getElementById("sCupT").addEventListener("input", e => { cupParams.T_jitter = +e.target.value; syncControlUI(); });
+
+      // Josephson Sliders
+      document.getElementById("sJosI").addEventListener("input", e => { josParams.I_bias = +e.target.value; syncControlUI(); });
+      document.getElementById("sJosIc").addEventListener("input", e => { josParams.I_c = +e.target.value; syncControlUI(); });
+      document.getElementById("sJosRfa").addEventListener("input", e => { josParams.RF_amp = +e.target.value; syncControlUI(); });
+      document.getElementById("sJosRff").addEventListener("input", e => { josParams.RF_freq = +e.target.value; syncControlUI(); });
+      document.getElementById("sJosPhi").addEventListener("input", e => { josParams.Phi_ext = +e.target.value; syncControlUI(); });
+
+      // Fault & Impulse Buttons
+      document.getElementById("sStrikeDE").addEventListener("input", e => { document.getElementById("vStrikeDE").textContent = e.target.value; });
+      document.getElementById("btnStrike").addEventListener("click", () => { pendingStrikeDE += +document.getElementById("sStrikeDE").value; });
+      document.getElementById("btnNodalStrike").addEventListener("click", () => { pendingNodalStrike = true; });
+      document.getElementById("btnPluckerFault").addEventListener("click", () => { injectPluckerFault = true; });
+      document.getElementById("btnSignFault").addEventListener("click", () => { injectSignFault = true; });
+
+      // Execution Buttons
+      const btnPlay = document.getElementById("btnPlay");
+      btnPlay.addEventListener("click", () => {
+        running = !running;
+        btnPlay.textContent = running ? "⏸ Pause" : "▶ Play";
+        renderDOM();
+      });
+
+      function stepActive() {
+        if (activeMode === "BCS") stepBCS(bcsParams, bcsState, false);
+        else if (activeMode === "CUPRATE") stepCuprate(cupParams, cupState, false);
+        else if (activeMode === "JOSEPHSON") stepJosephson(josParams, josState, false);
+      }
+
+      document.getElementById("btnStep").addEventListener("click", () => {
+        running = false; btnPlay.textContent = "▶ Play";
+        stepActive(); renderDOM();
+      });
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        initBCS(); initCuprate(); initJosephson();
+        straceEntries = [];
+        logStrace(1, `init(gASM_bench_v2, mode=${activeMode})`, `= 0`, "st-ret-ok");
+        renderDOM();
+      });
+
+      function clearHalt() {
+        const st = getActiveState();
+        st.halted = false; st.haltReason = ""; st.pluckerRes = 0; st.holdRefOk = true;
+        logStrace(1, `ioctl(CLEAR_HALT_RED)`, `= 0 (Re-armed)`, "st-ret-ok");
+        renderDOM();
+      }
+      document.getElementById("btnClearHalt").addEventListener("click", clearHalt);
+      document.getElementById("btnBannerClear").addEventListener("click", clearHalt);
+
+      // Strace Controls
+      document.getElementById("btnStraceFilter").addEventListener("click", e => {
+        straceFilter = straceFilter === "ALL" ? "FAIL" : (straceFilter === "FAIL" ? "LOCK" : "ALL");
+        e.target.textContent = `Filter: ${straceFilter}`;
+        renderDOM();
+      });
+      document.getElementById("btnStracePause").addEventListener("click", e => {
+        straceFrozen = !straceFrozen;
+        e.target.textContent = straceFrozen ? "Resume" : "Freeze";
+      });
+      document.getElementById("btnStraceClear").addEventListener("click", () => { straceEntries = []; renderDOM(); });
+      document.getElementById("btnCopyStrace").addEventListener("click", () => {
+        const txt = straceEntries.map(e => `[pid ${String(e.pid).padStart(3, "0")}] ${e.call} ${e.ret}`).join("\n");
+        copyTextFallback(txt || "# strace log empty");
+      });
+
+      // Bulk Sweep & Streamer Controls
+      document.querySelectorAll("[data-sweep]").forEach(b => {
+        b.addEventListener("click", () => startSweep(b.dataset.sweep));
+      });
+      document.getElementById("btnGenSample").addEventListener("click", generateSampleCSV);
+      document.getElementById("btnRunStream").addEventListener("click", runStimulusStream);
+      document.getElementById("fileStimulus").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => { document.getElementById("stimulusText").value = ev.target.result; showToast(`Loaded ${file.name}`); };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btnExportCSV").addEventListener("click", () => {
+        if (!lastSweepData || !lastSweepData.rows.length) { showToast("Run a sweep first"); return; }
+        const keys = Object.keys(lastSweepData.rows[0]);
+        const csv = [keys.join(","), ...lastSweepData.rows.map(r => keys.map(k => r[k]).join(","))].join("\n");
+        downloadBlob(csv, `gasm_sweep_${lastSweepData.type}.csv`, "text/csv");
+        showToast("Exported Sweep CSV");
+      });
+
+      document.getElementById("btnExportJSON").addEventListener("click", () => {
+        const payload = {
+          timestamp: new Date().toISOString(),
+          activeMode,
+          bcsState: { tick: bcsState.tick, gap: bcsState.gap, W: bcsState.W, taxTotal: bcsState.taxTotal, nop: bcsState.nop, frac: bcsState.frac },
+          cupState: { tick: cupState.tick, pairDensity: cupState.pairDensity, stiffness: cupState.stiffness, regime: cupState.regime },
+          josState: { tick: josState.tick, icEff: josState.icEff, vMean: josState.vMean, slips: josState.slips },
+          lastSweep: lastSweepData ? lastSweepData.rows : [],
+          strace: straceEntries.slice(0, 100)
+        };
+        downloadBlob(JSON.stringify(payload, null, 2), "gasm_telemetry_v2.json", "application/json");
+        showToast("Exported Telemetry JSON");
+      });
+
+      // Main Animation Loop
+      let lastTickTs = 0;
+      const TICK_INTERVAL = 165;
+
+      function loop(ts) {
+        if (running && activeMode !== "BULK" && (ts - lastTickTs >= TICK_INTERVAL)) {
+          lastTickTs = ts;
+          stepActive();
+          renderDOM();
+        }
+        if (activeMode === "BCS") renderBCS();
+        else if (activeMode === "CUPRATE") renderCuprate();
+        else if (activeMode === "JOSEPHSON") renderJosephson();
+        if (activeMode !== "BULK") renderScope();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("resize", () => {
+        if (activeMode === "BULK") { drawBulkResult(); drawStreamChart(); }
+      });
+
+      window.onload = function () {
+        initBCS();
+        initCuprate();
+        initJosephson();
+        generateSampleCSV();
+        switchMode("BCS");
+        logStrace(1, `boot(gASM_Strace_Bench_v2, M=60, Gr24=0)`, `= 0 (READY)`, "st-ret-ok");
+        renderDOM();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
