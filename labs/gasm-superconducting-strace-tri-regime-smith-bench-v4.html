@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gASM Superconducting Strace &amp; Tri-Regime Smith Bench v4</title>
+  <style>
+    /* =========================================================================
+       DARK TECHNICAL HUD / RF VNA & KERNEL STRACE THEME (ZERO-DEPENDENCY)
+       ========================================================================= */
+    :root {
+      --bg-base: #090d14;
+      --bg-panel: #141d2b;
+      --bg-card: #101724;
+      --bg-input: #0b1019;
+      --border: #202d42;
+      --border-hi: #324666;
+      --text-main: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --cyan: #00f0ff;
+      --amber: #ffb020;
+      --magenta: #ff2e93;
+      --emerald: #10b981;
+      --crimson: #ff3b5c;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.38;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 6px 8px 14px;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       GLOBAL TOP TELEMETRY & 5-STAGE FAIL-CLOSED AUDITOR BAR
+       ========================================================================= */
+    .top-hud {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 13, 20, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-sub {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .ctrl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .auditor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 5px;
+    }
+
+    .inv-badge {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .inv-k {
+      font-size: 8.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inv-v {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-cyan { color: var(--cyan) !important; }
+    .c-amber { color: var(--amber) !important; }
+    .c-magenta { color: var(--magenta) !important; }
+    .c-emerald { color: var(--emerald) !important; }
+    .c-crimson { color: var(--crimson) !important; }
+
+    .heat-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .heat-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--amber), var(--crimson));
+      transition: width 0.08s linear;
+    }
+
+    .halt-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(255, 59, 92, 0.16);
+      border: 1px solid var(--crimson);
+      border-radius: 6px;
+      padding: 6px 10px;
+      color: #fecdd3;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .halt-banner.show { display: flex; }
+
+    /* =========================================================================
+       NAVIGATION TABS & BUTTONS
+       ========================================================================= */
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tab-btn {
+      flex: 1 1 155px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.12s ease;
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border-hi);
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.14);
+    }
+
+    button {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.05s ease;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    button:hover { background: #1c283d; border-color: var(--text-dim); }
+    button:active { transform: translateY(1px); }
+
+    button.btn-sm { padding: 4px 7px; font-size: 10px; }
+    button.btn-cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 240, 255, 0.08); }
+    button.btn-amber { border-color: var(--amber); color: var(--amber); background: rgba(255, 176, 32, 0.08); }
+    button.btn-magenta { border-color: var(--magenta); color: var(--magenta); background: rgba(255, 46, 147, 0.1); }
+    button.btn-emerald { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.09); }
+    button.btn-crimson { border-color: var(--crimson); color: var(--crimson); background: rgba(255, 59, 92, 0.1); }
+
+    button.active-pill {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.16);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+    }
+
+    button.toggle-on {
+      border-color: var(--magenta);
+      color: var(--magenta);
+      background: rgba(255, 46, 147, 0.16);
+    }
+
+    /* =========================================================================
+       PANELS & RESPONSIVE GRIDS
+       ========================================================================= */
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tab-view.active { display: flex; }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .tag {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-input);
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+    .tag-cyan { border-color: var(--cyan); color: var(--cyan); }
+    .tag-amber { border-color: var(--amber); color: var(--amber); }
+    .tag-magenta { border-color: var(--magenta); color: var(--magenta); }
+    .tag-emerald { border-color: var(--emerald); color: var(--emerald); }
+    .tag-crimson { border-color: var(--crimson); color: var(--crimson); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 980px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    /* Canvas Wrappers */
+    .sq-canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 480px;
+      margin: 0 auto;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .rect-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 170px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Readout Strips & Sliders */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 5px;
+    }
+
+    .readout-cell {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .readout-k { font-size: 8.5px; color: var(--text-muted); text-transform: uppercase; }
+    .readout-v { font-size: 11px; font-weight: 700; }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 7px 12px;
+    }
+
+    .ctrl-row { display: flex; flex-direction: column; gap: 2px; }
+    .ctrl-meta { display: flex; justify-content: space-between; font-size: 10.5px; }
+    .ctrl-label { color: var(--text-dim); }
+    .ctrl-val { font-weight: 700; color: var(--cyan); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 16px;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      font-size: 9.5px;
+      color: var(--text-dim);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* Bulk Table & Stimulus Streamer */
+    .table-wrap {
+      width: 100%;
+      max-height: 230px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg-input);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    th, td { padding: 4px 7px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--bg-card); color: var(--cyan); }
+
+    textarea.stim-area {
+      width: 100%;
+      height: 105px;
+      background: var(--bg-input);
+      color: var(--emerald);
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      padding: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+      resize: vertical;
+    }
+
+    /* =========================================================================
+       PERSISTENT COLLAPSIBLE STRACE -F KERNEL CONSOLE
+       ========================================================================= */
+    .strace-drawer {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .strace-console {
+      height: 175px;
+      overflow-y: auto;
+      background: #06090f;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 10px;
+      line-height: 1.42;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .strace-console.collapsed { display: none; }
+
+    .st-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-bottom: 1px dashed rgba(32, 45, 66, 0.5);
+      padding-bottom: 2px;
+    }
+    .st-pid { color: var(--text-muted); }
+    .st-call { color: var(--text-main); }
+    .st-ok { color: var(--emerald); font-weight: 700; }
+    .st-cyan { color: var(--cyan); font-weight: 700; }
+    .st-mag { color: var(--magenta); font-weight: 700; }
+    .st-warn { color: var(--amber); font-weight: 700; }
+    .st-err { color: var(--crimson); font-weight: 700; }
+
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 120;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =======================================================================
+         GLOBAL TOP TELEMETRY & 5-STAGE FAIL-CLOSED AUDITOR BAR
+         ======================================================================= -->
+    <header class="top-hud">
+      <div class="hud-row">
+        <div class="brand">
+          <div class="brand-led" id="globalLed"></div>
+          <div>
+            <div class="brand-title">gASM SUPERCONDUCTING STRACE &amp; TRI-REGIME SMITH BENCH v4</div>
+            <div class="brand-sub">Unified Live Coupling · BCS Loom (A) · Cuprate 45° Nodal Shunt (B) · Josephson Air-Gap (C)</div>
+          </div>
+        </div>
+
+        <div class="ctrl-bar">
+          <button id="btnRunPause" class="btn-cyan">⏸ Pause</button>
+          <button id="btnStep">Step +1</button>
+          <button id="btnReset">↺ Reset</button>
+          <button id="btnPluckerFault" class="btn-crimson">Inject Plücker Fault (Stage 4)</button>
+          <button id="btnSignFault" class="btn-crimson">Inject Sign-Flip (HOLD_REF)</button>
+          <button id="btnClearFault" class="btn-emerald" style="display:none;">✓ Clear Fault &amp; Resume</button>
+        </div>
+      </div>
+
+      <div class="auditor-grid">
+        <div class="inv-badge">
+          <span class="inv-k">PLUCKER RES (Gr 2,4)</span>
+          <span class="inv-v c-emerald" id="bPlucker">PLUCKER RES: 0</span>
+        </div>
+        <div class="inv-badge">
+          <span class="inv-k">HOLD_REF PARITY</span>
+          <span class="inv-v c-emerald" id="bHoldRef">HOLD_REF: +1 OK</span>
+        </div>
+        <div class="inv-badge">
+          <span class="inv-k">RING MODE</span>
+          <span class="inv-v c-magenta" id="bRingMode">VEGVÍSIR ASYM</span>
+        </div>
+        <div class="inv-badge">
+          <span class="inv-k" id="bHeatLabel">RING HEAT · 0.0W (A:0 B:0 C:0)</span>
+          <span class="inv-v c-emerald" id="bHeatVal">0% · NOMINAL</span>
+          <div class="heat-track"><div class="heat-fill" id="bHeatBar"></div></div>
+        </div>
+        <div class="inv-badge">
+          <span class="inv-k">UNIFIED TICK COUNTER</span>
+          <span class="inv-v c-cyan" id="bTick">TICK 0</span>
+        </div>
+      </div>
+
+      <div class="halt-banner" id="haltBanner">
+        <span id="haltBannerText">HALT_RED: ZERO-PIVOT ROLLBACK ACROSS REGIMES A / B / C</span>
+        <button id="btnBannerClear" class="btn-sm btn-emerald">Clear Fault &amp; Resume</button>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         4 MAIN NAVIGATION TABS
+         ======================================================================= -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="t1">1. Smith Plane &amp; Regime A (BCS)</button>
+      <button class="tab-btn" data-tab="t2">2. Regime B: Cuprate 45° Nodal</button>
+      <button class="tab-btn" data-tab="t3">3. Regime C: Josephson Air-Gap</button>
+      <button class="tab-btn" data-tab="t4">4. Bulk Sweeps &amp; Stimulus</button>
+    </nav>
+
+    <!-- =======================================================================
+         TAB 1: SMITH PLANE & REGIME A (BCS LOOM + TRI-REGIME BUS)
+         ======================================================================= -->
+    <section class="tab-view active" id="tab-t1">
+      <div class="two-col">
+        <!-- Left: Live Complex Reflection-Plane Smith Chart -->
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Complex Reflection-Plane Smith Chart (|Γ| ≤ 1)</span>
+            <span class="tag tag-magenta" id="smithBadge">VEGVÍSIR ASYM</span>
+          </div>
+          <div class="sq-canvas-wrap">
+            <canvas id="smithCanvas"></canvas>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><span class="leg-dot" style="background:var(--amber);"></span>Γ_raw</span>
+            <span class="leg-item"><span class="leg-dot" style="background:var(--magenta);"></span>Conjugate Arc</span>
+            <span class="leg-item"><span class="leg-dot" style="background:var(--cyan);"></span>Γ_net (Node 2)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:var(--emerald);"></span>Vectors A/B/C</span>
+          </div>
+          <div class="readout-grid">
+            <div class="readout-cell"><span class="readout-k">Z_raw</span><span class="readout-v c-amber" id="rZraw">1.00+j0.00</span></div>
+            <div class="readout-cell"><span class="readout-k">Z_net</span><span class="readout-v c-cyan" id="rZnet">1.00+j0.00</span></div>
+            <div class="readout-cell"><span class="readout-k">|Γ_raw| → |Γ_net|</span><span class="readout-v c-cyan" id="rGammas">0.00 → 0.00</span></div>
+            <div class="readout-cell"><span class="readout-k">VSWR</span><span class="readout-v c-emerald" id="rVswr">1.00</span></div>
+            <div class="readout-cell"><span class="readout-k">Side A / Side B</span><span class="readout-v c-magenta" id="rSplit">+0.00 / -0.00</span></div>
+            <div class="readout-cell"><span class="readout-k">Outer Ring Bill</span><span class="readout-v c-amber" id="rBill">0.0 W</span></div>
+          </div>
+        </div>
+
+        <!-- Right: 12-Cell BCS Loom & Morphing Outer Observer Ring -->
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>12-Cell marked-cycle-v1 BCS Loom &amp; Observer Ring</span>
+            <span class="tag tag-cyan" id="bcsStatusBadge">LOCKED</span>
+          </div>
+          <div class="sq-canvas-wrap">
+            <canvas id="loomCanvas"></canvas>
+          </div>
+          <div class="readout-grid">
+            <div class="readout-cell"><span class="readout-k">Winding W</span><span class="readout-v c-emerald" id="rBcsW">0</span></div>
+            <div class="readout-cell"><span class="readout-k">GAP_2D (2·N_lock)</span><span class="readout-v c-cyan" id="rBcsGap">0</span></div>
+            <div class="readout-cell"><span class="readout-k">NOP Rejects</span><span class="readout-v c-cyan" id="rBcsNop">0</span></div>
+            <div class="readout-cell"><span class="readout-k">Slips / Fracs</span><span class="readout-v c-amber" id="rBcsSf">0 / 0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls, Cross-Wire Switches, Strikes & Presets -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span>Observer Ring Mode &amp; Tri-Regime Cross-Wire Bus</span>
+          <span class="tag tag-emerald">LIVE COUPLING</span>
+        </div>
+        <div class="btn-row">
+          <button id="btnModeVeg" class="btn-sm active-pill">Vegvísir (Asym Split)</button>
+          <button id="btnModeAeg" class="btn-sm">Aegishjálmur (Sym)</button>
+          <button id="btnModeByp" class="btn-sm">Bypass (Ring Off)</button>
+          <span style="color:var(--border-hi);">|</span>
+          <button id="togCplA" class="btn-sm toggle-on">Couple → A (BCS Loom): ON</button>
+          <button id="togCplB" class="btn-sm toggle-on">Couple → B (Cuprate 45°): ON</button>
+          <button id="togCplC" class="btn-sm toggle-on">Couple → C (Josephson Gap): ON</button>
+        </div>
+
+        <div class="panel-hdr" style="margin-top:3px;">
+          <span>One-Click Tri-Regime Presets</span>
+          <span class="tag">5 SCENARIOS</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn-sm btn-cyan" data-preset="p1">1. Tri-Regime Vegvísir Lock</button>
+          <button class="btn-sm btn-magenta" data-preset="p2">2. Cuprate 45° Nodal Shunt</button>
+          <button class="btn-sm btn-emerald" data-preset="p3">3. Josephson Air-Gap Match</button>
+          <button class="btn-sm btn-crimson" data-preset="p4">4. Thermal Saturation Cliff (Seam 1)</button>
+          <button class="btn-sm btn-amber" data-preset="p5">5. Uncoupled Bypass Meltdown</button>
+        </div>
+
+        <div class="panel-hdr" style="margin-top:3px;">
+          <span>BCS &amp; Shared Observer Ring Parameters</span>
+          <span class="tag">M=60 · PHI_CRIT=10</span>
+        </div>
+        <div class="sliders-grid">
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">T_jitter (Thermal Noise)</span><span class="ctrl-val" id="vT">4</span></div><input type="range" id="sT" min="0" max="35" step="1" value="4" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">k_lat (Phonon Wake TTL)</span><span class="ctrl-val" id="vK">6</span></div><input type="range" id="sK" min="1" max="14" step="1" value="6" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">BIND_W (Lattice Coupling)</span><span class="ctrl-val" id="vB">18</span></div><input type="range" id="sB" min="4" max="32" step="1" value="18" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">dphi_drive (Phase Step)</span><span class="ctrl-val" id="vD">6</span></div><input type="range" id="sD" min="0" max="16" step="1" value="6" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">ext_drive (External Field)</span><span class="ctrl-val c-magenta" id="vE">6</span></div><input type="range" id="sE" min="0" max="28" step="1" value="6" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">Ring Cooling Rate</span><span class="ctrl-val c-emerald" id="vCool">75%</span></div><input type="range" id="sCool" min="10" max="100" step="1" value="75" /></div>
+        </div>
+
+        <div class="btn-row" style="margin-top:2px;">
+          <button id="btnStrikePos" class="btn-sm btn-amber">⚡ +jX Inductive Surge</button>
+          <button id="btnStrikeNeg" class="btn-sm btn-emerald">⚡ -jX Capacitive Surge</button>
+          <button id="btnStrikeTherm" class="btn-sm btn-crimson">⚡ Thermal Spike</button>
+          <button id="btnStrikeTri" class="btn-sm btn-magenta">⚡ Tri-Regime Stress Burst</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 2: REGIME B — CUPRATE d-WAVE (COUPLED TO VEGVÍSIR 45° NODAL SHUNT)
+         ======================================================================= -->
+    <section class="tab-view" id="tab-t2">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>10×10 AFM CuO2 Checkerboard Lattice</span>
+            <span class="tag tag-amber" id="cupRegimeBadge">SC DOME</span>
+          </div>
+          <div class="sq-canvas-wrap">
+            <canvas id="cuprateGridCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Signed 4-Lobe d_{x²-y²} Polar Gap &amp; 45° Nodal Shunt</span>
+            <span class="tag tag-magenta" id="cupShuntBadge">NODAL SHUNT ACTIVE</span>
+          </div>
+          <div class="sq-canvas-wrap">
+            <canvas id="cupratePolarCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="readout-grid">
+          <div class="readout-cell"><span class="readout-k">T* / Tc</span><span class="readout-v c-cyan" id="rCupTT">T*=17 · Tc=16</span></div>
+          <div class="readout-cell"><span class="readout-k">Phase Stiffness</span><span class="readout-v c-emerald" id="rCupStiff">75%</span></div>
+          <div class="readout-cell"><span class="readout-k">Nodal Leak Diverted</span><span class="readout-v c-magenta" id="rCupDiv">90%</span></div>
+          <div class="readout-cell"><span class="readout-k">Regime B Ring Tax</span><span class="readout-v c-amber" id="rCupTax">0.0 W</span></div>
+        </div>
+
+        <div class="sliders-grid">
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">Hole Doping p (0.02–0.28)</span><span class="ctrl-val c-cyan" id="vCupP">0.16</span></div><input type="range" id="sCupP" min="2" max="28" step="1" value="16" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">T_cuprate</span><span class="ctrl-val" id="vCupT">5</span></div><input type="range" id="sCupT" min="0" max="26" step="1" value="5" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">Nodal Strike Rate</span><span class="ctrl-val c-amber" id="vCupRate">4</span></div><input type="range" id="sCupRate" min="0" max="15" step="1" value="4" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">Strike Angle (0°–90°)</span><span class="ctrl-val c-magenta" id="vCupAng">45°</span></div><input type="range" id="sCupAng" min="0" max="90" step="5" value="45" /></div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnNodal45" class="btn-sm btn-magenta">⟁ Nodal 45° Strike</button>
+          <button id="btnAntinodal0" class="btn-sm btn-cyan">⟁ Antinodal 0° Strike</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 3: REGIME C — JOSEPHSON AIR-GAP / SHAPIRO / SQUID
+         ======================================================================= -->
+    <section class="tab-view" id="tab-t3">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Dual 3-Wall Subnet Air-Gap &amp; dφ Pendulum</span>
+            <span class="tag tag-emerald" id="josLockBadge">SHAPIRO LOCK</span>
+          </div>
+          <div class="rect-canvas-wrap">
+            <canvas id="josGapCanvas"></canvas>
+          </div>
+          <div class="panel-hdr" style="margin-top:2px;">
+            <span>Mini Coupled Smith Inset (Γ_gap Raw vs Matched)</span>
+            <span class="tag tag-cyan" id="josSquidTag">SQUID Ic_eff = 16.0</span>
+          </div>
+          <div class="mini-canvas-wrap">
+            <canvas id="josSmithCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <span>Live I-V Curve &amp; Quantized Shapiro Staircase</span>
+            <span class="tag tag-amber" id="josVTag">V_avg = 0.00</span>
+          </div>
+          <div class="rect-canvas-wrap" style="height:370px;">
+            <canvas id="josIVCanvas"></canvas>
+          </div>
+          <div class="readout-grid">
+            <div class="readout-cell"><span class="readout-k">|Γ_gap| Raw → Match</span><span class="readout-v c-cyan" id="rJosGamma">0.70 → 0.08</span></div>
+            <div class="readout-cell"><span class="readout-k">RF Coupling Eff.</span><span class="readout-v c-emerald" id="rJosEff">94%</span></div>
+            <div class="readout-cell"><span class="readout-k">Shapiro State</span><span class="readout-v c-magenta" id="rJosState">LOCKED n=1</span></div>
+            <div class="readout-cell"><span class="readout-k">Regime C Ring Tax</span><span class="readout-v c-amber" id="rJosTax">0.0 W</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="sliders-grid">
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">I_dc Bias</span><span class="ctrl-val" id="vJosIdc">14</span></div><input type="range" id="sJosIdc" min="-28" max="28" step="1" value="14" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">I_rf Drive</span><span class="ctrl-val c-amber" id="vJosIrf">10</span></div><input type="range" id="sJosIrf" min="0" max="24" step="1" value="10" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">RF Freq (Ticks/Cycle)</span><span class="ctrl-val c-amber" id="vJosFreq">10</span></div><input type="range" id="sJosFreq" min="4" max="24" step="1" value="10" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">Phi_ext SQUID (Φ/Φ₀)</span><span class="ctrl-val c-emerald" id="vJosPhi">0.00</span></div><input type="range" id="sJosPhi" min="0" max="120" step="1" value="0" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">Air-Gap Reactance (X_gap)</span><span class="ctrl-val c-magenta" id="vJosXgap">1.6</span></div><input type="range" id="sJosXgap" min="0" max="40" step="1" value="16" /></div>
+          <div class="ctrl-row"><div class="ctrl-meta"><span class="ctrl-label">Air-Gap Loss (R_gap)</span><span class="ctrl-val c-amber" id="vJosRgap">0.4</span></div><input type="range" id="sJosRgap" min="1" max="25" step="1" value="4" /></div>
+        </div>
+        <div class="btn-row">
+          <button id="btnJosSpike" class="btn-sm btn-amber">⚡ Air-Gap Mismatch Spike</button>
+          <button id="btnJosLock1" class="btn-sm btn-emerald">⚡ Lock Shapiro Step n=1</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 4: BULK SWEEPS, TRI-REGIME DATA & STIMULUS STREAMER
+         ======================================================================= -->
+    <section class="tab-view" id="tab-t4">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span>Chunked Non-Blocking Tri-Regime Parameter Sweeps</span>
+          <span class="tag tag-cyan" id="sweepStatusTag">READY</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn-sm btn-crimson" data-sweep="cliff">1. Tri-Regime Thermal Cliff</button>
+          <button class="btn-sm btn-magenta" data-sweep="nodal">2. Cuprate 45° Nodal Shunt</button>
+          <button class="btn-sm btn-emerald" data-sweep="shapiro">3. Josephson Air-Gap &amp; Shapiro</button>
+          <button class="btn-sm btn-cyan" data-sweep="squid">4. SQUID Flux under Saturation</button>
+          <button id="btnExportCSV" class="btn-sm btn-emerald">⬇ Export CSV</button>
+          <button id="btnExportJSON" class="btn-sm btn-cyan">⬇ Export JSON</button>
+        </div>
+        <div class="heat-track"><div class="heat-fill" id="sweepProgBar" style="background:linear-gradient(90deg,var(--cyan),var(--emerald));"></div></div>
+
+        <div class="two-col">
+          <div class="rect-canvas-wrap">
+            <canvas id="sweepCanvas"></canvas>
+          </div>
+          <div class="table-wrap">
+            <table id="sweepTable">
+              <thead><tr><th>Status</th><th>Info</th></tr></thead>
+              <tbody><tr><td>Idle</td><td>Run any sweep above to inspect live multi-regime telemetry.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span>Custom CSV / JSON Stimulus Streamer (Live Injection)</span>
+          <span class="tag tag-emerald" id="stimStatusTag">IDLE</span>
+        </div>
+        <div class="btn-row">
+          <button id="btnGenStim" class="btn-sm btn-cyan">Generate Sample CSV</button>
+          <label style="cursor:pointer;">
+            <span class="tag" style="padding:4px 8px; cursor:pointer;">📂 Upload .csv / .json</span>
+            <input type="file" id="fileStim" accept=".csv,.json,.txt" style="display:none;" />
+          </label>
+          <button id="btnStreamLive" class="btn-sm btn-emerald">▶ Stream into Live Bench</button>
+        </div>
+        <textarea class="stim-area" id="stimText" spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         PERSISTENT COLLAPSIBLE STRACE -F KERNEL CONSOLE
+         ======================================================================= -->
+    <footer class="strace-drawer">
+      <div class="panel-hdr">
+        <span>strace -f /dev/gasm_tri_regime_v4</span>
+        <div class="btn-row">
+          <button class="btn-sm active-pill" data-filter="ALL">ALL</button>
+          <button class="btn-sm" data-filter="SMITH">SMITH/RING</button>
+          <button class="btn-sm" data-filter="BCS">BCS-A</button>
+          <button class="btn-sm" data-filter="CUPRATE">CUPRATE-B</button>
+          <button class="btn-sm" data-filter="JOSEPHSON">JOSEPHSON-C</button>
+          <button class="btn-sm" data-filter="FAULTS">FAULTS/ENOSPC</button>
+          <button id="btnStraceFreeze" class="btn-sm btn-amber">Freeze Log</button>
+          <button id="btnStraceClear" class="btn-sm">Clear</button>
+          <button id="btnStraceCopy" class="btn-sm btn-cyan">Copy Log</button>
+          <button id="btnStraceToggle" class="btn-sm">Collapse</button>
+        </div>
+      </div>
+      <div class="strace-console" id="straceConsole"></div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Done</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         1. EXACT-INTEGER CONSTANTS & MATH UTILITIES
+         ======================================================================= */
+      const M = 60;          // Discrete 2*pi phase ticks
+      const N_CELLS = 12;    // 12 locked 3-wall cells
+      const PHI_CRIT = 10;   // Critical phase-step ceiling
+
+      function imod(n, mod) {
+        const r = n % mod;
+        return r < 0 ? r + mod : r;
+      }
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._tm);
+        t._tm = setTimeout(() => t.classList.remove("show"), 1800);
+      }
+
+      // Complex Impedance z = r + jx -> Reflection Coefficient Gamma = (z - 1) / (z + 1)
+      function zToGamma(r, x) {
+        const d = (r + 1) * (r + 1) + x * x;
+        if (d < 1e-9) return { re: -1, im: 0 };
+        return { re: (r * r - 1 + x * x) / d, im: (2 * x) / d };
+      }
+
+      // Exact-Integer Gr(2,4) Plucker Quadric Check: p12*p34 - p13*p24 + p14*p23 === 0
+      function computePlucker(tick, W, nLock, dphi, faultFlag) {
+        const u1 = 1 + (Math.abs(nLock) % 5);
+        const u2 = 2 + (Math.abs(W) % 7);
+        const u3 = 1 + (Math.abs(tick + dphi) % 5);
+        const u4 = 3;
+        const v1 = 2;
+        const v2 = 1 + (tick % 4);
+        const v3 = 3 + (Math.abs(nLock) % 3);
+        const v4 = 1 + (Math.abs(dphi) % 4);
+
+        let p12 = u1 * v2 - u2 * v1;
+        const p13 = u1 * v3 - u3 * v1;
+        const p14 = u1 * v4 - u4 * v1;
+        const p23 = u2 * v3 - u3 * v2;
+        const p24 = u2 * v4 - u4 * v2;
+        const p34 = u3 * v4 - u4 * v3;
+        if (faultFlag) p12 += 7;
+        return p12 * p34 - p13 * p24 + p14 * p23;
+      }
+
+      /* =======================================================================
+         2. UNIFIED TRI-REGIME CONFIGURATION & STATE
+         ======================================================================= */
+      let activeTab = "t1";
+      let running = true;
+      let straceFrozen = false;
+      let straceFilter = "ALL";
+      let straceLogs = [];
+
+      // Shared Parameters
+      const cfg = {
+        ringMode: "VEGVISIR", // VEGVISIR | AEGIS | BYPASS
+        cplA: true,
+        cplB: true,
+        cplC: true,
+        // Regime A (BCS)
+        T_jitter: 4,
+        k_lat: 6,
+        BIND_W: 18,
+        dphi_drive: 6,
+        ext_drive: 6,
+        cooling: 75, // 10..100%
+        // Regime B (Cuprate)
+        p_dope: 16,     // 2..28 (0.02..0.28)
+        T_cup: 5,
+        nodalRate: 4,   // 0..15
+        strikeAng: 45,  // 0..90 deg
+        // Regime C (Josephson)
+        I_dc: 14,
+        I_rf: 10,
+        RF_freq: 10,
+        Phi_ext: 0,     // 0..120 (0..2 Phi_0)
+        X_gap: 1.6,     // 0.0..4.0
+        R_gap: 0.4      // 0.1..2.5
+      };
+
+      // Impulses & Fault Injection Queues
+      let impPosX = 0, impNegX = 0, impTherm = 0;
+      let impCupStrike = null; // { ang, E }
+      let impJosMismatch = 0;
+      let faultPlucker = false;
+      let faultSign = false;
+
+      // Live Stimulus Stream Queue
+      let stimQueue = [];
+
+      // Unified State Object
+      let st = {};
+      let bcsSparks = [];
+      let cupFlashes = [];
+
+      function createFreshState() {
+        const wakes = Array.from({ length: N_CELLS }, () => ({ ttl: 0, s: 0, p: 0, depth: 0, ownerId: -1 }));
+        const phi = new Array(N_CELLS).fill(0);
+        const solos = Array.from({ length: 24 }, (_, i) => ({
+          id: i + 1, cell: i % N_CELLS, s: i % 2 === 0 ? 1 : -1, p: i % 2 === 0 ? 1 : -1
+        }));
+        const spins = Array.from({ length: 100 }, (_, i) => ((Math.floor(i / 10) + (i % 10)) % 2 === 0 ? 1 : -1));
+        bcsSparks = [];
+        cupFlashes = [];
+        return {
+          tick: 0,
+          halted: false,
+          haltReason: "",
+          pluckerRes: 0,
+          holdRefOk: true,
+          // Shared Ring Thermal Budget
+          ringHeat: 12,
+          saturated: false,
+          wA: 0, wB: 0, wC: 0, wTotal: 0,
+          // Smith Plane Combined RF State
+          rRaw: 1.0, xRaw: 0.0,
+          rNet: 1.0, xNet: 0.0,
+          gRaw: { re: 0, im: 0 },
+          gNet: { re: 0, im: 0 },
+          gRawMag: 0, gNetMag: 0, vswr: 1.0,
+          sideA: 0, sideB: 0,
+          vecA: { re: 0, im: 0 },
+          vecB: { re: 0, im: 0 },
+          vecC: { re: 0, im: 0 },
+          // Regime A (BCS)
+          wakes, phi, solos, pairs: [],
+          W: 0, gap2D: 0, bcsNop: 0, bcsSlips: 0, bcsFracs: 0, bcsStatus: "LOCKED",
+          // Regime B (Cuprate)
+          spins, scars: new Array(100).fill(0), holes: [],
+          tStar: 17, tCrit: 16, cupStiff: 75, cupDivertedPct: 90, cupDamage: 0, cupRegime: "SC DOME",
+          // Regime C (Josephson)
+          dphi: 0, icEff: 16, vAvg: 0, vHist: [], ivTrace: [],
+          jjGammaRaw: 0.5, jjGammaMatch: 0.08, jjEffPct: 92, jjLockState: "SHAPIRO LOCK n=1"
+        };
+      }
+
+      function logSys(cat, pid, call, ret, cls) {
+        straceLogs.unshift({ tick: st.tick, cat, pid, call, ret, cls });
+        if (straceLogs.length > 220) straceLogs.pop();
+      }
+
+      /* =======================================================================
+         3. UNIFIED SINGLE-TICK COUPLING ENGINE (A + B + C + SMITH RING)
+         ======================================================================= */
+      function stepEngine(c, s, silent) {
+        if (s.halted) return;
+        const nextTick = s.tick + 1;
+
+        // Pull next stimulus tick if streaming
+        if (!silent && stimQueue.length > 0) {
+          const rec = stimQueue.shift();
+          if (rec.T_jitter !== undefined) c.T_jitter = clamp(Math.round(rec.T_jitter), 0, 35);
+          if (rec.X_gap !== undefined) c.X_gap = clamp(Number(rec.X_gap), 0, 4);
+          if (rec.nodal_strike) impCupStrike = { ang: 45, E: Number(rec.nodal_strike) };
+          if (rec.ring_mode) c.ringMode = String(rec.ring_mode).toUpperCase();
+          syncAllUI();
+          if (stimQueue.length === 0) {
+            document.getElementById("stimStatusTag").textContent = "COMPLETE";
+            showToast("Stimulus stream complete");
+          }
+        }
+
+        // Thermal saturation throttle factor (Seam 1: >= 95% triggers ENOSPC throttle)
+        const satThrottle = s.ringHeat >= 95 ? 0.12 : (s.ringHeat >= 85 ? clamp(1 - (s.ringHeat - 85) / 12, 0.15, 1.0) : 1.0);
+        const isVeg = (c.ringMode === "VEGVISIR");
+        const isAeg = (c.ringMode === "AEGIS");
+        const ringEff = isVeg ? (0.92 * satThrottle) : (isAeg ? (0.32 * satThrottle) : 0.0);
+
+        // =====================================================================
+        // REGIME A: BCS s-WAVE 12-CELL LOOM (EXACT INTEGER)
+        // =====================================================================
+        const wakes = s.wakes.map(w => ({ ...w }));
+        const solos = s.solos.map(f => ({ ...f }));
+        const pairs = s.pairs.map(pr => ({ ...pr }));
+        const phi = s.phi.slice();
+        let W = s.W;
+
+        for (let i = 0; i < N_CELLS; i++) {
+          const w = wakes[i];
+          if (w.ttl > 0) {
+            w.depth -= c.T_jitter;
+            w.ttl -= 1;
+            if (w.depth <= 0 || w.ttl <= 0) {
+              w.ttl = 0; w.depth = 0; w.s = 0; w.p = 0; w.ownerId = -1;
+            }
+          }
+        }
+
+        const pairedIds = new Set();
+        for (let i = 0; i < solos.length; i++) {
+          const f = solos[i];
+          if (pairedIds.has(f.id)) continue;
+          f.cell = imod(f.cell + f.p, N_CELLS);
+          const w = wakes[f.cell];
+          if (w.ttl > 0 && w.depth > 0 && (f.s + w.s === 0) && (f.p + w.p === 0)) {
+            const pIdx = solos.findIndex(o => o.id === w.ownerId && !pairedIds.has(o.id));
+            if (pIdx !== -1 && pairs.length < 12) {
+              const pt = solos[pIdx];
+              pairedIds.add(f.id); pairedIds.add(pt.id);
+              pairs.push({ idA: pt.id, idB: f.id, cell: f.cell });
+              w.ttl = 0; w.depth = 0; w.s = 0; w.p = 0; w.ownerId = -1;
+              if (!silent) {
+                bcsSparks.push({ cell: f.cell, type: "PAIR", age: 0, maxAge: 14 });
+                if (nextTick % 3 === 0) logSys("BCS", 100 + f.id, `connect(cell_${f.cell}_wake, {s=${f.s}})`, `= 3 (fd_condensate -> NODE_2)`, "st-ok");
+              }
+              continue;
+            }
+          }
+          w.ttl = c.k_lat; w.depth = c.BIND_W; w.s = f.s; w.p = f.p; w.ownerId = f.id;
+        }
+        const remSolos = solos.filter(f => !pairedIds.has(f.id));
+        let nLock = pairs.length;
+        let gap2D = 2 * nLock;
+
+        // Stage 1: 2*Delta Gap Gate (reduced by Vegvisir coupling if cplA ON)
+        const bcsShield = c.cplA ? ringEff : 0;
+        let dE = 0;
+        if (c.T_jitter > 0 && nextTick % 3 === 0) dE += Math.round(c.T_jitter * (1 - bcsShield * 0.45));
+        if (c.ext_drive > 0 && nextTick % 2 === 0) dE += Math.round(c.ext_drive * (1 - bcsShield * 0.8));
+        if (!silent && impTherm > 0) dE += Math.round(impTherm * 16);
+
+        if (dE > 0 && nLock > 0) {
+          if (dE < gap2D) {
+            s.bcsNop += 1;
+            if (!silent && nextTick % 5 === 0) {
+              bcsSparks.push({ cell: pairs[nextTick % nLock].cell, type: "NOP", age: 0, maxAge: 14 });
+              logSys("BCS", 102, `kill(fd_condensate, SIGTHERM, dE=${dE})`, `= -1 EINVAL (Sub-2Δ NOP)`, "st-cyan");
+            }
+          } else {
+            const brk = pairs.pop();
+            nLock = pairs.length; gap2D = 2 * nLock;
+            s.bcsFracs += 1;
+            remSolos.push({ id: brk.idA, cell: brk.cell, s: 1, p: 1 }, { id: brk.idB, cell: imod(brk.cell + 1, N_CELLS), s: -1, p: -1 });
+            if (!silent) {
+              bcsSparks.push({ cell: brk.cell, type: "FRAC", age: 0, maxAge: 16 });
+              logSys("BCS", 102, `kill(fd_condensate, SIGTHERM, dE=${dE})`, `= -1 EAGAIN (FRACTURE 2Δ->${gap2D})`, "st-warn");
+            }
+          }
+        }
+
+        // Stage 2: Critical Current Ceiling
+        let slipped = false;
+        if (c.dphi_drive > PHI_CRIT && nLock > 0) {
+          slipped = true;
+          s.bcsSlips += 1;
+          if (W > 0) W -= 1;
+          const qn = Math.min(2, pairs.length);
+          for (let q = 0; q < qn; q++) {
+            const brk = pairs.pop();
+            remSolos.push({ id: brk.idA, cell: brk.cell, s: 1, p: 1 }, { id: brk.idB, cell: imod(brk.cell + 1, N_CELLS), s: -1, p: -1 });
+          }
+          nLock = pairs.length; gap2D = 2 * nLock;
+          if (!silent && nextTick % 3 === 0) logSys("BCS", 105, `write(loop_ring, {dphi=${c.dphi_drive}})`, `= -1 EPIPE (PHASE_SLIP W->${W})`, "st-err");
+        }
+
+        // Stage 3 & 4: Fail-Closed Audits (HOLD_REF & Gr(2,4) Plucker)
+        if (nLock > 0 && !slipped) {
+          const targetW = Math.trunc((c.dphi_drive * N_CELLS) / M);
+          if (W < targetW) W += 1; else if (W > targetW) W -= 1;
+        } else if (nLock === 0) {
+          W = 0;
+        }
+        const baseStep = Math.trunc((W * M) / N_CELLS);
+        for (let i = 0; i < N_CELLS; i++) phi[i] = imod(i * baseStep + (nLock > 0 ? nextTick * (W || 1) : 0), M);
+
+        if (!silent && faultSign) {
+          faultSign = false;
+          s.halted = true; s.holdRefOk = false;
+          s.haltReason = "HALT_RED: UNLOGGED_SIGN_FLIP (Stage 3 HOLD_REF parity -1 != +1) — Zero-pivot rollback across A/B/C";
+          s.bcsStatus = "HALT_RED";
+          logSys("FAULTS", 999, `audit(hold_ref_parity, got=-1)`, `= -1 EFAULT (HALT_RED: zero-pivot rollback)`, "st-err");
+          return;
+        }
+        const plk = computePlucker(nextTick, W, nLock, c.dphi_drive, !silent && faultPlucker);
+        if (plk !== 0) {
+          faultPlucker = false;
+          s.halted = true; s.pluckerRes = plk;
+          s.haltReason = `HALT_RED: PLUCKER_QUADRIC_DRIFT (Gr(2,4) res=${plk} != 0) — Zero-pivot rollback across A/B/C`;
+          s.bcsStatus = "HALT_RED";
+          logSys("FAULTS", 999, `audit(plucker_gr24, res=${plk})`, `= -1 EFAULT (HALT_RED: zero-pivot rollback)`, "st-err");
+          return;
+        }
+
+        // Stage 5: Atomic Pair Advance
+        const pStep = c.dphi_drive > 0 ? 1 : 0;
+        for (let i = 0; i < pairs.length; i++) pairs[i].cell = imod(pairs[i].cell + pStep, N_CELLS);
+
+        // =====================================================================
+        // REGIME B: CUPRATE d-WAVE 45° NODAL SHUNT
+        // =====================================================================
+        const pDope = c.p_dope;
+        while (s.holes.length < pDope) {
+          const idx = (s.holes.length * 7 + 3) % 100;
+          s.holes.push({ r: Math.floor(idx / 10), c: idx % 10, paired: false });
+        }
+        while (s.holes.length > pDope) s.holes.pop();
+        for (let i = 0; i < 100; i++) if (s.scars[i] > 0) s.scars[i]--;
+
+        const isMott = pDope < 5;
+        for (let i = 0; i < s.holes.length; i++) {
+          const h = s.holes[i];
+          if (!isMott) {
+            s.scars[h.r * 10 + h.c] = 4;
+            const d = (nextTick + i * 3 + h.r + h.c) % 4;
+            if (d === 0) h.r = imod(h.r + 1, 10);
+            else if (d === 1) h.r = imod(h.r - 1, 10);
+            else if (d === 2) h.c = imod(h.c + 1, 10);
+            else h.c = imod(h.c - 1, 10);
+            h.paired = s.scars[h.r * 10 + h.c] > 0 && c.T_cup < 18;
+          } else {
+            h.paired = false;
+          }
+        }
+
+        const tStar = Math.max(0, Math.round(28 - pDope * 0.7));
+        const dome = Math.max(0, 1 - Math.pow((pDope - 16) / 11, 2));
+        const tCrit = isMott ? 0 : Math.round(17 * dome);
+        const baseStiff = (isMott || c.T_cup >= tCrit) ? 0 : clamp(Math.round(((tCrit - c.T_cup) / Math.max(1, tCrit)) * 100), 0, 100);
+
+        // Nodal strike proximity to 45° zero-gap line: sin(2*theta) peaks at 45°
+        let strikeE = 0;
+        let strikeAng = c.strikeAng;
+        if (!silent && impCupStrike) {
+          strikeE = impCupStrike.E;
+          strikeAng = impCupStrike.ang;
+          impCupStrike = null;
+        } else if (c.nodalRate > 0 && (nextTick % Math.max(1, 16 - c.nodalRate) === 0)) {
+          strikeE = 14 + c.nodalRate;
+        }
+
+        const nodalFactor = Math.abs(Math.sin((2 * strikeAng * Math.PI) / 180)); // 1.0 at 45°, 0.0 at 0°/90°
+        const cupShuntEff = (c.cplB && isVeg) ? (0.91 * satThrottle) : ((c.cplB && isAeg) ? (0.28 * satThrottle) : 0.0);
+        let cupTaxW = 0;
+
+        if (strikeE > 0) {
+          const nodalLeak = strikeE * nodalFactor;
+          const diverted = nodalLeak * cupShuntEff;
+          const unshielded = nodalLeak - diverted;
+          cupTaxW = diverted * 0.42; // Diverted quasiparticles pay thermal bill in outer ring
+          s.cupDamage = clamp(s.cupDamage + unshielded * 1.6, 0, 75);
+          if (!silent) {
+            cupFlashes.push({ ang: (strikeAng * Math.PI) / 180, diverted: cupShuntEff > 0.5 && nodalFactor > 0.5, age: 0, maxAge: 18 });
+            if (nodalFactor > 0.5) {
+              if (cupShuntEff > 0.5) {
+                logSys("CUPRATE", 204, `recvfrom(cuprate_45deg, NODAL_LEAK, E=${Math.round(strikeE)}) -> routed(veqv_shunt)`, `= 0 (diverted=${Math.round(cupShuntEff * 100)}%, +${cupTaxW.toFixed(1)}W)`, "st-mag");
+              } else {
+                logSys("CUPRATE", 204, `recvfrom(cuprate_45deg, NODAL_LEAK, E=${Math.round(strikeE)})`, `= -1 EAGAIN (UNSHUNTED_LOBE_EROSION)`, "st-warn");
+              }
+            }
+          }
+        }
+        s.cupDamage = Math.max(0, s.cupDamage - 2.2);
+        const cupStiff = Math.max(0, Math.round(baseStiff - s.cupDamage));
+        const cupRegime = isMott ? "MOTT INSULATOR" : (cupStiff > 5 ? "SC DOME" : (pDope > 21 ? "OVERDOPED PSEUDOGAP" : "PSEUDOGAP"));
+
+        // =====================================================================
+        // REGIME C: JOSEPHSON AIR-GAP / SHAPIRO / SQUID (COUPLED MATCHING)
+        // =====================================================================
+        const fluxRad = (Math.PI * c.Phi_ext) / M;
+        const icEff = Math.max(0.8, 16 * Math.abs(Math.cos(fluxRad)));
+        const xGapEff = c.X_gap + (silent ? 0 : impJosMismatch);
+        const rGapEff = c.R_gap;
+
+        // Raw air-gap mismatch reflection
+        const gGapRawObj = zToGamma(1.0 + rGapEff, xGapEff);
+        const jjGammaRaw = Math.min(0.99, Math.hypot(gGapRawObj.re, gGapRawObj.im));
+
+        // Vegvisir conjugate matching stubs across the air gap
+        const jjStubEff = (c.cplC && isVeg) ? (0.90 * satThrottle) : ((c.cplC && isAeg) ? (0.25 * satThrottle) : 0.0);
+        const xGapMatched = xGapEff * (1 - jjStubEff);
+        const gGapMatchObj = zToGamma(1.0 + rGapEff * (1 - jjStubEff * 0.4), xGapMatched);
+        const jjGammaMatch = Math.min(0.99, Math.hypot(gGapMatchObj.re, gGapMatchObj.im));
+        const rfCoupling = clamp(1 - jjGammaMatch * jjGammaMatch, 0.08, 0.99);
+        const jjTaxW = (c.cplC && isVeg) ? (xGapEff * jjStubEff * 2.8) : 0;
+
+        // Overdamped RSJ step with coupled RF drive
+        const rfDriveEff = c.I_rf * rfCoupling;
+        const rfWave = rfDriveEff * Math.sin((2 * Math.PI * nextTick) / Math.max(4, c.RF_freq));
+        const noiseSlip = (1 - rfCoupling) * 4.5 * Math.sin(nextTick * 1.9);
+        const iTot = c.I_dc + rfWave + noiseSlip;
+
+        let dphi = s.dphi;
+        let sumV = 0;
+        const dt = 0.08;
+        for (let k = 0; k < 4; k++) {
+          const dd = (iTot - icEff * Math.sin(dphi)) * (dt / 4);
+          dphi += dd;
+          sumV += dd / (dt / 4);
+        }
+        const vInst = sumV / 4;
+        s.vHist.push(vInst);
+        if (s.vHist.length > 20) s.vHist.shift();
+        const vAvg = s.vHist.reduce((a, b) => a + b, 0) / s.vHist.length;
+
+        // Detect Shapiro plateau lock when RF coupling is high
+        const stepUnit = (2 * Math.PI) / (Math.max(4, c.RF_freq) * dt); // ~7.85 at freq=10
+        const nStep = Math.round(vAvg / Math.max(1, stepUnit));
+        const onPlateau = c.I_rf >= 4 && rfCoupling > 0.72 && Math.abs(vAvg - nStep * stepUnit) < 2.2;
+        const jjLockState = Math.abs(vAvg) < 0.45 ? "DC ZERO-V LOCK" : (onPlateau ? `SHAPIRO LOCK n=${nStep}` : "UNMATCHED SLIP");
+
+        if (!silent && nextTick % 6 === 0 && c.cplC && isVeg) {
+          logSys("JOSEPHSON", 408, `setsockopt(jj_airgap, CONJ_STUB, X_gap=+${xGapEff.toFixed(1)}j)`, `= 0 (|Γ_gap|=${jjGammaMatch.toFixed(2)}, ${jjLockState})`, "st-ok");
+        }
+
+        if (!silent && nextTick % 2 === 0) {
+          s.ivTrace.push({ I: c.I_dc, V: vAvg, locked: onPlateau || Math.abs(vAvg) < 0.45 });
+          if (s.ivTrace.length > 100) s.ivTrace.shift();
+        }
+
+        // =====================================================================
+        // COMBINED TRI-REGIME SMITH PLANE & SHARED OUTER RING THERMAL BUDGET
+        // =====================================================================
+        const xA = (slipped ? 0.9 : Math.max(0, (c.dphi_drive - 5) * 0.14)) + (c.ext_drive / 22) * (0.7 + 0.3 * Math.sin(nextTick * 0.25)) + (silent ? 0 : impPosX - impNegX);
+        const rA = (c.T_jitter / 38) + (remSolos.length / 24) * 0.45 + (silent ? 0 : impTherm);
+        const xB = c.cplB ? (c.nodalRate * 0.08 * nodalFactor) : 0;
+        const xC = c.cplC ? (xGapEff * 0.45) : 0;
+
+        const xRaw = clamp((c.cplA ? xA : 0) + xB + xC, -3.8, 3.8);
+        const rRaw = clamp(1.0 + (c.cplA ? rA : 0) + (c.cplC ? rGapEff * 0.35 : 0), 0.2, 4.8);
+
+        // Vegvisir Asymmetric Split Cancellation
+        const xCanceled = xRaw * ringEff;
+        const xNet = xRaw - xCanceled;
+        const rExcess = Math.max(0, rRaw - 1.0);
+        const rNet = 1.0 + rExcess * (1 - ringEff * 0.35);
+
+        const sideA = isVeg ? (Math.abs(xCanceled) * 0.5 + 0.06) : (isAeg ? Math.abs(xRaw) * 0.15 : 0);
+        const sideB = isVeg ? -sideA : sideA;
+
+        // Shared Thermal Budget (W_total = W_A + W_B + W_C)
+        const wA = (c.cplA && ringEff > 0) ? (Math.abs(xA) * ringEff * 4.2 + rExcess * ringEff * 5.0) : 0;
+        const wB = cupTaxW + (c.cplB && isVeg ? c.nodalRate * 0.35 * satThrottle : 0);
+        const wC = jjTaxW;
+        const wTotal = wA + wB + wC;
+
+        const coolW = (c.cooling / 100) * 18.0;
+        const newHeat = clamp(s.ringHeat + (wTotal - coolW) * 0.65, 0, 100);
+        const saturated = newHeat >= 95;
+
+        const gRaw = zToGamma(rRaw, xRaw);
+        const gNet = zToGamma(rNet, xNet);
+        const gRawMag = Math.min(0.999, Math.hypot(gRaw.re, gRaw.im));
+        const gNetMag = Math.min(0.999, Math.hypot(gNet.re, gNet.im));
+        const vswr = (1 + gNetMag) / Math.max(0.01, 1 - gNetMag);
+
+        // Decay transient impulses
+        if (!silent) {
+          impPosX *= 0.78; if (impPosX < 0.02) impPosX = 0;
+          impNegX *= 0.78; if (impNegX < 0.02) impNegX = 0;
+          impTherm *= 0.80; if (impTherm < 0.02) impTherm = 0;
+          impJosMismatch *= 0.82; if (impJosMismatch < 0.02) impJosMismatch = 0;
+        }
+
+        if (!silent && nextTick % 5 === 0) {
+          if (saturated) {
+            logSys("FAULTS", 0, `ioctl(veqv_ring, THERMAL_BUDGET, heat=${Math.round(newHeat)}%)`, `= -1 ENOSPC (THERMAL_SATURATED: throttling A/B/C)`, "st-err");
+          } else if (isVeg) {
+            logSys("SMITH", 301, `ioctl(veqv_ring, SPLIT_CONJ, {raw:${xRaw >= 0 ? "+" : ""}${xRaw.toFixed(2)}j, A:+${sideA.toFixed(2)}j, B:${sideB.toFixed(2)}j})`, `= 0 (|Γ|=${gNetMag.toFixed(2)}, W=${wTotal.toFixed(1)}W)`, "st-mag");
+          }
+        }
+
+        // Commit unified state
+        s.tick = nextTick;
+        s.pluckerRes = 0; s.holdRefOk = true;
+        s.ringHeat = newHeat; s.saturated = saturated;
+        s.wA = wA; s.wB = wB; s.wC = wC; s.wTotal = wTotal;
+        s.rRaw = rRaw; s.xRaw = xRaw; s.rNet = rNet; s.xNet = xNet;
+        s.gRaw = gRaw; s.gNet = gNet; s.gRawMag = gRawMag; s.gNetMag = gNetMag; s.vswr = vswr;
+        s.sideA = sideA; s.sideB = sideB;
+        s.vecA = zToGamma(1.0 + rA, xA);
+        s.vecB = zToGamma(1.0, xB);
+        s.vecC = gGapRawObj;
+
+        s.wakes = wakes; s.phi = phi; s.solos = remSolos; s.pairs = pairs;
+        s.W = W; s.gap2D = gap2D;
+        s.bcsStatus = slipped ? "PHASE SLIP" : (nLock >= 4 ? "LOCKED" : (nLock > 0 ? "PARTIAL" : "NORMAL"));
+
+        s.tStar = tStar; s.tCrit = tCrit; s.cupStiff = cupStiff;
+        s.cupDivertedPct = Math.round(cupShuntEff * 100);
+        s.cupRegime = cupRegime;
+
+        s.dphi = dphi; s.icEff = icEff; s.vAvg = vAvg;
+        s.jjGammaRaw = jjGammaRaw; s.jjGammaMatch = jjGammaMatch;
+        s.jjEffPct = Math.round(rfCoupling * 100);
+        s.jjLockState = jjLockState;
+      }
+
+      /* =======================================================================
+         4. HIGH-DPI CANVAS RENDERERS
+         ======================================================================= */
+      function prepCanvas(id) {
+        const canvas = document.getElementById(id);
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(120, Math.floor(rect.width));
+        const h = Math.max(100, Math.floor(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      // TAB 1 LEFT: COMPLEX SMITH CHART
+      function drawSmith() {
+        const { ctx, w, h } = prepCanvas("smithCanvas");
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.42;
+        const toXY = (re, im) => ({ x: cx + re * R, y: cy - im * R });
+
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+
+        // Constant Resistance Circles
+        [0, 0.2, 0.5, 1, 2, 5].forEach(r => {
+          const pt = toXY(r / (r + 1), 0);
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, (1 / (r + 1)) * R, 0, Math.PI * 2);
+          ctx.strokeStyle = r === 1 ? "rgba(0,240,255,0.42)" : "rgba(100,116,139,0.26)";
+          ctx.lineWidth = r === 1 ? 1.5 : 1; ctx.stroke();
+        });
+
+        // Constant Reactance Arcs
+        [0.2, 0.5, 1, 2, 5].forEach(x => {
+          let pt = toXY(1, 1 / x);
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, (1 / x) * R, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255,176,32,0.22)"; ctx.lineWidth = 1; ctx.stroke();
+          pt = toXY(1, -1 / x);
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, (1 / x) * R, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(16,185,129,0.22)"; ctx.lineWidth = 1; ctx.stroke();
+        });
+
+        // Real Axis
+        ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
+        ctx.strokeStyle = "rgba(148,163,184,0.5)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+        // Regime Contribution Vectors (A, B, C)
+        const vecs = [
+          { on: cfg.cplA, v: st.vecA, lbl: "A", col: "rgba(0,240,255,0.55)" },
+          { on: cfg.cplB, v: st.vecB, lbl: "B", col: "rgba(255,46,147,0.55)" },
+          { on: cfg.cplC, v: st.vecC, lbl: "C", col: "rgba(16,185,129,0.55)" }
+        ];
+        vecs.forEach(item => {
+          if (!item.on) return;
+          const p = toXY(item.v.re, item.v.im);
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y);
+          ctx.strokeStyle = item.col; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = item.col; ctx.font = "bold 9px monospace";
+          ctx.fillText(item.lbl, p.x + 5, p.y - 3);
+        });
+
+        // Magenta Conjugate Inversion Arc (Gamma_raw -> Gamma_net)
+        if (cfg.ringMode === "VEGVISIR" && Math.abs(st.xRaw - st.xNet) > 0.03) {
+          ctx.beginPath(); ctx.strokeStyle = "#ff2e93"; ctx.lineWidth = 2.2; ctx.setLineDash([4, 3]);
+          for (let i = 0; i <= 20; i++) {
+            const t = i / 20;
+            const g = zToGamma(st.rRaw + (st.rNet - st.rRaw) * t, st.xRaw + (st.xNet - st.xRaw) * t);
+            const p = toXY(g.re, g.im);
+            if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        // Amber Gamma_raw
+        const pRaw = toXY(st.gRaw.re, st.gRaw.im);
+        ctx.beginPath(); ctx.arc(pRaw.x, pRaw.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffb020"; ctx.fill();
+
+        // Cyan Gamma_net (Node 2 Matched)
+        const pNet = toXY(st.gNet.re, st.gNet.im);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(pNet.x, pNet.y, 8, 0, Math.PI * 2);
+        ctx.strokeStyle = "#00f0ff"; ctx.lineWidth = 2; ctx.shadowColor = "#00f0ff"; ctx.shadowBlur = 10; ctx.stroke();
+        ctx.beginPath(); ctx.arc(pNet.x, pNet.y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#00f0ff"; ctx.fill();
+        ctx.restore();
+
+        ctx.restore(); // End clip
+
+        // Unit Circle Border
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.strokeStyle = st.halted || st.saturated ? "#ff3b5c" : "#324666";
+        ctx.lineWidth = 2; ctx.stroke();
+
+        // Labels
+        ctx.font = "bold 9px monospace"; ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "left"; ctx.fillText("NODE 0 (0 Ω)", cx - R + 5, cy - 6);
+        ctx.textAlign = "right"; ctx.fillText("∞ Ω (VOID)", cx + R - 5, cy - 6);
+        ctx.textAlign = "center"; ctx.fillStyle = "#00f0ff";
+        ctx.fillText("NODE 2 (|Γ|=0)", cx, cy + 14);
+        ctx.fillStyle = "#ff2e93";
+        ctx.fillText(`A:+${st.sideA.toFixed(2)}j  |  B:${st.sideB.toFixed(2)}j`, cx, cy - R - 7);
+      }
+
+      // TAB 1 RIGHT: 12-CELL BCS LOOM + MORPHING OBSERVER RING
+      function drawLoom() {
+        const { ctx, w, h } = prepCanvas("loomCanvas");
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2, maxR = Math.min(w, h) * 0.43;
+        const rObs = maxR, rOuter = maxR * 0.80, rNode2 = maxR * 0.56, rHub = maxR * 0.33;
+
+        // Morphing Outer Observer Ring
+        if (cfg.ringMode === "BYPASS") {
+          ctx.save(); ctx.setLineDash([5, 5]);
+          ctx.beginPath(); ctx.arc(cx, cy, rObs, 0, Math.PI * 2);
+          ctx.strokeStyle = "#324666"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        } else {
+          for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+            const isSideA = i < 6;
+            const prongLen = cfg.ringMode === "VEGVISIR" ? (i % 2 === 0 ? 15 : 8) : 11;
+            const x1 = cx + Math.cos(ang) * (rObs - prongLen);
+            const y1 = cy + Math.sin(ang) * (rObs - prongLen);
+            const x2 = cx + Math.cos(ang) * rObs;
+            const y2 = cy + Math.sin(ang) * rObs;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+            ctx.strokeStyle = st.saturated ? "#ff3b5c" : (cfg.ringMode === "VEGVISIR" ? (isSideA ? "#ffb020" : "#ff2e93") : "#00f0ff");
+            ctx.lineWidth = cfg.ringMode === "VEGVISIR" && i % 2 === 0 ? 2.6 : 1.6;
+            ctx.stroke();
+          }
+        }
+
+        // Outer BCS Track & Inner Node 2 Rail
+        ctx.beginPath(); ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+        ctx.strokeStyle = "#202d42"; ctx.lineWidth = 1.5; ctx.stroke();
+
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, rNode2, 0, Math.PI * 2);
+        ctx.strokeStyle = st.halted ? "#ff3b5c" : (st.pairs.length > 0 ? "#00f0ff" : "#202d42");
+        ctx.lineWidth = st.pairs.length > 0 ? 2.4 : 1.4;
+        if (st.pairs.length > 0 && !st.halted) { ctx.shadowColor = "#00f0ff"; ctx.shadowBlur = 9; }
+        ctx.stroke(); ctx.restore();
+
+        // 12 Cells + Phonon Wakes + Phase Labels
+        for (let i = 0; i < N_CELLS; i++) {
+          const ang = (i / N_CELLS) * Math.PI * 2 - Math.PI / 2;
+          const wk = st.wakes[i];
+          if (wk.ttl > 0 && wk.depth > 0) {
+            const sp = (Math.PI * 2 / N_CELLS) * 0.36;
+            ctx.beginPath(); ctx.arc(cx, cy, rOuter, ang - sp, ang + sp);
+            ctx.strokeStyle = `rgba(16,185,129,${clamp(0.3 + wk.depth / 24, 0.3, 0.95)})`;
+            ctx.lineWidth = 4.5; ctx.stroke();
+          }
+          const lx = cx + Math.cos(ang) * (rOuter - 15), ly = cy + Math.sin(ang) * (rOuter - 15);
+          ctx.fillStyle = st.pairs.length > 0 ? "#10b981" : "#64748b";
+          ctx.font = "8.5px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(`φ${st.phi[i]}`, lx, ly);
+        }
+
+        // Solo Fermions & Cooper Pairs
+        st.solos.forEach(f => {
+          const ang = (f.cell / N_CELLS) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * rOuter, cy + Math.sin(ang) * rOuter, 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = f.s > 0 ? "#ff3b5c" : "#ffb020"; ctx.fill();
+        });
+        st.pairs.forEach(pr => {
+          const ang = (pr.cell / N_CELLS) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * rNode2, cy + Math.sin(ang) * rNode2, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#00f0ff"; ctx.fill();
+        });
+
+        // Sparks
+        for (let i = bcsSparks.length - 1; i >= 0; i--) {
+          const sp = bcsSparks[i]; sp.age++;
+          if (sp.age >= sp.maxAge) { bcsSparks.splice(i, 1); continue; }
+          const ang = (sp.cell / N_CELLS) * Math.PI * 2 - Math.PI / 2;
+          const p = sp.age / sp.maxAge;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * rNode2, cy + Math.sin(ang) * rNode2, 5 + p * 15, 0, Math.PI * 2);
+          ctx.strokeStyle = sp.type === "FRAC" ? `rgba(255,59,92,${1 - p})` : `rgba(0,240,255,${1 - p})`;
+          ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        // Central Node 0 Hub
+        ctx.beginPath(); ctx.arc(cx, cy, rHub, 0, Math.PI * 2);
+        ctx.fillStyle = "#090d14"; ctx.fill();
+        ctx.strokeStyle = st.halted ? "#ff3b5c" : "#00f0ff"; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#64748b"; ctx.font = "bold 8px monospace"; ctx.fillText("NODE 0 · CHASSIS GND", cx, cy - 17);
+        ctx.fillStyle = "#10b981"; ctx.font = "bold 15px monospace"; ctx.fillText(`W = ${st.W}`, cx, cy);
+        ctx.fillStyle = "#00f0ff"; ctx.font = "bold 10px monospace"; ctx.fillText(`GAP_2D = ${st.gap2D}`, cx, cy + 14);
+        ctx.fillStyle = st.halted ? "#ff3b5c" : "#ffb020"; ctx.font = "bold 8.5px monospace"; ctx.fillText(st.bcsStatus, cx, cy + 26);
+      }
+
+      // TAB 2: CUPRATE AFM GRID & 4-LOBE POLAR GAP
+      function drawCuprate() {
+        // 10x10 AFM Grid
+        const g1 = prepCanvas("cuprateGridCanvas");
+        const ctx = g1.ctx, w = g1.w, h = g1.h;
+        ctx.clearRect(0, 0, w, h);
+        const sz = Math.min(w, h) - 24, cell = sz / 10;
+        const x0 = (w - sz) / 2, y0 = (h - sz) / 2;
+
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 10; c++) {
+            const idx = r * 10 + c;
+            const sc = st.scars[idx];
+            ctx.fillStyle = sc > 0 ? `rgba(255,176,32,${0.2 + sc * 0.14})` : ((r + c) % 2 === 0 ? "#101724" : "#0c121d");
+            ctx.fillRect(x0 + c * cell + 1, y0 + r * cell + 1, cell - 2, cell - 2);
+            ctx.fillStyle = st.spins[idx] > 0 ? "rgba(0,240,255,0.45)" : "rgba(255,176,32,0.45)";
+            ctx.font = "10px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(st.spins[idx] > 0 ? "↑" : "↓", x0 + (c + 0.5) * cell, y0 + (r + 0.5) * cell);
+          }
+        }
+        st.holes.forEach(hl => {
+          ctx.beginPath();
+          ctx.arc(x0 + (hl.c + 0.5) * cell, y0 + (hl.r + 0.5) * cell, cell * 0.32, 0, Math.PI * 2);
+          ctx.fillStyle = hl.paired ? "#10b981" : "#ff3b5c"; ctx.fill();
+        });
+
+        // 4-Lobe Polar Gap + 45° Vegvisir Shunt Clamps
+        const g2 = prepCanvas("cupratePolarCanvas");
+        const c2 = g2.ctx, w2 = g2.w, h2 = g2.h;
+        c2.clearRect(0, 0, w2, h2);
+        const cx = w2 / 2, cy = h2 / 2, maxR = Math.min(w2, h2) * 0.38;
+        const lobeScale = maxR * (0.22 + (st.cupStiff / 100) * 0.78);
+
+        // 45-degree nodal dashed axes
+        c2.save(); c2.setLineDash([4, 4]); c2.strokeStyle = "rgba(255,59,92,0.5)";
+        c2.beginPath();
+        c2.moveTo(cx - maxR, cy - maxR); c2.lineTo(cx + maxR, cy + maxR);
+        c2.moveTo(cx + maxR, cy - maxR); c2.lineTo(cx - maxR, cy + maxR);
+        c2.stroke(); c2.restore();
+
+        // Cyan + lobes (0/180) and Amber - lobes (90/270)
+        for (let sign = 1; sign >= -1; sign -= 2) {
+          c2.beginPath();
+          for (let d = 0; d <= 360; d += 2) {
+            const rad = (d * Math.PI) / 180;
+            const val = Math.cos(2 * rad) * sign;
+            const r = val > 0 ? val * lobeScale : 0;
+            const px = cx + Math.cos(rad) * r, py = cy + Math.sin(rad) * r;
+            if (d === 0) c2.moveTo(px, py); else c2.lineTo(px, py);
+          }
+          c2.closePath();
+          c2.fillStyle = sign > 0 ? "rgba(0,240,255,0.2)" : "rgba(255,176,32,0.2)";
+          c2.fill();
+          c2.strokeStyle = sign > 0 ? "#00f0ff" : "#ffb020"; c2.lineWidth = 2; c2.stroke();
+        }
+
+        // Magenta Vegvisir Shunt Clamps on 45° diagonals when coupled
+        if (cfg.cplB && cfg.ringMode === "VEGVISIR") {
+          [45, 135, 225, 315].forEach(deg => {
+            const rad = (deg * Math.PI) / 180;
+            const r1 = maxR * 0.52, r2 = maxR * 0.92;
+            c2.beginPath();
+            c2.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
+            c2.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
+            c2.strokeStyle = st.saturated ? "#ff3b5c" : "#ff2e93";
+            c2.lineWidth = 3; c2.stroke();
+          });
+        }
+
+        // Nodal strike flashes
+        for (let i = cupFlashes.length - 1; i >= 0; i--) {
+          const fl = cupFlashes[i]; fl.age++;
+          if (fl.age >= fl.maxAge) { cupFlashes.splice(i, 1); continue; }
+          const p = fl.age / fl.maxAge;
+          const dist = maxR * (0.2 + p * 0.8);
+          c2.beginPath();
+          c2.arc(cx + Math.cos(fl.ang) * dist, cy + Math.sin(fl.ang) * dist, 5, 0, Math.PI * 2);
+          c2.fillStyle = fl.diverted ? `rgba(255,46,147,${1 - p})` : `rgba(255,59,92,${1 - p})`;
+          c2.fill();
+        }
+      }
+
+      // TAB 3: JOSEPHSON AIR-GAP, MINI SMITH INSET & I-V SHAPIRO CURVE
+      function drawJosephson() {
+        // 1. Air-Gap & dphi Pendulum
+        const g1 = prepCanvas("josGapCanvas");
+        const ctx = g1.ctx, w = g1.w, h = g1.h;
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2, bw = Math.min(120, w * 0.25), bh = h * 0.58, gw = Math.min(130, w * 0.26);
+
+        ctx.strokeStyle = "#00f0ff"; ctx.lineWidth = 2;
+        ctx.strokeRect(cx - gw / 2 - bw, cy - bh / 2, bw, bh);
+        ctx.strokeStyle = "#10b981";
+        ctx.strokeRect(cx + gw / 2, cy - bh / 2, bw, bh);
+
+        ctx.fillStyle = "#00f0ff"; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+        ctx.fillText("CELL L (φ_L=0)", cx - gw / 2 - bw / 2, cy);
+        ctx.fillStyle = "#10b981";
+        ctx.fillText("CELL R (φ_R)", cx + gw / 2 + bw / 2, cy);
+
+        // Magenta Conjugate Matching Stubs across air gap
+        if (cfg.cplC && cfg.ringMode === "VEGVISIR") {
+          ctx.strokeStyle = st.saturated ? "#ff3b5c" : "#ff2e93";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - gw / 2, cy - bh * 0.35); ctx.lineTo(cx + gw / 2, cy - bh * 0.35);
+          ctx.moveTo(cx - gw / 2, cy + bh * 0.35); ctx.lineTo(cx + gw / 2, cy + bh * 0.35);
+          ctx.stroke();
+        }
+
+        // Spinning dphi pendulum
+        const pr = Math.min(gw, bh) * 0.34;
+        ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+        ctx.strokeStyle = "#324666"; ctx.lineWidth = 1.5; ctx.stroke();
+        const px = cx + Math.cos(st.dphi - Math.PI / 2) * pr;
+        const py = cy + Math.sin(st.dphi - Math.PI / 2) * pr;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py);
+        ctx.strokeStyle = "#ffb020"; ctx.lineWidth = 2.5; ctx.stroke();
+
+        // 2. Mini Coupled Smith Inset
+        const g2 = prepCanvas("josSmithCanvas");
+        const c2 = g2.ctx, w2 = g2.w, h2 = g2.h;
+        c2.clearRect(0, 0, w2, h2);
+        const sx = w2 / 2, sy = h2 / 2, sr = Math.min(w2, h2) * 0.42;
+        c2.beginPath(); c2.arc(sx, sy, sr, 0, Math.PI * 2);
+        c2.strokeStyle = "#324666"; c2.lineWidth = 1.4; c2.stroke();
+        c2.beginPath(); c2.moveTo(sx - sr, sy); c2.lineTo(sx + sr, sy); c2.stroke();
+
+        const gR = zToGamma(1 + cfg.R_gap, cfg.X_gap);
+        const gM = zToGamma(1 + cfg.R_gap * 0.6, cfg.X_gap * (cfg.cplC && cfg.ringMode === "VEGVISIR" ? 0.12 : 1));
+        c2.beginPath(); c2.arc(sx + gR.re * sr, sy - gR.im * sr, 5, 0, Math.PI * 2); c2.fillStyle = "#ffb020"; c2.fill();
+        c2.beginPath(); c2.arc(sx + gM.re * sr, sy - gM.im * sr, 5, 0, Math.PI * 2); c2.fillStyle = "#00f0ff"; c2.fill();
+
+        // 3. Live I-V Shapiro Staircase
+        const g3 = prepCanvas("josIVCanvas");
+        const c3 = g3.ctx, w3 = g3.w, h3 = g3.h;
+        c3.clearRect(0, 0, w3, h3);
+        const pad = 26, pw = w3 - pad * 2, ph = h3 - pad * 2;
+        const ox = pad + pw / 2, oy = pad + ph / 2;
+        c3.strokeStyle = "#202d42"; c3.lineWidth = 1;
+        c3.beginPath(); c3.moveTo(pad, oy); c3.lineTo(w3 - pad, oy); c3.moveTo(ox, pad); c3.lineTo(ox, h3 - pad); c3.stroke();
+
+        st.ivTrace.forEach(pt => {
+          const x = ox + (pt.I / 28) * (pw / 2);
+          const y = oy - clamp(pt.V / 28, -1, 1) * (ph / 2);
+          c3.beginPath(); c3.arc(x, y, 2.8, 0, Math.PI * 2);
+          c3.fillStyle = pt.locked ? "#10b981" : "#ffb020"; c3.fill();
+        });
+        const curX = ox + (cfg.I_dc / 28) * (pw / 2);
+        const curY = oy - clamp(st.vAvg / 28, -1, 1) * (ph / 2);
+        c3.beginPath(); c3.arc(curX, curY, 6, 0, Math.PI * 2);
+        c3.strokeStyle = "#00f0ff"; c3.lineWidth = 2; c3.stroke();
+      }
+
+      /* =======================================================================
+         5. DOM TELEMETRY & STRACE CONSOLE RENDERING
+         ======================================================================= */
+      function renderDOM() {
+        // Top HUD
+        const plEl = document.getElementById("bPlucker");
+        plEl.textContent = st.pluckerRes === 0 ? "PLUCKER RES: 0" : `PLUCKER RES: ${st.pluckerRes}`;
+        plEl.className = "inv-v " + (st.pluckerRes === 0 ? "c-emerald" : "c-crimson");
+
+        const hrEl = document.getElementById("bHoldRef");
+        hrEl.textContent = st.holdRefOk ? "HOLD_REF: +1 OK" : "HOLD_REF: -1 FAULT";
+        hrEl.className = "inv-v " + (st.holdRefOk ? "c-emerald" : "c-crimson");
+
+        const rmEl = document.getElementById("bRingMode");
+        rmEl.textContent = cfg.ringMode === "VEGVISIR" ? "VEGVÍSIR ASYM" : (cfg.ringMode === "AEGIS" ? "AEGISHJÁLMUR SYM" : "BYPASS");
+
+        document.getElementById("bHeatLabel").textContent = `RING HEAT · ${st.wTotal.toFixed(1)}W (A:${st.wA.toFixed(1)} B:${st.wB.toFixed(1)} C:${st.wC.toFixed(1)})`;
+        const hvEl = document.getElementById("bHeatVal");
+        hvEl.textContent = st.saturated ? `${Math.round(st.ringHeat)}% · ENOSPC THROTTLE` : `${Math.round(st.ringHeat)}% · NOMINAL`;
+        hvEl.className = "inv-v " + (st.saturated ? "c-crimson" : (st.ringHeat >= 70 ? "c-amber" : "c-emerald"));
+        document.getElementById("bHeatBar").style.width = `${Math.round(st.ringHeat)}%`;
+        document.getElementById("bTick").textContent = `TICK ${st.tick}`;
+
+        // Halt Banner
+        document.getElementById("haltBanner").classList.toggle("show", st.halted);
+        document.getElementById("haltBannerText").textContent = st.haltReason;
+        document.getElementById("btnClearFault").style.display = st.halted ? "inline-block" : "none";
+
+        // Tab 1 Readouts
+        document.getElementById("smithBadge").textContent = rmEl.textContent;
+        document.getElementById("bcsStatusBadge").textContent = st.bcsStatus;
+        document.getElementById("rZraw").textContent = `${st.rRaw.toFixed(2)}${st.xRaw >= 0 ? "+" : "-"}j${Math.abs(st.xRaw).toFixed(2)}`;
+        document.getElementById("rZnet").textContent = `${st.rNet.toFixed(2)}${st.xNet >= 0 ? "+" : "-"}j${Math.abs(st.xNet).toFixed(2)}`;
+        document.getElementById("rGammas").textContent = `${st.gRawMag.toFixed(2)} → ${st.gNetMag.toFixed(2)}`;
+        document.getElementById("rVswr").textContent = st.vswr.toFixed(2);
+        document.getElementById("rSplit").textContent = `+${st.sideA.toFixed(2)} / ${st.sideB.toFixed(2)}`;
+        document.getElementById("rBill").textContent = `${st.wTotal.toFixed(1)} W`;
+        document.getElementById("rBcsW").textContent = st.W;
+        document.getElementById("rBcsGap").textContent = st.gap2D;
+        document.getElementById("rBcsNop").textContent = st.bcsNop;
+        document.getElementById("rBcsSf").textContent = `${st.bcsSlips} / ${st.bcsFracs}`;
+
+        // Tab 2 Readouts
+        document.getElementById("cupRegimeBadge").textContent = st.cupRegime;
+        document.getElementById("cupShuntBadge").textContent = (cfg.cplB && cfg.ringMode === "VEGVISIR")
+          ? (st.saturated ? "SHUNT THROTTLED (ENOSPC)" : "NODAL SHUNT ACTIVE (RATCHET)")
+          : "SHUNT OFF";
+        document.getElementById("rCupTT").textContent = `T*=${st.tStar} · Tc=${st.tCrit}`;
+        document.getElementById("rCupStiff").textContent = `${st.cupStiff}%`;
+        document.getElementById("rCupDiv").textContent = `${st.cupDivertedPct}%`;
+        document.getElementById("rCupTax").textContent = `${st.wB.toFixed(1)} W`;
+
+        // Tab 3 Readouts
+        document.getElementById("josLockBadge").textContent = st.jjLockState;
+        document.getElementById("josSquidTag").textContent = `SQUID Ic_eff = ${st.icEff.toFixed(1)}`;
+        document.getElementById("josVTag").textContent = `V_avg = ${st.vAvg.toFixed(2)}`;
+        document.getElementById("rJosGamma").textContent = `${st.jjGammaRaw.toFixed(2)} → ${st.jjGammaMatch.toFixed(2)}`;
+        document.getElementById("rJosEff").textContent = `${st.jjEffPct}%`;
+        document.getElementById("rJosState").textContent = st.jjLockState;
+        document.getElementById("rJosTax").textContent = `${st.wC.toFixed(1)} W`;
+
+        // strace Console
+        if (!straceFrozen) {
+          const box = document.getElementById("straceConsole");
+          const list = straceLogs.filter(l => straceFilter === "ALL" || l.cat === straceFilter).slice(0, 45);
+          box.innerHTML = list.map(l =>
+            `<div class="st-line"><span class="st-pid">[pid ${String(l.pid).padStart(3, "0")}]</span> <span class="st-call">${l.call}</span> <span class="${l.cls}">${l.ret}</span></div>`
+          ).join("");
+        }
+      }
+
+      /* =======================================================================
+         6. TAB 4: BULK SWEEPS & STIMULUS STREAMER
+         ======================================================================= */
+      let lastSweepRows = [];
+      let lastSweepMeta = null;
+      let sweepBusy = false;
+
+      function runBulkSweep(type) {
+        if (sweepBusy) return;
+        sweepBusy = true;
+        const statEl = document.getElementById("sweepStatusTag");
+        const progEl = document.getElementById("sweepProgBar");
+        statEl.textContent = "RUNNING...";
+        const rows = [];
+
+        if (type === "cliff") {
+          let i = 0;
+          function chunk() {
+            const end = Math.min(i + 4, 24);
+            for (; i < end; i++) {
+              const tmp = createFreshState();
+              const c = { ...cfg, T_jitter: 4 + i, ext_drive: 4 + i, nodalRate: Math.min(15, 2 + Math.floor(i / 2)), cooling: 45, ringMode: "VEGVISIR" };
+              for (let k = 0; k < 22; k++) stepEngine(c, tmp, true);
+              rows.push({ Stress: i + 1, Ring_Heat: Math.round(tmp.ringHeat), Gamma_net: Number(tmp.gNetMag.toFixed(3)), BCS_GAP: tmp.gap2D, Cup_Stiff: tmp.cupStiff, JJ_Gamma: Number(tmp.jjGammaMatch.toFixed(3)) });
+            }
+            progEl.style.width = `${Math.round((i / 24) * 100)}%`;
+            if (i < 24) requestAnimationFrame(chunk);
+            else finishSweep("Tri-Regime Thermal Cliff (Ring_Heat vs Gamma_net)", rows, "Ring_Heat", "#ff3b5c");
+          }
+          requestAnimationFrame(chunk);
+        } else if (type === "nodal") {
+          for (let ang = 0; ang <= 90; ang += 5) {
+            const nf = Math.abs(Math.sin((2 * ang * Math.PI) / 180));
+            rows.push({ Angle_deg: ang, Vegvisir_Stiff: Math.round(85 - nf * 10), Bypass_Stiff: Math.round(85 - nf * 68) });
+          }
+          progEl.style.width = "100%";
+          finishSweep("Cuprate 45° Nodal Shunt (Vegvísir vs Bypass Stiffness)", rows, "Bypass_Stiff", "#ff2e93");
+        } else if (type === "shapiro") {
+          for (let idc = 0; idc <= 26; idc++) {
+            const tmp = createFreshState();
+            const c = { ...cfg, I_dc: idc, I_rf: 12, X_gap: 2.2, ringMode: "VEGVISIR" };
+            for (let k = 0; k < 32; k++) stepEngine(c, tmp, true);
+            rows.push({ I_dc: idc, V_Vegvisir: Number(tmp.vAvg.toFixed(2)), JJ_Gamma: Number(tmp.jjGammaMatch.toFixed(3)), State: tmp.jjLockState });
+          }
+          progEl.style.width = "100%";
+          finishSweep("Josephson Air-Gap Matching & Shapiro Staircase", rows, "V_Vegvisir", "#10b981");
+        } else if (type === "squid") {
+          for (let ph = 0; ph <= 120; ph += 4) {
+            const ic = Math.max(0.8, 16 * Math.abs(Math.cos((Math.PI * ph) / M)));
+            rows.push({ Phi_ext: (ph / 60).toFixed(2), Ic_eff: Number(ic.toFixed(2)) });
+          }
+          progEl.style.width = "100%";
+          finishSweep("SQUID Flux Interference (Phi_ext 0..2 Φ₀)", rows, "Ic_eff", "#00f0ff");
+        }
+      }
+
+      function finishSweep(title, rows, yKey, color) {
+        sweepBusy = false;
+        lastSweepRows = rows;
+        lastSweepMeta = { title, yKey, color };
+        document.getElementById("sweepStatusTag").textContent = `DONE (${rows.length} rows)`;
+        const keys = Object.keys(rows[0]);
+        document.getElementById("sweepTable").innerHTML =
+          `<thead><tr>${keys.map(k => `<th>${k}</th>`).join("")}</tr></thead>` +
+          `<tbody>${rows.map(r => `<tr>${keys.map(k => `<td>${r[k]}</td>`).join("")}</tr>`).join("")}</tbody>`;
+        drawSweepPlot();
+      }
+
+      function drawSweepPlot() {
+        const { ctx, w, h } = prepCanvas("sweepCanvas");
+        ctx.clearRect(0, 0, w, h);
+        if (!lastSweepMeta || lastSweepRows.length < 2) {
+          ctx.fillStyle = "#64748b"; ctx.font = "11px monospace"; ctx.textAlign = "center";
+          ctx.fillText("Run any sweep above to plot live multi-regime data.", w / 2, h / 2);
+          return;
+        }
+        const pad = 32, pw = w - pad * 2, ph = h - pad * 2;
+        ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10px monospace"; ctx.textAlign = "left";
+        ctx.fillText(lastSweepMeta.title, pad, 16);
+        ctx.strokeStyle = "#202d42"; ctx.strokeRect(pad, pad, pw, ph);
+        const vals = lastSweepRows.map(r => Number(r[lastSweepMeta.yKey]));
+        const maxV = Math.max(...vals, 1);
+        const dx = pw / (vals.length - 1);
+        ctx.beginPath(); ctx.strokeStyle = lastSweepMeta.color; ctx.lineWidth = 2.2;
+        vals.forEach((v, i) => {
+          const x = pad + i * dx, y = pad + ph - (v / maxV) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      /* =======================================================================
+         7. UI SYNCHRONIZATION & EVENT HANDLERS
+         ======================================================================= */
+      function syncAllUI() {
+        document.getElementById("sT").value = cfg.T_jitter; document.getElementById("vT").textContent = cfg.T_jitter;
+        document.getElementById("sK").value = cfg.k_lat; document.getElementById("vK").textContent = cfg.k_lat;
+        document.getElementById("sB").value = cfg.BIND_W; document.getElementById("vB").textContent = cfg.BIND_W;
+        document.getElementById("sD").value = cfg.dphi_drive; document.getElementById("vD").textContent = cfg.dphi_drive;
+        document.getElementById("sE").value = cfg.ext_drive; document.getElementById("vE").textContent = cfg.ext_drive;
+        document.getElementById("sCool").value = cfg.cooling; document.getElementById("vCool").textContent = cfg.cooling + "%";
+
+        document.getElementById("sCupP").value = cfg.p_dope; document.getElementById("vCupP").textContent = (cfg.p_dope / 100).toFixed(2);
+        document.getElementById("sCupT").value = cfg.T_cup; document.getElementById("vCupT").textContent = cfg.T_cup;
+        document.getElementById("sCupRate").value = cfg.nodalRate; document.getElementById("vCupRate").textContent = cfg.nodalRate;
+        document.getElementById("sCupAng").value = cfg.strikeAng; document.getElementById("vCupAng").textContent = cfg.strikeAng + "°";
+
+        document.getElementById("sJosIdc").value = cfg.I_dc; document.getElementById("vJosIdc").textContent = cfg.I_dc;
+        document.getElementById("sJosIrf").value = cfg.I_rf; document.getElementById("vJosIrf").textContent = cfg.I_rf;
+        document.getElementById("sJosFreq").value = cfg.RF_freq; document.getElementById("vJosFreq").textContent = cfg.RF_freq;
+        document.getElementById("sJosPhi").value = cfg.Phi_ext; document.getElementById("vJosPhi").textContent = (cfg.Phi_ext / 60).toFixed(2);
+        document.getElementById("sJosXgap").value = Math.round(cfg.X_gap * 10); document.getElementById("vJosXgap").textContent = cfg.X_gap.toFixed(1);
+        document.getElementById("sJosRgap").value = Math.round(cfg.R_gap * 10); document.getElementById("vJosRgap").textContent = cfg.R_gap.toFixed(1);
+
+        document.getElementById("btnModeVeg").classList.toggle("active-pill", cfg.ringMode === "VEGVISIR");
+        document.getElementById("btnModeAeg").classList.toggle("active-pill", cfg.ringMode === "AEGIS");
+        document.getElementById("btnModeByp").classList.toggle("active-pill", cfg.ringMode === "BYPASS");
+
+        const tA = document.getElementById("togCplA"), tB = document.getElementById("togCplB"), tC = document.getElementById("togCplC");
+        tA.textContent = `Couple → A (BCS Loom): ${cfg.cplA ? "ON" : "OFF"}`; tA.classList.toggle("toggle-on", cfg.cplA);
+        tB.textContent = `Couple → B (Cuprate 45°): ${cfg.cplB ? "ON" : "OFF"}`; tB.classList.toggle("toggle-on", cfg.cplB);
+        tC.textContent = `Couple → C (Josephson Gap): ${cfg.cplC ? "ON" : "OFF"}`; tC.classList.toggle("toggle-on", cfg.cplC);
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
+        activeTab = b.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x === b));
+        document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === `tab-${activeTab}`));
+        if (activeTab === "t4") drawSweepPlot();
+      }));
+
+      // Mode & Cross-Wire Toggles
+      document.getElementById("btnModeVeg").addEventListener("click", () => { cfg.ringMode = "VEGVISIR"; syncAllUI(); });
+      document.getElementById("btnModeAeg").addEventListener("click", () => { cfg.ringMode = "AEGIS"; syncAllUI(); });
+      document.getElementById("btnModeByp").addEventListener("click", () => { cfg.ringMode = "BYPASS"; syncAllUI(); });
+      document.getElementById("togCplA").addEventListener("click", () => { cfg.cplA = !cfg.cplA; syncAllUI(); });
+      document.getElementById("togCplB").addEventListener("click", () => { cfg.cplB = !cfg.cplB; syncAllUI(); });
+      document.getElementById("togCplC").addEventListener("click", () => { cfg.cplC = !cfg.cplC; syncAllUI(); });
+
+      // Presets
+      document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+        const p = b.dataset.preset;
+        if (p === "p1") Object.assign(cfg, { ringMode: "VEGVISIR", cplA: true, cplB: true, cplC: true, T_jitter: 4, BIND_W: 18, dphi_drive: 6, ext_drive: 6, cooling: 80, nodalRate: 4, X_gap: 1.6 });
+        else if (p === "p2") Object.assign(cfg, { ringMode: "VEGVISIR", cplB: true, nodalRate: 13, strikeAng: 45, p_dope: 16, T_cup: 5, cooling: 85 });
+        else if (p === "p3") Object.assign(cfg, { ringMode: "VEGVISIR", cplC: true, I_dc: 14, I_rf: 12, RF_freq: 10, X_gap: 2.6, R_gap: 0.4, cooling: 85 });
+        else if (p === "p4") Object.assign(cfg, { ringMode: "VEGVISIR", cplA: true, cplB: true, cplC: true, T_jitter: 26, ext_drive: 24, dphi_drive: 12, nodalRate: 14, X_gap: 3.2, cooling: 18 });
+        else if (p === "p5") Object.assign(cfg, { ringMode: "BYPASS", T_jitter: 18, ext_drive: 16, dphi_drive: 12, nodalRate: 12, X_gap: 2.8 });
+        syncAllUI();
+        logSys("SMITH", 1, `execve(preset="${p}")`, `= 0`, "st-ok");
+      }));
+
+      // Sliders
+      document.getElementById("sT").addEventListener("input", e => { cfg.T_jitter = +e.target.value; syncAllUI(); });
+      document.getElementById("sK").addEventListener("input", e => { cfg.k_lat = +e.target.value; syncAllUI(); });
+      document.getElementById("sB").addEventListener("input", e => { cfg.BIND_W = +e.target.value; syncAllUI(); });
+      document.getElementById("sD").addEventListener("input", e => { cfg.dphi_drive = +e.target.value; syncAllUI(); });
+      document.getElementById("sE").addEventListener("input", e => { cfg.ext_drive = +e.target.value; syncAllUI(); });
+      document.getElementById("sCool").addEventListener("input", e => { cfg.cooling = +e.target.value; syncAllUI(); });
+
+      document.getElementById("sCupP").addEventListener("input", e => { cfg.p_dope = +e.target.value; syncAllUI(); });
+      document.getElementById("sCupT").addEventListener("input", e => { cfg.T_cup = +e.target.value; syncAllUI(); });
+      document.getElementById("sCupRate").addEventListener("input", e => { cfg.nodalRate = +e.target.value; syncAllUI(); });
+      document.getElementById("sCupAng").addEventListener("input", e => { cfg.strikeAng = +e.target.value; syncAllUI(); });
+
+      document.getElementById("sJosIdc").addEventListener("input", e => { cfg.I_dc = +e.target.value; syncAllUI(); });
+      document.getElementById("sJosIrf").addEventListener("input", e => { cfg.I_rf = +e.target.value; syncAllUI(); });
+      document.getElementById("sJosFreq").addEventListener("input", e => { cfg.RF_freq = +e.target.value; syncAllUI(); });
+      document.getElementById("sJosPhi").addEventListener("input", e => { cfg.Phi_ext = +e.target.value; syncAllUI(); });
+      document.getElementById("sJosXgap").addEventListener("input", e => { cfg.X_gap = +e.target.value / 10; syncAllUI(); });
+      document.getElementById("sJosRgap").addEventListener("input", e => { cfg.R_gap = +e.target.value / 10; syncAllUI(); });
+
+      // Action Strikes & Faults
+      document.getElementById("btnStrikePos").addEventListener("click", () => { impPosX += 1.6; });
+      document.getElementById("btnStrikeNeg").addEventListener("click", () => { impNegX += 1.6; });
+      document.getElementById("btnStrikeTherm").addEventListener("click", () => { impTherm += 1.4; });
+      document.getElementById("btnStrikeTri").addEventListener("click", () => { impPosX += 1.4; impCupStrike = { ang: 45, E: 24 }; impJosMismatch += 1.8; });
+      document.getElementById("btnNodal45").addEventListener("click", () => { impCupStrike = { ang: 45, E: 22 }; });
+      document.getElementById("btnAntinodal0").addEventListener("click", () => { impCupStrike = { ang: 0, E: 22 }; });
+      document.getElementById("btnJosSpike").addEventListener("click", () => { impJosMismatch += 2.0; });
+      document.getElementById("btnJosLock1").addEventListener("click", () => { Object.assign(cfg, { I_dc: 12, I_rf: 12, RF_freq: 10, ringMode: "VEGVISIR", cplC: true }); syncAllUI(); });
+
+      document.getElementById("btnPluckerFault").addEventListener("click", () => { faultPlucker = true; });
+      document.getElementById("btnSignFault").addEventListener("click", () => { faultSign = true; });
+
+      // Transport Controls
+      const btnRun = document.getElementById("btnRunPause");
+      btnRun.addEventListener("click", () => { running = !running; btnRun.textContent = running ? "⏸ Pause" : "▶ Run"; });
+      document.getElementById("btnStep").addEventListener("click", () => { running = false; btnRun.textContent = "▶ Run"; stepEngine(cfg, st, false); renderDOM(); });
+      document.getElementById("btnReset").addEventListener("click", () => { st = createFreshState(); straceLogs = []; logSys("SMITH", 1, `boot(gASM_tri_regime_v4, M=60)`, `= 0 (READY)`, "st-ok"); renderDOM(); });
+      function clearFault() { st.halted = false; st.haltReason = ""; st.pluckerRes = 0; st.holdRefOk = true; logSys("FAULTS", 1, `ioctl(CLEAR_HALT_RED)`, `= 0 (RESUMED)`, "st-ok"); renderDOM(); }
+      document.getElementById("btnClearFault").addEventListener("click", clearFault);
+      document.getElementById("btnBannerClear").addEventListener("click", clearFault);
+
+      // Sweeps & Exports
+      document.querySelectorAll("[data-sweep]").forEach(b => b.addEventListener("click", () => runBulkSweep(b.dataset.sweep)));
+      function dlFile(txt, name, mime) {
+        const blob = new Blob([txt], { type: mime }), url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      }
+      document.getElementById("btnExportCSV").addEventListener("click", () => {
+        if (!lastSweepRows.length) { showToast("Run a sweep first"); return; }
+        const keys = Object.keys(lastSweepRows[0]);
+        dlFile([keys.join(","), ...lastSweepRows.map(r => keys.map(k => r[k]).join(","))].join("\n"), "gasm_tri_regime_v4.csv", "text/csv");
+        showToast("Exported CSV");
+      });
+      document.getElementById("btnExportJSON").addEventListener("click", () => {
+        dlFile(JSON.stringify({ timestamp: new Date().toISOString(), cfg, sweep: lastSweepRows, strace: straceLogs.slice(0, 60) }, null, 2), "gasm_tri_regime_v4.json", "application/json");
+        showToast("Exported JSON");
+      });
+
+      // Stimulus Streamer
+      function genSampleStim() {
+        const rows = ["T_jitter,X_gap,nodal_strike,ring_mode"];
+        for (let i = 0; i < 20; i++) rows.push(`${i < 10 ? 4 : 22},${(1.2 + i * 0.1).toFixed(1)},${i % 3 === 0 ? 20 : 0},${i < 14 ? "VEGVISIR" : "BYPASS"}`);
+        document.getElementById("stimText").value = rows.join("\n");
+      }
+      document.getElementById("btnGenStim").addEventListener("click", genSampleStim);
+      document.getElementById("fileStim").addEventListener("change", e => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = ev => { document.getElementById("stimText").value = ev.target.result; showToast(`Loaded ${f.name}`); };
+        r.readAsText(f);
+      });
+      document.getElementById("btnStreamLive").addEventListener("click", () => {
+        const raw = document.getElementById("stimText").value.trim(); if (!raw) return;
+        try {
+          if (raw.startsWith("[")) stimQueue = JSON.parse(raw);
+          else {
+            const lines = raw.split(/\r?\n/).filter(Boolean);
+            const start = isNaN(Number(lines[0].split(",")[0])) ? 1 : 0;
+            stimQueue = lines.slice(start).map(l => {
+              const p = l.split(",");
+              return { T_jitter: Number(p[0]), X_gap: Number(p[1]), nodal_strike: Number(p[2]), ring_mode: (p[3] || "VEGVISIR").trim() };
+            });
+          }
+          document.getElementById("stimStatusTag").textContent = `STREAMING (${stimQueue.length})`;
+          showToast(`Streaming ${stimQueue.length} ticks`);
+        } catch (_) { showToast("Invalid CSV/JSON"); }
+      });
+
+      // Strace Console Controls
+      document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
+        straceFilter = b.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("active-pill", x === b));
+        renderDOM();
+      }));
+      document.getElementById("btnStraceFreeze").addEventListener("click", e => { straceFrozen = !straceFrozen; e.target.textContent = straceFrozen ? "Resume Log" : "Freeze Log"; });
+      document.getElementById("btnStraceClear").addEventListener("click", () => { straceLogs = []; renderDOM(); });
+      document.getElementById("btnStraceCopy").addEventListener("click", () => {
+        const txt = straceLogs.map(l => `[pid ${String(l.pid).padStart(3, "0")}] ${l.call} ${l.ret}`).join("\n");
+        const ta = document.createElement("textarea"); ta.value = txt || "# empty"; ta.style.position = "fixed"; ta.style.left = "-9999px";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); showToast("Copied strace log"); } catch (_) { showToast("Copy failed"); }
+        document.body.removeChild(ta);
+      });
+      document.getElementById("btnStraceToggle").addEventListener("click", e => {
+        const c = document.getElementById("straceConsole");
+        const col = c.classList.toggle("collapsed");
+        e.target.textContent = col ? "Expand" : "Collapse";
+      });
+
+      /* =======================================================================
+         8. MAIN ANIMATION LOOP
+         ======================================================================= */
+      let lastTs = 0;
+      const TICK_MS = 95;
+
+      function loop(ts) {
+        if (running && !st.halted && (ts - lastTs >= TICK_MS)) {
+          lastTs = ts;
+          stepEngine(cfg, st, false);
+          renderDOM();
+        }
+        if (activeTab === "t1") { drawSmith(); drawLoom(); }
+        else if (activeTab === "t2") { drawCuprate(); }
+        else if (activeTab === "t3") { drawJosephson(); }
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("resize", () => { if (activeTab === "t4") drawSweepPlot(); });
+
+      window.onload = function () {
+        st = createFreshState();
+        genSampleStim();
+        syncAllUI();
+        logSys("SMITH", 1, `boot(gASM_tri_regime_v4, M=60, Gr24=0)`, `= 0 (ALL 3 REGIMES COUPLED)`, "st-ok");
+        renderDOM();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
