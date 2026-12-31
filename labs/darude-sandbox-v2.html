@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DarudeSandbox // [i|d] Write-Commit + Harmonic Holonomy &amp; Loom Audit Lab v2</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS — TACTICAL OSCILLOSCOPE / TERMINAL THEME
+       ========================================================================= */
+    :root {
+      --bg-base: #070a0f;
+      --bg-panel: #0d131d;
+      --bg-panel-alt: #121b29;
+      --bg-input: #080c13;
+      --border: #1e293b;
+      --border-bright: #334155;
+
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --emerald: #10b981;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --rose: #f43f5e;
+      --white: #f8fafc;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --font-mono: ui-monospace, "Cascadia Code", "Fira Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.4;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        linear-gradient(to right, rgba(6, 182, 212, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(6, 182, 212, 0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* =========================================================================
+       LAYOUT & RESPONSIVE GRIDS
+       ========================================================================= */
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 980px) {
+      .app-shell {
+        padding: 14px 18px 28px;
+      }
+      .grid-2col {
+        grid-template-columns: 1fr 1fr;
+      }
+      .grid-2col-wide-left {
+        grid-template-columns: 1.15fr 1fr;
+      }
+    }
+
+    /* Visualizer Focus Mode (hides secondary panels for clean mobile live use) */
+    body.focus-mode .hide-in-focus {
+      display: none !important;
+    }
+    body.focus-mode .focus-expand {
+      grid-column: 1 / -1;
+    }
+    body.focus-mode .canvas-wrap-main {
+      height: 360px;
+    }
+
+    /* =========================================================================
+       TOPBAR
+       ========================================================================= */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 13px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      padding: 3px 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: var(--emerald);
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .brand-title span {
+      color: var(--cyan);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+    .status-dot.paused { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .status-dot.halted { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
+
+    /* =========================================================================
+       BUTTONS, INPUTS & SLIDERS
+       ========================================================================= */
+    .btn {
+      background: var(--bg-panel-alt);
+      color: var(--text-primary);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm { padding: 5px 8px; font-size: 10.5px; }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: var(--emerald);
+    }
+    .btn-emerald:hover, .btn-emerald.active {
+      background: rgba(16, 185, 129, 0.26);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-cyan {
+      background: rgba(6, 182, 212, 0.14);
+      border-color: rgba(6, 182, 212, 0.55);
+      color: var(--cyan);
+    }
+    .btn-cyan:hover, .btn-cyan.active {
+      background: rgba(6, 182, 212, 0.26);
+      border-color: var(--cyan);
+      color: #67e8f9;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.28);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--amber);
+    }
+    .btn-amber:hover, .btn-amber.active {
+      background: rgba(245, 158, 11, 0.26);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    .btn-violet {
+      background: rgba(168, 85, 247, 0.14);
+      border-color: rgba(168, 85, 247, 0.55);
+      color: var(--violet);
+    }
+    .btn-violet:hover, .btn-violet.active {
+      background: rgba(168, 85, 247, 0.26);
+      border-color: var(--violet);
+      color: #d8b4fe;
+    }
+
+    .btn-rose {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: var(--rose);
+    }
+    .btn-rose:hover, .btn-rose.active {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: var(--rose);
+      color: #fda4af;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-tap {
+      padding: 13px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex: 1;
+      min-height: 48px;
+    }
+
+    .num-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 7px;
+      width: 78px;
+      text-align: center;
+      outline: none;
+    }
+    .num-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-bright);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--emerald);
+      border: 2px solid var(--bg-base);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+      cursor: pointer;
+    }
+    input[type="range"].slider-violet::-webkit-slider-thumb {
+      background: var(--violet);
+      box-shadow: 0 0 8px rgba(168, 85, 247, 0.7);
+    }
+    input[type="range"].slider-cyan::-webkit-slider-thumb {
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.7);
+    }
+
+    /* =========================================================================
+       READOUT TILES, CHIPS & BANNERS
+       ========================================================================= */
+    .row-flex {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 560px) {
+      .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .model-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 520px) {
+      .model-selector { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .model-btn {
+      padding: 7px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      transition: all 0.14s ease;
+    }
+    .model-btn small { font-size: 9px; color: var(--text-muted); font-weight: 400; }
+    .model-btn.active-l2 { border-color: var(--emerald); background: rgba(16, 185, 129, 0.13); color: var(--emerald); }
+    .model-btn.active-l1 { border-color: var(--cyan); background: rgba(6, 182, 212, 0.13); color: var(--cyan); }
+    .model-btn.active-echo { border-color: var(--amber); background: rgba(245, 158, 11, 0.13); color: var(--amber); }
+    .model-btn.active-lp { border-color: var(--violet); background: rgba(168, 85, 247, 0.13); color: var(--violet); }
+
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 5px;
+    }
+
+    .chip-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .chip {
+      background: var(--bg-input);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-sm);
+      padding: 6px 5px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: all 0.14s ease;
+    }
+    .chip small { font-size: 9px; color: var(--text-muted); font-weight: 400; }
+    .chip:hover { border-color: var(--cyan); color: var(--cyan); }
+    .chip.active { background: rgba(16, 185, 129, 0.16); border-color: var(--emerald); color: var(--emerald); }
+    .chip.active-amber { background: rgba(245, 158, 11, 0.18); border-color: var(--amber); color: var(--amber); }
+    .chip.active-violet { background: rgba(168, 85, 247, 0.18); border-color: var(--violet); color: var(--violet); }
+
+    .badge-inline {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .status-banner {
+      font-size: 10.5px;
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--emerald);
+    }
+    .status-banner.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+    .status-banner.alert {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.65);
+      color: #fda4af;
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       CANVASES
+       ========================================================================= */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 295px;
+      background: #04070c;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .graph-canvas {
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* =========================================================================
+       AUDIT STRIP & SUB-PANELS
+       ========================================================================= */
+    .sub-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .c-emerald { color: var(--emerald); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
+    .c-violet { color: var(--violet); }
+    .c-rose { color: var(--rose); }
+    .c-muted { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =======================================================================
+         TOP HEADER BAR
+         ======================================================================= -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">DarudeSandbox$:</span>
+        <div class="brand-title">[i|d] Write-Commit <span>+ Harmonic Holonomy &amp; Loom Audit v2</span></div>
+      </div>
+      <div class="topbar-controls">
+        <span class="status-pill">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">RUNNING</span>
+        </span>
+        <button id="focusModeBtn" class="btn btn-sm btn-cyan">👁 VISUALIZER FOCUS</button>
+        <button id="playPauseBtn" class="btn btn-sm btn-emerald">⏸ PAUSE</button>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         FAIL-CLOSED HALT BANNER (HIDDEN UNLESS p12=0 HALT TRIGGERED)
+         ======================================================================= -->
+    <div id="haltBanner" class="status-banner alert" style="display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <span id="haltBannerText">HALTED: p12 = 0 COLLINEAR ZERO-PIVOT — NO ZERO-COERCION</span>
+      <button id="clearHaltBtn" class="btn btn-sm btn-emerald">↺ CLEAR HALT / RECOVER</button>
+    </div>
+
+    <!-- =======================================================================
+         MODULE 1: FIXED-BUDGET WRITE-COMMIT CONTROLS
+         ======================================================================= -->
+    <section class="card hide-in-focus">
+      <div class="card-header">
+        <span class="card-title">1. Fixed-Budget Write-Commit Engine &amp; Geometry</span>
+        <span id="lockModeIndicator" class="badge-inline">MODE: FREE SCRUB</span>
+      </div>
+
+      <div class="model-selector">
+        <button class="model-btn active-l2" data-model="l2">
+          <span>L2 ORTHOGONAL</span>
+          <small>w = √(1 − v²) • exact γ</small>
+        </button>
+        <button class="model-btn" data-model="l1">
+          <span>L1 LINEAR PIPE</span>
+          <small>w = 1 − v • linear slice</small>
+        </button>
+        <button class="model-btn" data-model="echo">
+          <span>1D ECHO (γ²)</span>
+          <small>w = 1 − v² • round-trip</small>
+        </button>
+        <button class="model-btn" data-model="lp">
+          <span>CUSTOM Lp</span>
+          <small>vᵖ + wᵖ = 1 • morphable</small>
+        </button>
+      </div>
+
+      <!-- v/c Scrubber + Fine Steppers -->
+      <div class="row-flex">
+        <button id="vMinusBtn" class="btn btn-sm">−0.001</button>
+        <div style="flex: 1; min-width: 150px;">
+          <input id="vSlider" type="range" min="0" max="0.999" step="0.001" value="0.745" aria-label="Forwarding speed v over c" />
+        </div>
+        <button id="vPlusBtn" class="btn btn-sm">+0.001</button>
+        <span id="vSliderVal" class="badge-inline c-cyan" style="min-width: 68px; text-align: center;">0.745 c</span>
+      </div>
+
+      <!-- Custom Lp Slider -->
+      <div class="row-flex" style="justify-content: space-between;">
+        <span class="c-violet" style="font-size: 10.5px; font-weight: 700;">Lp Norm Exponent (p):</span>
+        <div style="flex: 1; max-width: 380px;">
+          <input id="lpSlider" class="slider-violet" type="range" min="1.00" max="4.00" step="0.05" value="2.00" aria-label="Custom Lp exponent" />
+        </div>
+        <span id="lpReadout" class="c-violet" style="font-weight: 700; min-width: 56px; text-align: right;">p = 2.00</span>
+      </div>
+
+      <!-- Live Telemetry Readout -->
+      <div class="telemetry-strip">
+        <div class="metric-box">
+          <span class="metric-label">Write Budget (w)</span>
+          <span id="readoutW" class="metric-val c-emerald">0.6671</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Recursion Tax (T)</span>
+          <span id="readoutTax" class="metric-val">1.499x</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Lorentz γ Ref</span>
+          <span id="readoutGamma" class="metric-val c-muted">1.499x</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">% Dev vs γ</span>
+          <span id="readoutDev" class="metric-val c-emerald">0.00%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         DUAL CANVASES: COMMIT RING VISUALIZER + RECURSION TAX CURVE
+         ======================================================================= -->
+    <section class="grid-2col grid-2col-wide-left">
+      <!-- Canvas 2: Live [i|d] Budget Ring & Commit Visualizer -->
+      <div class="card focus-expand">
+        <div class="card-header">
+          <span class="card-title">Canvas 2 // Live [i|d] Budget Ring, Commit &amp; Holonomy Helix</span>
+          <div class="row-flex" style="gap: 5px;">
+            <span id="commitRateBadge" class="badge-inline c-emerald">136.0 BPM</span>
+            <span id="seamBadge" class="badge-inline" style="display:none;">SEAM TAX PAID</span>
+          </div>
+        </div>
+        <div class="canvas-wrap canvas-wrap-main">
+          <canvas id="engineCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Canvas 1: Scaling Recursion Tax Curve -->
+      <div class="card hide-in-focus">
+        <div class="card-header">
+          <span class="card-title">Canvas 1 // Scaling Recursion Tax T(v/c)</span>
+          <div class="row-flex" style="gap: 5px;">
+            <span id="graphDevBadge" class="badge-inline c-emerald">Δγ: 0.00%</span>
+            <button id="scaleToggleBtn" class="btn btn-sm btn-cyan">Y: LINEAR</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="graphCanvas" class="graph-canvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 2 (BPM LOCK) + MODULE 3 (HARMONIC HOLONOMY & HOLD REF)
+         ======================================================================= -->
+    <section class="grid-2col">
+      <!-- MODULE 2: TRUE WALL-CLOCK BPM / TAP-TEMPO LOCK -->
+      <div class="card focus-expand">
+        <div class="card-header">
+          <span class="card-title">2. True Wall-Clock BPM / Tap-Tempo Lock</span>
+          <span id="bpmTargetBadge" class="badge-inline c-cyan">TARGET: 136.0 BPM</span>
+        </div>
+
+        <div class="row-flex">
+          <button id="tapTempoBtn" class="btn btn-cyan btn-tap">
+            👆 TAP TEMPO <span id="tapCountBadge" style="opacity:0.85;">(0)</span>
+          </button>
+          <button id="syncZeroBtn" class="btn btn-emerald btn-tap">
+            ⚡ SYNC 0 (DOWNBEAT)
+          </button>
+        </div>
+
+        <div class="row-flex">
+          <label for="bpmInput" class="c-muted" style="font-size: 10.5px;">TRACK BPM:</label>
+          <input id="bpmInput" class="num-input" type="number" min="40" max="240" step="0.1" value="136.0" />
+          <div style="flex: 1; min-width: 110px;">
+            <input id="bpmSlider" class="slider-cyan" type="range" min="40" max="240" step="0.5" value="136" />
+          </div>
+        </div>
+
+        <div>
+          <div class="metric-label" style="margin-bottom: 4px;">Subdivision Selector</div>
+          <div class="chip-grid-3" id="subdivisionGrid">
+            <button class="chip" data-sub="0.25">1/1<small>Whole</small></button>
+            <button class="chip" data-sub="0.5">1/2<small>Half</small></button>
+            <button class="chip active" data-sub="1">1/4<small>Beat</small></button>
+            <button class="chip" data-sub="2">1/8<small>Eighth</small></button>
+            <button class="chip" data-sub="3">1/4T<small>Triplet</small></button>
+            <button class="chip" data-sub="1.5">3:2<small>Poly</small></button>
+          </div>
+        </div>
+
+        <div class="row-flex" style="justify-content: space-between;">
+          <div class="row-flex">
+            <label for="r0Input" class="c-muted" style="font-size: 10.5px;">BASE R₀:</label>
+            <input id="r0Input" class="num-input" type="number" min="40" max="2000" step="1" value="272" />
+            <button id="autoR0Btn" class="btn btn-sm active">AUTO</button>
+          </div>
+          <button id="lockBpmBtn" class="btn btn-emerald">🔓 LOCK BPM → v/c</button>
+        </div>
+
+        <div id="bpmStatusBanner" class="status-banner">
+          Ready: Tap tempo or press LOCK BPM → v/c to land commits dead-on the beat.
+        </div>
+      </div>
+
+      <!-- MODULE 3: HARMONIC ADJUSTMENT + PAYMENT POLICIES + HOLD REF -->
+      <div class="card hide-in-focus">
+        <div class="card-header">
+          <span class="card-title">3. Harmonic Adjustment + Active Payment Policies + Hold Ref</span>
+          <span id="harmonicSummaryBadge" class="badge-inline c-violet">3:2 • 0.0¢</span>
+        </div>
+
+        <!-- Base f0 + Presets -->
+        <div class="row-flex">
+          <label for="f0Input" class="c-muted" style="font-size: 10.5px;">ROOT f₀ (Hz):</label>
+          <input id="f0Input" class="num-input" type="number" min="20" max="4000" step="0.1" value="440.0" />
+          <div class="row-flex" style="gap: 4px;">
+            <button class="btn btn-sm root-preset" data-f0="110">110</button>
+            <button class="btn btn-sm root-preset" data-f0="220">220</button>
+            <button class="btn btn-sm root-preset" data-f0="432">432</button>
+            <button class="btn btn-sm root-preset" data-f0="440">440</button>
+          </div>
+        </div>
+
+        <!-- 12 Harmonic Intervals -->
+        <div class="chip-grid" id="intervalGrid">
+          <button class="chip" data-ratio="1">1:1<small>Uni</small></button>
+          <button class="chip" data-ratio="1.125">9:8<small>M2</small></button>
+          <button class="chip" data-ratio="1.2">6:5<small>m3</small></button>
+          <button class="chip" data-ratio="1.25">5:4<small>M3</small></button>
+          <button class="chip" data-ratio="1.3333333333">4:3<small>P4</small></button>
+          <button class="chip" data-ratio="1.4142135624">√2:1<small>Tri</small></button>
+          <button class="chip" data-ratio="1.5">3:2<small>P5</small></button>
+          <button class="chip" data-ratio="1.6">8:5<small>m6</small></button>
+          <button class="chip" data-ratio="1.6666666667">5:3<small>M6</small></button>
+          <button class="chip" data-ratio="1.6180339887">φ:1<small>Gold</small></button>
+          <button class="chip" data-ratio="1.875">15:8<small>M7</small></button>
+          <button class="chip" data-ratio="2">2:1<small>Oct</small></button>
+        </div>
+
+        <!-- Custom Ratio N:D -->
+        <div class="row-flex">
+          <span class="c-muted" style="font-size: 10.5px;">CUSTOM N:D</span>
+          <input id="customN" class="num-input" style="width: 60px;" type="number" min="1" max="999999" value="81" />
+          <strong>:</strong>
+          <input id="customD" class="num-input" style="width: 60px;" type="number" min="1" max="999999" value="80" />
+          <button id="lockCustomRatioBtn" class="btn btn-sm btn-violet">LOCK RATIO → v/c</button>
+        </div>
+
+        <!-- Live Harmonic Readouts + Snaps -->
+        <div class="telemetry-strip">
+          <div class="metric-box">
+            <span class="metric-label">Taxed (f₀·T)</span>
+            <span id="readoutFreqTax" class="metric-val c-cyan" style="font-size: 12.5px;">659.6 Hz</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Dilated (f₀·w)</span>
+            <span id="readoutFreqWrite" class="metric-val c-emerald" style="font-size: 12.5px;">293.5 Hz</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Nearest Just</span>
+            <span id="readoutJust" class="metric-val c-violet" style="font-size: 12px;">3:2 (+0.0¢)</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">12-TET Note</span>
+            <span id="readoutTet" class="metric-val c-amber" style="font-size: 12px;">E5 (+2.0¢)</span>
+          </div>
+        </div>
+        <div class="row-flex">
+          <button id="snapJustBtn" class="btn btn-sm btn-violet" style="flex: 1;">🧲 SNAP JUST</button>
+          <button id="snapTetBtn" class="btn btn-sm btn-amber" style="flex: 1;">🎹 SNAP 12-TET</button>
+        </div>
+
+        <!-- ACTIVE PAYMENT-POLICY SWITCHER + COMMA + FLAT CONTROL -->
+        <div class="sub-box">
+          <div class="row-flex" style="justify-content: space-between;">
+            <span class="metric-label" style="color: var(--text-secondary);">Active Holonomy Loop &amp; Payment Policy</span>
+            <span id="loopStepBadge" class="badge-inline c-cyan">STEP 0/5 • LOOP 0</span>
+          </div>
+
+          <!-- Comma Selector -->
+          <div class="chip-grid-3" id="commaGrid">
+            <button class="chip active-violet" data-comma="syntonic">Syntonic<small>81:80 (+21.51¢)</small></button>
+            <button class="chip" data-comma="pythagorean">Pythagorean<small>12-step (+23.46¢)</small></button>
+            <button class="chip" data-comma="diesis">Diesis<small>128:125 (+41.06¢)</small></button>
+          </div>
+
+          <!-- 3 Payment Policies -->
+          <div class="chip-grid-3" id="policyGrid">
+            <button class="chip active" data-policy="drift">Pay in Drift<small>Open Helix</small></button>
+            <button class="chip" data-policy="seam">Pay at Seam<small>Wolf Beat</small></button>
+            <button class="chip" data-policy="installments">Installments<small>12-TET Torus</small></button>
+          </div>
+
+          <!-- Loop Controls + Flat-Surface Control -->
+          <div class="row-flex">
+            <button id="stepLoopBtn" class="btn btn-sm btn-cyan">⏭ STEP</button>
+            <button id="autoStepBtn" class="btn btn-sm btn-emerald active">🔄 AUTO-STEP: ON</button>
+            <button id="resetLoopBtn" class="btn btn-sm">↺ RESET</button>
+            <button id="flatControlBtn" class="btn btn-sm" style="margin-left: auto;">📏 FLAT CONTROL: OFF</button>
+          </div>
+
+          <div id="holonomyPathBanner" class="status-banner">
+            Path: C → G → D → A → E → C | Net Drift: +0.00¢ | Per-Step Tax: 0.00¢
+          </div>
+        </div>
+
+        <!-- HOLD REF (OUT-OF-BAND WITNESS ANCHOR) + OPTIONAL WEB AUDIO -->
+        <div class="sub-box">
+          <div class="row-flex" style="justify-content: space-between;">
+            <span class="metric-label" style="color: var(--text-secondary);">Out-of-Band Witness Anchor &amp; Web Audio</span>
+            <span id="refStatusBadge" class="badge-inline c-amber">REF: UNARMED</span>
+          </div>
+
+          <div class="row-flex">
+            <button id="holdRefBtn" class="btn btn-sm btn-emerald" style="flex: 1;">📌 ARM HOLD REF</button>
+            <button id="audioModeBtn" class="btn btn-sm" style="flex: 1;">🔇 AUDIO: OFF</button>
+            <div class="row-flex" style="width: 92px; gap: 4px;">
+              <span class="c-muted" style="font-size: 9.5px;">VOL</span>
+              <input id="volSlider" type="range" min="0" max="0.35" step="0.01" value="0.12" aria-label="Audio volume" />
+            </div>
+          </div>
+
+          <div class="telemetry-strip" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="metric-box">
+              <span class="metric-label">Δ Cents vs REF</span>
+              <span id="refDeltaCents" class="metric-val c-muted" style="font-size: 12px;">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Δ Hz vs REF</span>
+              <span id="refDeltaHz" class="metric-val c-muted" style="font-size: 12px;">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Sign Status</span>
+              <span id="refSignStatus" class="metric-val c-muted" style="font-size: 12px;">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 4: COMPACT LOOM AUDIT STRIP (2-PORT HOPF + FAULT: FLIP + p12=0)
+         ======================================================================= -->
+    <section class="card hide-in-focus">
+      <div class="card-header">
+        <span class="card-title">4. Compact Loom Audit Strip // 2-Port Hopf Conservation + Fault: Flip + p12=0 Guard</span>
+        <div class="row-flex" style="gap: 6px;">
+          <button id="faultFlipBtn" class="btn btn-sm btn-rose">⚡ FAULT: FLIP (OFF)</button>
+          <button id="testHaltBtn" class="btn btn-sm btn-amber">🛑 TEST p12=0 HALT</button>
+        </div>
+      </div>
+
+      <div class="audit-grid">
+        <!-- 2-Port Hopf Vector & Dark-Port Identity -->
+        <div class="sub-box">
+          <span class="metric-label">2-Port Hopf Vector H = (H1, H2, H3)</span>
+          <div id="hopfVectorReadout" class="c-cyan" style="font-size: 11.5px; font-weight: 700;">
+            H = (+0.994, +0.000, +0.110)
+          </div>
+          <div class="row-flex" style="justify-content: space-between; font-size: 11px;">
+            <span class="c-muted">‖H‖² vs P²:</span>
+            <span id="hopfIdentityReadout" class="c-emerald" style="font-weight: 700;">1.000000 vs 1.000000 (Δ 0.00e+0)</span>
+          </div>
+          <div class="row-flex" style="justify-content: space-between; font-size: 11px;">
+            <span class="c-muted">L2 Closure (v²+w²):</span>
+            <span id="l2ClosureReadout" class="c-emerald" style="font-weight: 700;">1.000000 (defect 0.000000)</span>
+          </div>
+        </div>
+
+        <!-- Passive Ledger Laundering Audit: Local Quadric vs External Hold Ref -->
+        <div class="sub-box">
+          <span class="metric-label">Passive Ledger Laundering Audit</span>
+          <div id="localQuadricBadge" class="status-banner" style="padding: 5px 8px;">
+            LOCAL QUADRIC CHECK: PASS (GREEN) — ‖H‖² == P²
+          </div>
+          <div id="witnessAuditBadge" class="status-banner warn" style="padding: 5px 8px;">
+            EXTERNAL HOLD REF: UNARMED (ARM TO AUDIT SIGN)
+          </div>
+        </div>
+
+        <!-- Plucker Cross-Minor p12 = v * w Fail-Closed Guard -->
+        <div class="sub-box">
+          <span class="metric-label">Plücker Cross-Minor p12 = v · w Guard</span>
+          <div class="row-flex" style="justify-content: space-between; font-size: 12px;">
+            <span class="c-muted">Live p12:</span>
+            <span id="p12Readout" class="c-emerald" style="font-weight: 700;">0.496990</span>
+          </div>
+          <div id="p12StatusBanner" class="status-banner" style="padding: 5px 8px;">
+            GUARD: NOMINAL (NON-COLLINEAR)
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * DarudeSandbox // [i|d] Write-Commit + Harmonic Holonomy & Loom Audit v2
+     * Zero-Dependency Vanilla JS + Canvas 2D + Web Audio API
+     * =========================================================================
+     */
+    (function () {
+      "use strict";
+
+      // -----------------------------------------------------------------------
+      // 1. CONSTANTS & PURE MATH MODELS
+      // -----------------------------------------------------------------------
+      const COLORS = {
+        l2: "#10b981",
+        l1: "#06b6d4",
+        echo: "#f59e0b",
+        lp: "#a855f7",
+        rose: "#f43f5e",
+        ref: "#f8fafc",
+        grid: "rgba(148, 163, 184, 0.12)",
+        axis: "rgba(148, 163, 184, 0.45)",
+        text: "#94a3b8",
+        textBright: "#e2e8f0"
+      };
+
+      const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+      const COMMAS = {
+        syntonic: {
+          name: "Syntonic",
+          ratio: 81 / 80,
+          cents: 1200 * Math.log2(81 / 80),
+          steps: 5,
+          labels: ["C", "G", "D", "A", "E", "C"]
+        },
+        pythagorean: {
+          name: "Pythagorean",
+          ratio: 531441 / 524288,
+          cents: 1200 * Math.log2(531441 / 524288),
+          steps: 12,
+          labels: ["C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#", "F", "C"]
+        },
+        diesis: {
+          name: "Diesis",
+          ratio: 128 / 125,
+          cents: 1200 * Math.log2(128 / 125),
+          steps: 3,
+          labels: ["C", "E", "G#", "C"]
+        }
+      };
+
+      const FLAT_PATH = {
+        steps: 4,
+        labels: ["C", "G", "D", "G", "C"]
+      };
+
+      // Precompute Just Intonation table (denominator <= 16)
+      const JUST_RATIOS = [];
+      (function buildJust() {
+        const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+        const seen = new Set();
+        for (let d = 1; d <= 16; d++) {
+          for (let n = d; n <= d * 16; n++) {
+            if (gcd(n, d) !== 1) continue;
+            const label = `${n}:${d}`;
+            if (!seen.has(label)) {
+              seen.add(label);
+              JUST_RATIOS.push({ n, d, ratio: n / d, label });
+            }
+          }
+        }
+        JUST_RATIOS.sort((a, b) => a.ratio - b.ratio);
+      })();
+
+      function safeNum(val) {
+        const n = Number(val);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function clampV(v) {
+        if (!Number.isFinite(v)) return null;
+        return Math.max(0, Math.min(0.999, v));
+      }
+
+      function computeW(model, v, p) {
+        const vc = Math.max(0, Math.min(0.999, v));
+        if (model === "l2") return Math.sqrt(Math.max(1e-12, 1 - vc * vc));
+        if (model === "l1") return Math.max(1e-6, 1 - vc);
+        if (model === "echo") return Math.max(1e-6, 1 - vc * vc);
+        const pSafe = Math.max(1.0, Math.min(4.0, p));
+        return Math.max(1e-6, Math.pow(Math.max(1e-12, 1 - Math.pow(vc, pSafe)), 1 / pSafe));
+      }
+
+      function computeTax(model, v, p) {
+        return 1 / computeW(model, v, p);
+      }
+
+      function solveVFromW(model, w, p) {
+        const wc = Math.max(1e-4, Math.min(1.0, w));
+        let v = 0;
+        if (model === "l2") v = Math.sqrt(Math.max(0, 1 - wc * wc));
+        else if (model === "l1") v = Math.max(0, 1 - wc);
+        else if (model === "echo") v = Math.sqrt(Math.max(0, 1 - wc));
+        else {
+          const pSafe = Math.max(1.0, Math.min(4.0, p));
+          v = Math.pow(Math.max(0, 1 - Math.pow(wc, pSafe)), 1 / pSafe);
+        }
+        return Math.max(0, Math.min(0.999, v));
+      }
+
+      function lorentzGamma(v) {
+        const vc = Math.max(0, Math.min(0.999, v));
+        return 1 / Math.sqrt(Math.max(1e-12, 1 - vc * vc));
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. APPLICATION STATE
+      // -----------------------------------------------------------------------
+      const state = {
+        model: "l2",
+        v: 0.745,
+        p: 2.00,
+        logScale: false,
+        isPlaying: true,
+        focusMode: false,
+
+        // BPM / Tap-Tempo
+        trackBpm: 136.0,
+        subdivision: 1.0,
+        r0Bpm: 272.0,
+        autoR0: true,
+        bpmLocked: false,
+        tapTimes: [],
+
+        // Harmonic & Holonomy Loop
+        f0: 440.0,
+        commaKey: "syntonic",
+        policy: "drift",       // 'drift' | 'seam' | 'installments'
+        flatControl: false,
+        autoStep: true,
+        loopStep: 0,
+        completedLoops: 0,
+        accumulatedCents: 0,
+        lastStepCents: 0,
+        seamHitTimer: 0,       // > 0 flashes Wolf Seam warning
+        nearestJust: { label: "3:2", ratio: 1.5, cents: 0 },
+        nearestTet: { note: "E5", cents: 0, targetTax: 1.4983 },
+
+        // Out-of-Band Witness Anchor (HOLD REF)
+        holdRef: null,         // { f_ref, v_ref, w_ref, orientation_ref: +1, step_phase_ref }
+
+        // Web Audio Synth
+        audioMode: "off",      // 'off' | 'live' | 'ab'
+        audioVol: 0.12,
+
+        // Loom Audit Strip
+        faultFlip: false,      // Injects sign = -1 orientation inversion
+        halted: false,
+        haltReason: "",
+        phiA: 0,
+        phiB: 0,
+
+        // Live Commit Engine
+        writeBuffer: 0,
+        commitCount: 0,
+        flashAlpha: 0,
+        flashColor: COLORS.l2,
+        spilloverHistory: [],
+        lastFrameTs: 0,
+        rafId: null
+      };
+
+      // -----------------------------------------------------------------------
+      // 3. OPTIONAL WEB AUDIO SYNTH (CREATED STRICTLY ON USER CLICK)
+      // -----------------------------------------------------------------------
+      let audioCtx = null;
+      let oscLive = null;
+      let oscRef = null;
+      let gainLive = null;
+      let gainRef = null;
+      let masterGain = null;
+
+      function ensureAudioNodes() {
+        if (audioCtx) return true;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0001;
+        masterGain.connect(audioCtx.destination);
+
+        oscLive = audioCtx.createOscillator();
+        oscLive.type = "triangle";
+        gainLive = audioCtx.createGain();
+        gainLive.gain.value = 0.0001;
+        oscLive.connect(gainLive);
+        gainLive.connect(masterGain);
+        oscLive.start();
+
+        oscRef = audioCtx.createOscillator();
+        oscRef.type = "sine";
+        gainRef = audioCtx.createGain();
+        gainRef.gain.value = 0.0001;
+        oscRef.connect(gainRef);
+        gainRef.connect(masterGain);
+        oscRef.start();
+        return true;
+      }
+
+      function getLiveOutputFreq() {
+        const w = computeW(state.model, state.v, state.p);
+        const tax = 1 / w;
+        const baseTaxed = state.f0 * tax;
+        // Apply live holonomy accumulated cents to the active output pitch
+        return baseTaxed * Math.pow(2, state.accumulatedCents / 1200);
+      }
+
+      function updateAudioSynth() {
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        if (state.audioMode === "off" || state.halted) {
+          masterGain.gain.setTargetAtTime(0.0001, now, 0.03);
+          return;
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const fLive = Math.max(40, Math.min(3500, getLiveOutputFreq()));
+        const fRef = state.holdRef ? state.holdRef.f_ref : state.f0 * computeTax(state.model, state.v, state.p);
+
+        oscLive.frequency.setTargetAtTime(fLive, now, 0.025);
+        oscRef.frequency.setTargetAtTime(Math.max(40, Math.min(3500, fRef)), now, 0.025);
+
+        masterGain.gain.setTargetAtTime(state.audioVol, now, 0.03);
+        gainLive.gain.setTargetAtTime(0.55, now, 0.03);
+        gainRef.gain.setTargetAtTime(state.audioMode === "ab" ? 0.55 : 0.0001, now, 0.03);
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. DOM REFERENCES
+      // -----------------------------------------------------------------------
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        statusDot: $("statusDot"),
+        statusText: $("statusText"),
+        focusModeBtn: $("focusModeBtn"),
+        playPauseBtn: $("playPauseBtn"),
+        haltBanner: $("haltBanner"),
+        haltBannerText: $("haltBannerText"),
+        clearHaltBtn: $("clearHaltBtn"),
+
+        lockModeIndicator: $("lockModeIndicator"),
+        vSlider: $("vSlider"),
+        vMinusBtn: $("vMinusBtn"),
+        vPlusBtn: $("vPlusBtn"),
+        vSliderVal: $("vSliderVal"),
+        lpSlider: $("lpSlider"),
+        lpReadout: $("lpReadout"),
+        readoutW: $("readoutW"),
+        readoutTax: $("readoutTax"),
+        readoutGamma: $("readoutGamma"),
+        readoutDev: $("readoutDev"),
+        commitRateBadge: $("commitRateBadge"),
+        seamBadge: $("seamBadge"),
+        graphDevBadge: $("graphDevBadge"),
+        scaleToggleBtn: $("scaleToggleBtn"),
+
+        // BPM
+        bpmTargetBadge: $("bpmTargetBadge"),
+        tapTempoBtn: $("tapTempoBtn"),
+        tapCountBadge: $("tapCountBadge"),
+        syncZeroBtn: $("syncZeroBtn"),
+        bpmInput: $("bpmInput"),
+        bpmSlider: $("bpmSlider"),
+        r0Input: $("r0Input"),
+        autoR0Btn: $("autoR0Btn"),
+        lockBpmBtn: $("lockBpmBtn"),
+        bpmStatusBanner: $("bpmStatusBanner"),
+
+        // Harmonic & Holonomy
+        harmonicSummaryBadge: $("harmonicSummaryBadge"),
+        f0Input: $("f0Input"),
+        customN: $("customN"),
+        customD: $("customD"),
+        lockCustomRatioBtn: $("lockCustomRatioBtn"),
+        readoutFreqTax: $("readoutFreqTax"),
+        readoutFreqWrite: $("readoutFreqWrite"),
+        readoutJust: $("readoutJust"),
+        readoutTet: $("readoutTet"),
+        snapJustBtn: $("snapJustBtn"),
+        snapTetBtn: $("snapTetBtn"),
+        loopStepBadge: $("loopStepBadge"),
+        stepLoopBtn: $("stepLoopBtn"),
+        autoStepBtn: $("autoStepBtn"),
+        resetLoopBtn: $("resetLoopBtn"),
+        flatControlBtn: $("flatControlBtn"),
+        holonomyPathBanner: $("holonomyPathBanner"),
+
+        // Witness & Audio
+        refStatusBadge: $("refStatusBadge"),
+        holdRefBtn: $("holdRefBtn"),
+        audioModeBtn: $("audioModeBtn"),
+        volSlider: $("volSlider"),
+        refDeltaCents: $("refDeltaCents"),
+        refDeltaHz: $("refDeltaHz"),
+        refSignStatus: $("refSignStatus"),
+
+        // Loom Audit Strip
+        faultFlipBtn: $("faultFlipBtn"),
+        testHaltBtn: $("testHaltBtn"),
+        hopfVectorReadout: $("hopfVectorReadout"),
+        hopfIdentityReadout: $("hopfIdentityReadout"),
+        l2ClosureReadout: $("l2ClosureReadout"),
+        localQuadricBadge: $("localQuadricBadge"),
+        witnessAuditBadge: $("witnessAuditBadge"),
+        p12Readout: $("p12Readout"),
+        p12StatusBanner: $("p12StatusBanner"),
+
+        graphCanvas: $("graphCanvas"),
+        engineCanvas: $("engineCanvas")
+      };
+
+      const graphCtx = els.graphCanvas.getContext("2d");
+      const engineCtx = els.engineCanvas.getContext("2d");
+
+      // -----------------------------------------------------------------------
+      // 5. FAIL-CLOSED p12=0 HALT GUARD
+      // -----------------------------------------------------------------------
+      function triggerHalt(reason) {
+        state.halted = true;
+        state.haltReason = reason;
+        els.haltBannerText.textContent = reason;
+        els.haltBanner.style.display = "flex";
+        els.statusDot.className = "status-dot halted";
+        els.statusText.textContent = "HALTED (p12=0)";
+        updateAudioSynth();
+        syncAllUI();
+      }
+
+      function clearHalt() {
+        state.halted = false;
+        state.haltReason = "";
+        els.haltBanner.style.display = "none";
+        // Recover away from exact collinear boundary if sitting on 0 or 0.999
+        if (state.v < 0.01 || state.v > 0.995) {
+          state.v = 0.745;
+        }
+        els.statusDot.className = state.isPlaying ? "status-dot" : "status-dot paused";
+        els.statusText.textContent = state.isPlaying ? "RUNNING" : "PAUSED";
+        syncAllUI();
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. HOLONOMY LOOP & PAYMENT-POLICY ENGINE
+      // -----------------------------------------------------------------------
+      function advanceHolonomyStep() {
+        const comma = COMMAS[state.commaKey];
+        const totalSteps = state.flatControl ? FLAT_PATH.steps : comma.steps;
+        state.loopStep++;
+
+        if (state.flatControl) {
+          // Flat-Surface Control: zero enclosed area => identically 0.00c net tax
+          state.lastStepCents = 0;
+          state.accumulatedCents = 0;
+          if (state.loopStep >= totalSteps) {
+            state.loopStep = 0;
+            state.completedLoops++;
+          }
+          return false;
+        }
+
+        let isSeamHit = false;
+        if (state.policy === "drift") {
+          // Pay in Drift (Open Helix): pure intervals accumulate full comma per loop
+          if (state.loopStep >= totalSteps) {
+            state.loopStep = 0;
+            state.completedLoops++;
+            state.lastStepCents = comma.cents;
+            state.accumulatedCents += comma.cents;
+          } else {
+            state.lastStepCents = 0;
+          }
+        } else if (state.policy === "seam") {
+          // Pay at the Seam (Wolf Beat): pure through cycle, dump full tax on closing step
+          if (state.loopStep >= totalSteps) {
+            state.loopStep = 0;
+            state.completedLoops++;
+            state.lastStepCents = -comma.cents;
+            state.accumulatedCents = 0; // Closed via Wolf Seam dump
+            state.seamHitTimer = 1.0;
+            isSeamHit = true;
+          } else {
+            state.lastStepCents = 0;
+            state.accumulatedCents = (state.loopStep / totalSteps) * comma.cents;
+          }
+        } else {
+          // Pay in Installments (12-TET Torus): spread -comma / N evenly per step
+          const perStep = -comma.cents / totalSteps;
+          state.lastStepCents = perStep;
+          if (state.loopStep >= totalSteps) {
+            state.loopStep = 0;
+            state.completedLoops++;
+          }
+          state.accumulatedCents = 0; // Closed cleanly at 0.00c net drift
+        }
+
+        return isSeamHit;
+      }
+
+      function resetHolonomyLoop() {
+        state.loopStep = 0;
+        state.completedLoops = 0;
+        state.accumulatedCents = 0;
+        state.lastStepCents = 0;
+        state.seamHitTimer = 0;
+        syncAllUI();
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. BPM LOCK & HARMONIC / LOOM UPDATES
+      // -----------------------------------------------------------------------
+      function getEffectiveTargetBpm() {
+        return Math.max(10, state.trackBpm * state.subdivision);
+      }
+
+      function computeAutoR0(targetBpm) {
+        let r0 = state.trackBpm * 2;
+        while (r0 <= targetBpm * 1.02 && r0 < 2000) r0 *= 2;
+        return Math.min(2000, Math.round(r0 * 10) / 10);
+      }
+
+      function applyBpmLock(fromUser = false) {
+        const target = getEffectiveTargetBpm();
+        let r0 = state.r0Bpm;
+        if (state.autoR0 || target >= r0) {
+          r0 = computeAutoR0(target);
+          state.r0Bpm = r0;
+          els.r0Input.value = r0;
+        }
+        const wReq = Math.max(0.05, Math.min(1.0, target / r0));
+        state.v = solveVFromW(state.model, wReq, state.p);
+
+        els.bpmStatusBanner.className = "status-banner";
+        els.bpmStatusBanner.textContent =
+          `LOCKED: ${target.toFixed(1)} BPM → w=${wReq.toFixed(4)} → v/c=${state.v.toFixed(4)}c`;
+        els.lockModeIndicator.textContent = `MODE: BPM LOCK (${target.toFixed(1)} BPM)`;
+        els.lockModeIndicator.className = "badge-inline c-emerald";
+        if (fromUser) syncAllUI();
+      }
+
+      function updateLoomAudit(v, w) {
+        // 2-Port Complex Mapping: A = v * exp(i * phiA), B = w * exp(i * phiB)
+        const dPhi = state.phiB - state.phiA;
+        const sign = state.faultFlip ? -1 : 1;
+
+        const H1 = 2 * v * w * Math.cos(dPhi);
+        const H2 = sign * 2 * v * w * Math.sin(dPhi);
+        const H3 = v * v - w * w;
+        const P = v * v + w * w;
+
+        const normH2 = H1 * H1 + H2 * H2 + H3 * H3;
+        const P2 = P * P;
+        const hopfRes = Math.abs(normH2 - P2);
+        const l2Defect = Math.abs(P - 1.0);
+        const p12 = v * w;
+
+        const fmtSign = (x) => (x >= 0 ? "+" : "") + x.toFixed(3);
+        els.hopfVectorReadout.textContent = `H = (${fmtSign(H1)}, ${fmtSign(H2)}, ${fmtSign(H3)})`;
+        els.hopfIdentityReadout.textContent = `${normH2.toFixed(6)} vs ${P2.toFixed(6)} (Δ ${hopfRes.toExponential(1)})`;
+
+        els.l2ClosureReadout.textContent = `${P.toFixed(6)} (defect ${l2Defect.toFixed(6)})`;
+        els.l2ClosureReadout.className = l2Defect < 1e-5 ? "c-emerald" : "c-amber";
+
+        // Local Quadric Check is ALWAYS blind to global orientation flip
+        els.localQuadricBadge.className = "status-banner";
+        els.localQuadricBadge.textContent = `LOCAL QUADRIC CHECK: PASS (GREEN) — ‖H‖² == P²`;
+
+        // External HOLD REF Witness Audit
+        if (state.holdRef) {
+          const sRef = state.holdRef.orientation_ref;
+          const sObs = sign;
+          if (sObs !== sRef) {
+            els.witnessAuditBadge.className = "status-banner alert";
+            els.witnessAuditBadge.textContent = `WITNESS ALERT: ORIENTATION INVERTED (S_obs = -1 != S_ref = +1)`;
+          } else {
+            els.witnessAuditBadge.className = "status-banner";
+            els.witnessAuditBadge.textContent = `EXTERNAL HOLD REF WITNESS: VERIFIED (S_obs = +1 == S_ref)`;
+          }
+        } else {
+          if (state.faultFlip) {
+            els.witnessAuditBadge.className = "status-banner warn";
+            els.witnessAuditBadge.textContent = `UNAUDITED: LOCAL LEDGER BLIND TO FLIP (ARM HOLD REF)`;
+          } else {
+            els.witnessAuditBadge.className = "status-banner warn";
+            els.witnessAuditBadge.textContent = `EXTERNAL HOLD REF: UNARMED (ARM TO AUDIT SIGN)`;
+          }
+        }
+
+        // Plucker cross-minor p12 = v * w
+        els.p12Readout.textContent = p12.toFixed(6);
+        if (state.halted) {
+          els.p12Readout.className = "c-rose";
+          els.p12StatusBanner.className = "status-banner alert";
+          els.p12StatusBanner.textContent = "HALTED: p12 = 0 COLLINEAR ZERO-PIVOT";
+        } else if (p12 < 0.02) {
+          els.p12Readout.className = "c-amber";
+          els.p12StatusBanner.className = "status-banner warn";
+          els.p12StatusBanner.textContent = "BOUNDARY WARNING: p12 → 0 (NEAR COLLINEAR)";
+        } else {
+          els.p12Readout.className = "c-emerald";
+          els.p12StatusBanner.className = "status-banner";
+          els.p12StatusBanner.textContent = "GUARD: NOMINAL (NON-COLLINEAR)";
+        }
+      }
+
+      function syncAllUI() {
+        const w = computeW(state.model, state.v, state.p);
+        const tax = 1 / w;
+        const gamma = lorentzGamma(state.v);
+        const devPct = ((tax - gamma) / gamma) * 100;
+        const absDev = Math.abs(devPct);
+
+        els.vSlider.value = state.v.toFixed(3);
+        els.vSliderVal.textContent = `${state.v.toFixed(3)} c`;
+        els.lpSlider.value = state.p.toFixed(2);
+        els.lpReadout.textContent = `p = ${state.p.toFixed(2)}`;
+
+        els.readoutW.textContent = w.toFixed(4);
+        els.readoutTax.textContent = tax >= 100 ? `${tax.toFixed(1)}x` : `${tax.toFixed(3)}x`;
+        els.readoutGamma.textContent = gamma >= 100 ? `${gamma.toFixed(1)}x` : `${gamma.toFixed(3)}x`;
+
+        const devStr = absDev < 0.05 ? "0.00%" : `${devPct > 0 ? "+" : ""}${devPct.toFixed(2)}%`;
+        els.readoutDev.textContent = devStr;
+        els.readoutDev.className = "metric-val " + (absDev < 0.15 ? "c-emerald" : absDev < 15 ? "c-amber" : "c-rose");
+        els.graphDevBadge.textContent = `Δγ: ${devStr}`;
+        els.graphDevBadge.className = "badge-inline " + (absDev < 0.15 ? "c-emerald" : absDev < 15 ? "c-amber" : "c-rose");
+
+        const liveBpm = state.r0Bpm * w;
+        els.commitRateBadge.textContent = `${liveBpm.toFixed(1)} BPM`;
+        els.bpmTargetBadge.textContent = `TARGET: ${getEffectiveTargetBpm().toFixed(1)} BPM`;
+
+        // Harmonic Readouts
+        const fLive = getLiveOutputFreq();
+        const fWrite = state.f0 * w;
+        els.readoutFreqTax.textContent = fLive >= 1000 ? `${fLive.toFixed(1)} Hz` : `${fLive.toFixed(2)} Hz`;
+        els.readoutFreqWrite.textContent = `${fWrite.toFixed(2)} Hz`;
+
+        // Nearest Just
+        let bestJ = JUST_RATIOS[0];
+        let bestAbs = Infinity;
+        let bestSigned = 0;
+        for (let i = 0; i < JUST_RATIOS.length; i++) {
+          const jr = JUST_RATIOS[i];
+          const c = 1200 * Math.log2(tax / jr.ratio);
+          if (Math.abs(c) < bestAbs) {
+            bestAbs = Math.abs(c);
+            bestSigned = c;
+            bestJ = jr;
+          }
+        }
+        state.nearestJust = { ...bestJ, cents: bestSigned };
+        els.readoutJust.textContent = `${bestJ.label} (${bestSigned >= 0 ? "+" : ""}${bestSigned.toFixed(1)}¢)`;
+        els.harmonicSummaryBadge.textContent = `${bestJ.label} • ${bestSigned >= 0 ? "+" : ""}${bestSigned.toFixed(1)}¢`;
+
+        // Nearest 12-TET
+        const midiExact = 69 + 12 * Math.log2(fLive / 440);
+        const midiRound = Math.round(midiExact);
+        const tetCents = (midiExact - midiRound) * 100;
+        const noteName = `${NOTE_NAMES[((midiRound % 12) + 12) % 12]}${Math.floor(midiRound / 12) - 1}`;
+        const fTet = 440 * Math.pow(2, (midiRound - 69) / 12);
+        state.nearestTet = { note: noteName, cents: tetCents, targetTax: Math.max(1.0, fTet / state.f0) };
+        els.readoutTet.textContent = `${noteName} (${tetCents >= 0 ? "+" : ""}${tetCents.toFixed(1)}¢)`;
+
+        // Holonomy Loop Status
+        const comma = COMMAS[state.commaKey];
+        const totalSteps = state.flatControl ? FLAT_PATH.steps : comma.steps;
+        const pathLabels = state.flatControl ? FLAT_PATH.labels : comma.labels;
+        els.loopStepBadge.textContent = `STEP ${state.loopStep}/${totalSteps} • LOOP ${state.completedLoops}`;
+
+        const pathStr = pathLabels.join("→");
+        const perStepStr = state.policy === "installments" && !state.flatControl
+          ? `${(-comma.cents / totalSteps).toFixed(2)}¢/step`
+          : `${state.lastStepCents >= 0 ? "+" : ""}${state.lastStepCents.toFixed(2)}¢`;
+
+        els.holonomyPathBanner.className = state.seamHitTimer > 0.05 ? "status-banner alert" : "status-banner";
+        els.holonomyPathBanner.textContent =
+          `${state.flatControl ? "FLAT CONTROL" : comma.name.toUpperCase()} (${pathStr}) | Net Drift: ${state.accumulatedCents >= 0 ? "+" : ""}${state.accumulatedCents.toFixed(2)}¢ | Last: ${perStepStr}`;
+
+        // HOLD REF Readouts
+        if (state.holdRef) {
+          const dHz = fLive - state.holdRef.f_ref;
+          const dCents = 1200 * Math.log2(fLive / state.holdRef.f_ref);
+          const signObs = state.faultFlip ? -1 : 1;
+          els.refStatusBadge.textContent = `REF: ${state.holdRef.f_ref.toFixed(1)} Hz`;
+          els.refStatusBadge.className = "badge-inline c-emerald";
+          els.refDeltaCents.textContent = `${dCents >= 0 ? "+" : ""}${dCents.toFixed(2)}¢`;
+          els.refDeltaCents.className = "metric-val " + (Math.abs(dCents) < 0.5 ? "c-emerald" : "c-amber");
+          els.refDeltaHz.textContent = `${dHz >= 0 ? "+" : ""}${dHz.toFixed(2)} Hz`;
+          els.refDeltaHz.className = "metric-val c-cyan";
+          els.refSignStatus.textContent = signObs === state.holdRef.orientation_ref ? "+1 OK" : "−1 FLIP!";
+          els.refSignStatus.className = "metric-val " + (signObs === state.holdRef.orientation_ref ? "c-emerald" : "c-rose");
+        } else {
+          els.refStatusBadge.textContent = "REF: UNARMED";
+          els.refStatusBadge.className = "badge-inline c-amber";
+          els.refDeltaCents.textContent = "—";
+          els.refDeltaHz.textContent = "—";
+          els.refSignStatus.textContent = "—";
+        }
+
+        updateLoomAudit(state.v, w);
+        updateAudioSynth();
+        drawGraph();
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. CANVAS RESIZING (HiDPI / Retina Safe)
+      // -----------------------------------------------------------------------
+      let graphDims = { width: 480, height: 295, dpr: 1 };
+      let engineDims = { width: 480, height: 295, dpr: 1 };
+
+      function resizeCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        return { width: rect.width, height: rect.height, dpr };
+      }
+
+      function handleResize() {
+        graphDims = resizeCanvas(els.graphCanvas);
+        engineDims = resizeCanvas(els.engineCanvas);
+        drawGraph();
+        drawEngine();
+      }
+
+      // -----------------------------------------------------------------------
+      // 9. CANVAS 1: SCALING RECURSION TAX CURVE T(v/c)
+      // -----------------------------------------------------------------------
+      const GPAD = { top: 20, right: 16, bottom: 30, left: 44 };
+
+      function mapGX(v, plotW) { return GPAD.left + (v / 0.999) * plotW; }
+      function mapGY(tax, plotH) {
+        const clamped = Math.max(1, tax);
+        if (!state.logScale) {
+          return GPAD.top + plotH * (1 - Math.min(1, (clamped - 1) / 24));
+        }
+        return GPAD.top + plotH * (1 - Math.min(1, Math.log10(Math.min(1000, clamped)) / 3));
+      }
+
+      function drawGraph() {
+        const { width, height, dpr } = graphDims;
+        const ctx = graphCtx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const plotW = Math.max(20, width - GPAD.left - GPAD.right);
+        const plotH = Math.max(20, height - GPAD.top - GPAD.bottom);
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.lineWidth = 1;
+
+        for (const xt of [0, 0.2, 0.4, 0.6, 0.8, 0.9, 0.99]) {
+          const x = mapGX(xt, plotW);
+          ctx.strokeStyle = COLORS.grid;
+          ctx.beginPath();
+          ctx.moveTo(x, GPAD.top);
+          ctx.lineTo(x, GPAD.top + plotH);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.text;
+          ctx.textAlign = "center";
+          ctx.fillText(xt === 0 ? "0" : xt.toFixed(xt === 0.99 ? 2 : 1) + "c", x, GPAD.top + plotH + 14);
+        }
+
+        const yTicks = state.logScale ? [1, 2, 5, 10, 25, 100, 1000] : [1, 5, 10, 15, 20, 25];
+        for (const yt of yTicks) {
+          const y = mapGY(yt, plotH);
+          ctx.strokeStyle = COLORS.grid;
+          ctx.beginPath();
+          ctx.moveTo(GPAD.left, y);
+          ctx.lineTo(GPAD.left + plotW, y);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.text;
+          ctx.textAlign = "right";
+          ctx.fillText(yt + "x", GPAD.left - 6, y + 3);
+        }
+
+        ctx.strokeStyle = COLORS.axis;
+        ctx.strokeRect(GPAD.left, GPAD.top, plotW, plotH);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(GPAD.left, GPAD.top, plotW, plotH);
+        ctx.clip();
+
+        const plotCurve = (fn, color, lw, dashed) => {
+          ctx.beginPath();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lw;
+          ctx.setLineDash(dashed ? [5, 4] : []);
+          for (let i = 0; i <= 200; i++) {
+            const v = (i / 200) * 0.999;
+            const x = mapGX(v, plotW);
+            const y = mapGY(fn(v), plotH);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        };
+
+        plotCurve((v) => computeTax("l1", v, state.p), COLORS.l1, state.model === "l1" ? 2.5 : 1.3, false);
+        plotCurve((v) => computeTax("echo", v, state.p), COLORS.echo, state.model === "echo" ? 2.5 : 1.3, false);
+        plotCurve((v) => computeTax("lp", v, state.p), COLORS.lp, state.model === "lp" ? 2.5 : 1.3, false);
+        plotCurve((v) => computeTax("l2", v, state.p), COLORS.l2, state.model === "l2" ? 2.8 : 1.5, false);
+        plotCurve((v) => lorentzGamma(v), COLORS.ref, 1.3, true);
+
+        const cx = mapGX(state.v, plotW);
+        const activeTax = computeTax(state.model, state.v, state.p);
+        const cy = mapGY(activeTax, plotH);
+        const activeColor = COLORS[state.model];
+
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.3)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, GPAD.top);
+        ctx.lineTo(cx, GPAD.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = activeColor + "44";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = activeColor;
+        ctx.fill();
+        ctx.strokeStyle = "#070a0f";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.restore();
+
+        ctx.fillStyle = COLORS.textBright;
+        ctx.textAlign = cx > width - 90 ? "right" : "left";
+        ctx.fillText(`v=${state.v.toFixed(3)}c • T=${activeTax.toFixed(2)}x`, cx + (cx > width - 90 ? -6 : 6), GPAD.top + 13);
+        ctx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // 10. CANVAS 2: LIVE [i|d] BUDGET RING, COMMIT PULSE & HOLONOMY HELIX
+      // -----------------------------------------------------------------------
+      function drawEngine() {
+        const { width, height, dpr } = engineDims;
+        const ctx = engineCtx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const activeColor = COLORS[state.model];
+        const v = state.v;
+        const w = computeW(state.model, v, state.p);
+        const residual = Math.max(0, 1 - w);
+
+        const pad = 12;
+        const leftW = Math.min(180, width * 0.41);
+        const rightX = pad + leftW + 14;
+        const rightW = Math.max(110, width - rightX - pad);
+        ctx.font = "10px ui-monospace, monospace";
+
+        // --- A. LEFT: UNIT BUDGET GEOMETRY ---
+        const geoSize = Math.min(leftW - 18, height - 74);
+        const ox = pad + 18;
+        const oy = 26 + geoSize;
+
+        ctx.fillStyle = COLORS.text;
+        ctx.textAlign = "left";
+        ctx.fillText("UNIT Lp GEOMETRY", pad, 15);
+
+        ctx.strokeStyle = COLORS.axis;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy - geoSize);
+        ctx.lineTo(ox, oy);
+        ctx.lineTo(ox + geoSize, oy);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.38)";
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i <= 60; i++) {
+          const tv = i / 60;
+          const tw = computeW(state.model, tv, state.p);
+          const px = ox + tv * geoSize;
+          const py = oy - tw * geoSize;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const vx = ox + v * geoSize;
+        const wy = oy - w * geoSize;
+
+        ctx.strokeStyle = COLORS.l1;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(vx, oy);
+        ctx.stroke();
+
+        ctx.strokeStyle = activeColor;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(vx, oy);
+        ctx.lineTo(vx, wy);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.7)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(vx, wy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (state.flashAlpha > 0.02) {
+          ctx.beginPath();
+          ctx.arc(vx, wy, 5 + state.flashAlpha * 9, 0, Math.PI * 2);
+          ctx.fillStyle = state.flashColor + "44";
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(vx, wy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = activeColor;
+        ctx.fill();
+
+        ctx.fillStyle = COLORS.l1;
+        ctx.textAlign = "center";
+        ctx.fillText(`~ v=${v.toFixed(2)}`, ox + geoSize / 2, oy + 14);
+
+        ctx.save();
+        ctx.translate(ox - 10, oy - geoSize / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = activeColor;
+        ctx.fillText(`w=${w.toFixed(2)}`, 0, 0);
+        ctx.restore();
+
+        ctx.fillStyle = COLORS.textBright;
+        ctx.textAlign = "left";
+        const eq =
+          state.model === "l2" ? "v² + w² = 1" :
+          state.model === "l1" ? "v + w = 1" :
+          state.model === "echo" ? "w = 1 − v²" :
+          `v^${state.p.toFixed(2)} + w^${state.p.toFixed(2)} = 1`;
+        ctx.fillText(eq, pad, oy + 32);
+
+        // --- B. RIGHT: [i|d] COMMIT RING + HOLONOMY HELIX + SPILLOVER ---
+        const ringR = 28;
+        const ringCx = rightX + ringR + 4;
+        const ringCy = 48;
+
+        ctx.fillStyle = COLORS.text;
+        ctx.fillText("[i|d] COMMIT RING", rightX, 15);
+
+        ctx.beginPath();
+        ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+
+        const startAng = -Math.PI / 2;
+        const endAng = startAng + Math.min(1, state.writeBuffer) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(ringCx, ringCy, ringR, startAng, endAng);
+        ctx.strokeStyle = state.halted ? COLORS.rose : activeColor;
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+
+        if (state.flashAlpha > 0.02) {
+          ctx.beginPath();
+          ctx.arc(ringCx, ringCy, ringR + (1 - state.flashAlpha) * 16, 0, Math.PI * 2);
+          ctx.strokeStyle = state.flashColor;
+          ctx.globalAlpha = state.flashAlpha * 0.9;
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = COLORS.textBright;
+        ctx.textAlign = "center";
+        ctx.fillText(state.halted ? "HALT" : `${Math.round(state.writeBuffer * 100)}%`, ringCx, ringCy + 3);
+
+        // Commit Status Pill beside ring
+        const badgeX = ringCx + ringR + 12;
+        const badgeW = Math.max(68, rightX + rightW - badgeX);
+        const isFlashing = state.flashAlpha > 0.15;
+        ctx.fillStyle = state.halted ? COLORS.rose : (isFlashing ? state.flashColor : "#0d131d");
+        ctx.fillRect(badgeX, 24, badgeW, 24);
+        ctx.strokeStyle = state.halted ? COLORS.rose : (isFlashing ? state.flashColor : "#1e293b");
+        ctx.strokeRect(badgeX, 24, badgeW, 24);
+
+        ctx.fillStyle = (state.halted || isFlashing) ? "#070a0f" : COLORS.text;
+        ctx.textAlign = "center";
+        ctx.font = "bold 9.5px ui-monospace, monospace";
+        let pillLabel = "ACCUMULATING [i|d]";
+        if (state.halted) pillLabel = "HALTED (p12=0)";
+        else if (isFlashing) {
+          if (state.flashColor === COLORS.rose) pillLabel = "WITNESS FAULT!";
+          else if (state.flashColor === COLORS.echo) pillLabel = "WOLF SEAM TAX!";
+          else pillLabel = "WRITE COMMITTED (+)";
+        }
+        ctx.fillText(pillLabel, badgeX + badgeW / 2, 39);
+
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.fillStyle = COLORS.text;
+        ctx.textAlign = "left";
+        ctx.fillText(`COMMITS: ${state.commitCount}`, badgeX, 64);
+
+        // Embedded Holonomy Helix / Phase Indicator
+        const helixY = 98;
+        ctx.fillStyle = COLORS.text;
+        ctx.fillText(`HOLONOMY HELIX (${state.accumulatedCents >= 0 ? "+" : ""}${state.accumulatedCents.toFixed(1)}¢)`, rightX, helixY);
+
+        const hBoxY = helixY + 6;
+        const hBoxH = 38;
+        ctx.fillStyle = "#080c13";
+        ctx.fillRect(rightX, hBoxY, rightW, hBoxH);
+        ctx.strokeStyle = "#1e293b";
+        ctx.strokeRect(rightX, hBoxY, rightW, hBoxH);
+
+        // Draw subtle helix wave showing comma phase drift
+        ctx.beginPath();
+        ctx.strokeStyle = state.flatControl ? COLORS.l1 : (state.policy === "seam" ? COLORS.echo : COLORS.lp);
+        ctx.lineWidth = 1.6;
+        const driftRad = (state.accumulatedCents / 21.51) * 0.85;
+        for (let i = 0; i <= 48; i++) {
+          const t = i / 48;
+          const hx = rightX + 4 + t * (rightW - 8);
+          const hy = hBoxY + hBoxH / 2 - Math.sin(t * Math.PI * 4 + state.phiA + driftRad) * (hBoxH * 0.32);
+          if (i === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.stroke();
+
+        // Recursive Spillover Bar (1 - w)
+        const spillY = 160;
+        ctx.fillStyle = COLORS.text;
+        ctx.fillText(`SPILLOVER STACK (1−w = ${residual.toFixed(3)})`, rightX, spillY);
+
+        const stackY = spillY + 6;
+        const stackH = Math.max(44, height - stackY - 16);
+        ctx.fillStyle = "#080c13";
+        ctx.fillRect(rightX, stackY, rightW, stackH);
+        ctx.strokeStyle = "#1e293b";
+        ctx.strokeRect(rightX, stackY, rightW, stackH);
+
+        const maxCols = 20;
+        const colW = (rightW - 8) / maxCols;
+        for (let i = 0; i < state.spilloverHistory.length; i++) {
+          const val = state.spilloverHistory[i];
+          const bh = Math.max(2, val * (stackH - 8));
+          const bx = rightX + 4 + i * colW;
+          const by = stackY + stackH - 4 - bh;
+          ctx.fillStyle = val > 0.7 ? COLORS.rose : (val > 0.35 ? COLORS.echo : COLORS.l1);
+          ctx.fillRect(bx, by, Math.max(2, colW - 2), bh);
+        }
+
+        ctx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // 11. ANIMATION LOOP (60FPS WALL-CLOCK)
+      // -----------------------------------------------------------------------
+      function animate(ts) {
+        if (!state.lastFrameTs) state.lastFrameTs = ts;
+        const dt = Math.min(0.1, (ts - state.lastFrameTs) / 1000);
+        state.lastFrameTs = ts;
+
+        if (state.isPlaying && !state.halted) {
+          const w = computeW(state.model, state.v, state.p);
+          const commitHz = (state.r0Bpm * w) / 60;
+          state.writeBuffer += commitHz * dt;
+          state.phiA = (state.phiA + state.v * dt * 2.2) % (Math.PI * 2);
+          state.phiB = (state.phiB + w * dt * 2.2) % (Math.PI * 2);
+
+          if (state.writeBuffer >= 1.0) {
+            state.writeBuffer %= 1.0;
+            state.commitCount++;
+            state.spilloverHistory.push(Math.max(0, 1 - w));
+            if (state.spilloverHistory.length > 20) state.spilloverHistory.shift();
+
+            let isSeamHit = false;
+            if (state.autoStep) {
+              isSeamHit = advanceHolonomyStep();
+            }
+
+            // Determine flash color: Crimson on Witness Fault > Amber on Wolf Seam > Emerald normal
+            const witnessFault = state.holdRef && state.faultFlip;
+            state.flashColor = witnessFault ? COLORS.rose : (isSeamHit ? COLORS.echo : COLORS.l2);
+            state.flashAlpha = 1.0;
+            syncAllUI();
+          } else {
+            updateLoomAudit(state.v, w);
+          }
+        }
+
+        if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 4.0);
+        if (state.seamHitTimer > 0) {
+          state.seamHitTimer = Math.max(0, state.seamHitTimer - dt * 1.4);
+          els.seamBadge.style.display = state.seamHitTimer > 0.05 ? "inline-block" : "none";
+          els.seamBadge.className = "badge-inline c-amber";
+        }
+
+        drawEngine();
+        state.rafId = requestAnimationFrame(animate);
+      }
+
+      // -----------------------------------------------------------------------
+      // 12. EVENT LISTENERS
+      // -----------------------------------------------------------------------
+      function setFreeV(rawV) {
+        const val = clampV(safeNum(rawV));
+        if (val === null) {
+          triggerHalt("HALTED: INVALID/NaN INPUT — NO ZERO-COERCION");
+          return;
+        }
+        state.bpmLocked = false;
+        state.v = val;
+        els.lockBpmBtn.textContent = "🔓 LOCK BPM → v/c";
+        els.lockBpmBtn.classList.remove("active");
+        els.lockModeIndicator.textContent = "MODE: FREE SCRUB";
+        els.lockModeIndicator.className = "badge-inline";
+        syncAllUI();
+      }
+
+      els.focusModeBtn.addEventListener("click", () => {
+        state.focusMode = !state.focusMode;
+        document.body.classList.toggle("focus-mode", state.focusMode);
+        els.focusModeBtn.classList.toggle("active", state.focusMode);
+        els.focusModeBtn.textContent = state.focusMode ? "✕ EXIT FOCUS" : "👁 VISUALIZER FOCUS";
+        setTimeout(handleResize, 20);
+      });
+
+      els.playPauseBtn.addEventListener("click", () => {
+        state.isPlaying = !state.isPlaying;
+        els.playPauseBtn.textContent = state.isPlaying ? "⏸ PAUSE" : "▶ RUN";
+        if (!state.halted) {
+          els.statusDot.className = state.isPlaying ? "status-dot" : "status-dot paused";
+          els.statusText.textContent = state.isPlaying ? "RUNNING" : "PAUSED";
+        }
+      });
+
+      els.clearHaltBtn.addEventListener("click", clearHalt);
+
+      document.querySelectorAll(".model-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.model = btn.dataset.model;
+          document.querySelectorAll(".model-btn").forEach((b) => {
+            b.className = "model-btn" + (b.dataset.model === state.model ? ` active-${state.model}` : "");
+          });
+          if (state.bpmLocked) applyBpmLock(false);
+          syncAllUI();
+        });
+      });
+
+      els.vSlider.addEventListener("input", (e) => setFreeV(e.target.value));
+      els.vMinusBtn.addEventListener("click", () => setFreeV(state.v - 0.001));
+      els.vPlusBtn.addEventListener("click", () => setFreeV(state.v + 0.001));
+
+      els.lpSlider.addEventListener("input", (e) => {
+        state.p = parseFloat(e.target.value);
+        if (state.bpmLocked && state.model === "lp") applyBpmLock(false);
+        syncAllUI();
+      });
+
+      els.scaleToggleBtn.addEventListener("click", () => {
+        state.logScale = !state.logScale;
+        els.scaleToggleBtn.textContent = state.logScale ? "Y: LOG10" : "Y: LINEAR";
+        drawGraph();
+      });
+
+      // Graph Scrubbing
+      let scrubbing = false;
+      function scrubGraph(clientX) {
+        const rect = els.graphCanvas.getBoundingClientRect();
+        const plotW = Math.max(20, rect.width - GPAD.left - GPAD.right);
+        setFreeV(((clientX - rect.left - GPAD.left) / plotW) * 0.999);
+      }
+      els.graphCanvas.addEventListener("mousedown", (e) => { scrubbing = true; scrubGraph(e.clientX); });
+      window.addEventListener("mousemove", (e) => { if (scrubbing) scrubGraph(e.clientX); });
+      window.addEventListener("mouseup", () => { scrubbing = false; });
+      els.graphCanvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length) { scrubbing = true; scrubGraph(e.touches[0].clientX); }
+      }, { passive: true });
+      els.graphCanvas.addEventListener("touchmove", (e) => {
+        if (scrubbing && e.touches.length) scrubGraph(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener("touchend", () => { scrubbing = false; });
+
+      // BPM Controls
+      function updateTrackBpm(raw) {
+        const val = safeNum(raw);
+        if (val === null) return;
+        state.trackBpm = Math.max(40, Math.min(240, val));
+        els.bpmInput.value = state.trackBpm.toFixed(1);
+        els.bpmSlider.value = state.trackBpm;
+        if (state.bpmLocked) applyBpmLock(false);
+        syncAllUI();
+      }
+      els.bpmInput.addEventListener("change", (e) => updateTrackBpm(e.target.value));
+      els.bpmSlider.addEventListener("input", (e) => updateTrackBpm(e.target.value));
+
+      els.tapTempoBtn.addEventListener("click", () => {
+        const now = performance.now();
+        if (state.tapTimes.length && now - state.tapTimes[state.tapTimes.length - 1] > 2500) {
+          state.tapTimes = [];
+        }
+        state.tapTimes.push(now);
+        if (state.tapTimes.length > 8) state.tapTimes.shift();
+        els.tapCountBadge.textContent = `(${state.tapTimes.length})`;
+        if (state.tapTimes.length >= 2) {
+          let sum = 0;
+          for (let i = 1; i < state.tapTimes.length; i++) sum += state.tapTimes[i] - state.tapTimes[i - 1];
+          updateTrackBpm(60000 / Math.max(150, sum / (state.tapTimes.length - 1)));
+        }
+      });
+
+      els.syncZeroBtn.addEventListener("click", () => {
+        if (state.halted) return;
+        state.writeBuffer = 0;
+        state.flashColor = (state.holdRef && state.faultFlip) ? COLORS.rose : COLORS.l2;
+        state.flashAlpha = 1.0;
+        state.commitCount++;
+      });
+
+      document.querySelectorAll("#subdivisionGrid .chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          state.subdivision = parseFloat(c.dataset.sub);
+          document.querySelectorAll("#subdivisionGrid .chip").forEach((x) => x.classList.remove("active"));
+          c.classList.add("active");
+          if (state.bpmLocked) applyBpmLock(false);
+          syncAllUI();
+        });
+      });
+
+      els.autoR0Btn.addEventListener("click", () => {
+        state.autoR0 = !state.autoR0;
+        els.autoR0Btn.classList.toggle("active", state.autoR0);
+        if (state.bpmLocked) applyBpmLock(false);
+        syncAllUI();
+      });
+
+      els.r0Input.addEventListener("change", (e) => {
+        const val = safeNum(e.target.value);
+        if (val === null) return;
+        state.autoR0 = false;
+        els.autoR0Btn.classList.remove("active");
+        state.r0Bpm = Math.max(40, Math.min(2000, val));
+        if (state.bpmLocked) applyBpmLock(false);
+        syncAllUI();
+      });
+
+      els.lockBpmBtn.addEventListener("click", () => {
+        state.bpmLocked = !state.bpmLocked;
+        if (state.bpmLocked) {
+          els.lockBpmBtn.textContent = "🔒 BPM LOCKED";
+          els.lockBpmBtn.classList.add("active");
+          applyBpmLock(true);
+        } else {
+          els.lockBpmBtn.textContent = "🔓 LOCK BPM → v/c";
+          els.lockBpmBtn.classList.remove("active");
+          els.lockModeIndicator.textContent = "MODE: FREE SCRUB";
+          els.lockModeIndicator.className = "badge-inline";
+        }
+      });
+
+      // Harmonic Controls
+      els.f0Input.addEventListener("input", (e) => {
+        const val = safeNum(e.target.value);
+        if (val !== null && val >= 20) {
+          state.f0 = val;
+          syncAllUI();
+        }
+      });
+
+      document.querySelectorAll(".root-preset").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.f0 = parseFloat(b.dataset.f0);
+          els.f0Input.value = state.f0;
+          syncAllUI();
+        });
+      });
+
+      function lockRatio(ratio, label) {
+        const safeR = Math.max(1.0, ratio);
+        setFreeV(solveVFromW(state.model, 1 / safeR, state.p));
+        els.lockModeIndicator.textContent = `HARMONIC LOCK: ${label}`;
+        els.lockModeIndicator.className = "badge-inline c-violet";
+      }
+
+      document.querySelectorAll("#intervalGrid .chip").forEach((c) => {
+        c.addEventListener("click", () => lockRatio(parseFloat(c.dataset.ratio), c.childNodes[0].textContent.trim()));
+      });
+
+      els.lockCustomRatioBtn.addEventListener("click", () => {
+        const n = safeNum(els.customN.value);
+        const d = safeNum(els.customD.value);
+        if (n === null || d === null || n <= 0 || d <= 0) {
+          triggerHalt("HALTED: INVALID RATIO INPUT — NO ZERO-COERCION");
+          return;
+        }
+        lockRatio(n >= d ? n / d : d / n, `${n}:${d}`);
+      });
+
+      els.snapJustBtn.addEventListener("click", () => lockRatio(state.nearestJust.ratio, `JUST ${state.nearestJust.label}`));
+      els.snapTetBtn.addEventListener("click", () => lockRatio(state.nearestTet.targetTax, `12-TET ${state.nearestTet.note}`));
+
+      // Holonomy Loop Controls
+      document.querySelectorAll("#commaGrid .chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          state.commaKey = c.dataset.comma;
+          document.querySelectorAll("#commaGrid .chip").forEach((x) => x.classList.remove("active-violet"));
+          c.classList.add("active-violet");
+          resetHolonomyLoop();
+        });
+      });
+
+      document.querySelectorAll("#policyGrid .chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          state.policy = c.dataset.policy;
+          document.querySelectorAll("#policyGrid .chip").forEach((x) => x.classList.remove("active"));
+          c.classList.add("active");
+          resetHolonomyLoop();
+        });
+      });
+
+      els.stepLoopBtn.addEventListener("click", () => {
+        if (state.halted) return;
+        const seam = advanceHolonomyStep();
+        if (seam) {
+          state.flashColor = COLORS.echo;
+          state.flashAlpha = 1.0;
+        }
+        syncAllUI();
+      });
+
+      els.autoStepBtn.addEventListener("click", () => {
+        state.autoStep = !state.autoStep;
+        els.autoStepBtn.textContent = state.autoStep ? "🔄 AUTO-STEP: ON" : "🔄 AUTO-STEP: OFF";
+        els.autoStepBtn.classList.toggle("active", state.autoStep);
+      });
+
+      els.resetLoopBtn.addEventListener("click", resetHolonomyLoop);
+
+      els.flatControlBtn.addEventListener("click", () => {
+        state.flatControl = !state.flatControl;
+        els.flatControlBtn.textContent = state.flatControl ? "📏 FLAT CONTROL: ON (0.00¢)" : "📏 FLAT CONTROL: OFF";
+        els.flatControlBtn.classList.toggle("btn-cyan", state.flatControl);
+        els.flatControlBtn.classList.toggle("active", state.flatControl);
+        resetHolonomyLoop();
+      });
+
+      // HOLD REF & Web Audio
+      els.holdRefBtn.addEventListener("click", () => {
+        if (state.holdRef) {
+          state.holdRef = null;
+          els.holdRefBtn.textContent = "📌 ARM HOLD REF";
+          els.holdRefBtn.classList.remove("active");
+        } else {
+          const w = computeW(state.model, state.v, state.p);
+          state.holdRef = {
+            f_ref: getLiveOutputFreq(),
+            v_ref: state.v,
+            w_ref: w,
+            orientation_ref: 1,
+            step_phase_ref: state.loopStep
+          };
+          els.holdRefBtn.textContent = "📌 RELEASE HOLD REF";
+          els.holdRefBtn.classList.add("active");
+        }
+        syncAllUI();
+      });
+
+      els.audioModeBtn.addEventListener("click", () => {
+        if (!ensureAudioNodes()) return;
+        const modes = ["off", "live", "ab"];
+        const nextIdx = (modes.indexOf(state.audioMode) + 1) % modes.length;
+        state.audioMode = modes[nextIdx];
+        const labels = { off: "🔇 AUDIO: OFF", live: "🔊 AUDIO: LIVE TONE", ab: "🎧 AUDIO: A+B vs REF" };
+        els.audioModeBtn.textContent = labels[state.audioMode];
+        els.audioModeBtn.classList.toggle("btn-cyan", state.audioMode !== "off");
+        updateAudioSynth();
+      });
+
+      els.volSlider.addEventListener("input", (e) => {
+        state.audioVol = parseFloat(e.target.value);
+        updateAudioSynth();
+      });
+
+      // Loom Audit Strip Controls
+      els.faultFlipBtn.addEventListener("click", () => {
+        state.faultFlip = !state.faultFlip;
+        els.faultFlipBtn.textContent = state.faultFlip ? "⚡ FAULT: FLIP (ON)" : "⚡ FAULT: FLIP (OFF)";
+        els.faultFlipBtn.classList.toggle("active", state.faultFlip);
+        syncAllUI();
+      });
+
+      els.testHaltBtn.addEventListener("click", () => {
+        state.v = 0;
+        triggerHalt("HALTED: p12 = 0 COLLINEAR ZERO-PIVOT — NO ZERO-COERCION");
+      });
+
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("beforeunload", () => {
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+      });
+
+      window.onload = function () {
+        handleResize();
+        syncAllUI();
+        state.rafId = requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
