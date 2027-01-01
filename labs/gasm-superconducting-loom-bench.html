@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>gASM Superconducting Loom Bench — turn 71</title>
+<style>
+  :root{
+    --bg:#090d14; --panel:#141d2b; --card:#101724; --input:#0b1019;
+    --border:#202d42; --border-hi:#324666;
+    --text:#e2e8f0; --dim:#94a3b8; --muted:#64748b;
+    --cyan:#00f0ff; --amber:#ffb020; --magenta:#ff2e93; --emerald:#10b981; --crimson:#ff3b5c;
+    --mono:"JetBrains Mono","Fira Code",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;min-height:100%;background:var(--bg);color:var(--text);
+    font-family:var(--mono);font-size:11.5px;line-height:1.38;overflow-x:hidden}
+  .shell{max-width:1280px;margin:0 auto;padding:8px 10px 18px;display:flex;flex-direction:column;gap:8px}
+  .hud{position:sticky;top:0;z-index:50;background:rgba(9,13,20,.95);backdrop-filter:blur(8px);
+    border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:7px}
+  .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+  .brand{display:flex;align-items:center;gap:8px}
+  .led{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);flex-shrink:0}
+  .led.halt{background:var(--crimson);box-shadow:0 0 10px var(--crimson)}
+  .led.locked{background:var(--emerald);box-shadow:0 0 10px var(--emerald)}
+  .title{font-size:12.5px;font-weight:700;letter-spacing:.04em}
+  .sub{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .panel{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:10px}
+  .panel h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .prov{border-color:#3a2f10;background:#171207;color:#e8d9a0}
+  .prov h2{color:var(--amber)}
+  .prov p{margin-bottom:6px}
+  .prov code{color:var(--amber)}
+  button{background:var(--input);color:var(--text);border:1px solid var(--border-hi);border-radius:6px;
+    font-family:var(--mono);font-size:11px;padding:6px 10px;cursor:pointer}
+  button:hover{border-color:var(--cyan)}
+  button.danger:hover{border-color:var(--crimson);color:var(--crimson)}
+  button:disabled{opacity:.4;cursor:default}
+  label{display:block;color:var(--dim);font-size:10.5px;margin:8px 0 2px}
+  label b{color:var(--text)}
+  input[type=range]{width:100%}
+  input[type=number],select{background:var(--input);color:var(--text);border:1px solid var(--border-hi);
+    border-radius:6px;font-family:var(--mono);font-size:11px;padding:5px 7px;width:90px}
+  .ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .audit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+  .cell{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:7px 8px}
+  .cell .k{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .cell .v{font-size:13px;font-weight:700;margin-top:2px}
+  .cell .v.ok{color:var(--emerald)} .cell .v.warn{color:var(--amber)} .cell .v.bad{color:var(--crimson)}
+  .cell .n{font-size:9.5px;color:var(--dim);margin-top:2px}
+  canvas{width:100%;height:auto;display:block;background:#070b12;border:1px solid var(--border);border-radius:6px}
+  .log{background:#05080d;border:1px solid var(--border);border-radius:6px;padding:8px;
+    height:190px;overflow-y:auto;font-size:10.5px;white-space:pre-wrap;color:var(--dim)}
+  .log .t{color:var(--muted)}
+  .log .ok{color:var(--emerald)} .log .warn{color:var(--amber)} .log .bad{color:var(--crimson)}
+  .log .info{color:var(--cyan)}
+  .halt-banner{display:none;border:1px solid var(--crimson);background:#2a0a12;color:var(--crimson);
+    border-radius:8px;padding:10px;font-weight:700;letter-spacing:.06em;text-align:center}
+  .halt-banner.on{display:block}
+  .stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  @media (max-width:700px){.stages{grid-template-columns:repeat(2,1fr)}}
+  .stage{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:7px;font-size:10px}
+  .stage.done{border-color:var(--emerald);color:var(--emerald)}
+  .stage.active{border-color:var(--amber);color:var(--amber)}
+  .foot{color:var(--muted);font-size:10px}
+  .foot a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="hud">
+    <div class="row">
+      <div class="brand"><span class="led" id="led"></span>
+        <div><div class="title">gASM SUPERCONDUCTING LOOM BENCH</div>
+        <div class="sub">turn 71 &middot; M=60 &middot; 12 3-wall cells &middot; PHI_CRIT=10 &middot; zero-dependency</div></div>
+      </div>
+      <div class="ctrls">
+        <button id="btnRun">RUN</button>
+        <button id="btnStep">STEP</button>
+        <button id="btnReset">RESET</button>
+        <button id="btnExport">EXPORT JSON</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="audit" style="flex:1">
+        <div class="cell"><div class="k">State</div><div class="v" id="mState">WARM JAM</div><div class="n" id="mStateNote">T above Tc, lattice drag on</div></div>
+        <div class="cell"><div class="k">Locked cells</div><div class="v" id="mLocked">0 / 12</div><div class="n">phase drift &lt; PHI_CRIT</div></div>
+        <div class="cell"><div class="k">Winding W</div><div class="v" id="mW">0</div><div class="n">integer, &Sigma;&delta;&phi; &equiv; 0 mod 60</div></div>
+        <div class="cell"><div class="k">L2 closure defect</div><div class="v ok" id="mDefect">0.0000</div><div class="n">&#124;&#124;H&#124;&#124;&sup2; == P&sup2;</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="halt-banner" id="haltBanner">HALT_RED &mdash; FAIL-CLOSED &middot; Pl&uuml;cker residue &ne; 0 or p12 = 0 &middot; ticks stopped &middot; RESET to clear</div>
+
+  <div class="panel prov">
+    <h2>Provenance — read first</h2>
+    <p>Rebuilt on this desk from the 88-turn scan of the Grounding Intrusive Thoughts thread
+    (<code>gemini-scan-grounding-intrusive-thoughts-88-turns-2026-12-31.md</code>), turns 69 and 71.
+    The chat bench itself was never sent as a file, so this is a staged reconstruction from the scan's
+    stated spec, not Gemini's chat code. Proposal-grade until Preston rules it matches the chat bench
+    or sends the chat file.</p>
+    <p>Kernel constants verbatim from turn 69: <code>M = 60, k_lat = 3, BIND_W = 12, GAP_2D = 2*N_lock, PHI_CRIT = 10</code>.
+    Turn 71 spec: 12 3-wall cells, stress tests Cold Failover, Forced Isolation Noise Wall,
+    Pl&uuml;cker / Sign-Flip fault injection to HALT_RED. Turn 68: cold does not shut off the lattice
+    exchange, it drops the thermal noise floor until the same exchange flips into a phase-locked
+    failover route. Turn 69 open fork: compile the kernel into a standalone bench to sweep
+    T_jitter, k_lat, and dphi live — that sweep is what this page is.</p>
+    <p>Seams carried over, not papered: structured boundary noise cancels external coupling, but
+    unstructured thermal noise leaking past the wall still breaks pairs from inside. Good Conductor
+    Paradox and the High-T_c seam stand open.</p>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Loom — 12 3-wall cells on the phase wheel (mod 60)</h2>
+      <canvas id="loom" width="640" height="420"></canvas>
+      <div class="foot" style="margin-top:6px">Emerald ring = locked cell (drift &lt; PHI_CRIT). Amber = drifting.
+      Crimson = broken pair. Each cell shows its three walls as ticks; the spoke angle is its phase &phi; mod 60.
+      The inner wheel is the discrete phase wheel, 60 steps.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Bench controls</h2>
+      <label>Temperature T — <b id="vT">300.0 K</b> <span style="color:var(--muted)">(Tc bench = <b id="vTc">10.0 K</b>)</span></label>
+      <input type="range" id="inT" min="0.5" max="300" step="0.5" value="300">
+      <label>Critical temperature Tc (bench parameter) — <b id="vTc2">10.0 K</b></label>
+      <input type="range" id="inTc" min="1" max="40" step="0.5" value="10">
+      <label>Lattice coupling k_lat — <b id="vK">3</b></label>
+      <input type="range" id="inK" min="0" max="6" step="0.5" value="3">
+      <label>Thermal jitter T_jitter — <b id="vJit">0.50</b></label>
+      <input type="range" id="inJit" min="0" max="2" step="0.05" value="0.5">
+      <label>External drift dphi_ext / tick — <b id="vDrift">0.00</b></label>
+      <input type="range" id="inDrift" min="0" max="2" step="0.05" value="0">
+      <label>Seed (deterministic) <input type="number" id="inSeed" value="71" style="width:80px"></label>
+      <div class="ctrls" style="margin-top:10px">
+        <button id="btnCold">COLD FAILOVER</button>
+        <button id="btnWall">NOISE WALL: OFF</button>
+        <button id="btnPluck" class="danger">INJECT PL&Uuml;CKER FAULT</button>
+        <button id="btnFlip" class="danger">INJECT SIGN-FLIP</button>
+      </div>
+      <div class="foot" style="margin-top:8px">Cold Failover runs the turn-68 five-step handoff:
+      warm jam &rarr; lattice wake &rarr; cold required &rarr; failover to the protected 0 rail &rarr; drag stops.
+      Fault injectors halt the bench fail-closed, the way the Loom audit strip halts on FAULT: FLIP.</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Cold failover — five-step handoff (turn 68)</h2>
+    <div class="stages" id="stages">
+      <div class="stage" data-s="0">1 &middot; WARM JAM<br><span>resistance, lattice drag</span></div>
+      <div class="stage" data-s="1">2 &middot; LATTICE WAKE<br><span>phonon exchange on</span></div>
+      <div class="stage" data-s="2">3 &middot; COLD REQUIRED<br><span>noise floor drops</span></div>
+      <div class="stage" data-s="3">4 &middot; FAILOVER<br><span>protected 0 rail</span></div>
+      <div class="stage" data-s="4">5 &middot; DRAG STOPS<br><span>phase-locked, pairs hold</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Loom audit strip — &#124;&#124;H&#124;&#124;&sup2; == P&sup2; &middot; Pl&uuml;cker res == 0 &middot; p12 &ne; 0</h2>
+    <div class="audit">
+      <div class="cell"><div class="k">&#124;&#124;H&#124;&#124;&sup2;</div><div class="v" id="aH">0.000</div><div class="n">loom norm squared</div></div>
+      <div class="cell"><div class="k">P&sup2;</div><div class="v" id="aP">0.000</div><div class="n">phase power squared</div></div>
+      <div class="cell"><div class="k">&Sigma;&delta;&phi; mod 60</div><div class="v ok" id="aSum">0</div><div class="n">marked-cycle sweep</div></div>
+      <div class="cell"><div class="k">Pl&uuml;cker res</div><div class="v ok" id="aRes">0</div><div class="n">p12&middot;p34 &minus; p13&middot;p24 + p14&middot;p23</div></div>
+      <div class="cell"><div class="k">p12</div><div class="v ok" id="aP12">—</div><div class="n">FAULT: FLIP if 0</div></div>
+      <div class="cell"><div class="k">External coupling</div><div class="v" id="aExt">0.00</div><div class="n">cancelled by wall when ON</div></div>
+      <div class="cell"><div class="k">Pairs broken (thermal)</div><div class="v" id="aBroken">0</div><div class="n">inside-leak seam, wall cannot fix</div></div>
+      <div class="cell"><div class="k">Tick</div><div class="v" id="aTick">0</div><div class="n">BIND_W = 12 per commit</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Strace console</h2>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="foot">gASM Superconducting Loom Bench — staged reconstruction, Dec 31 2026. Kernel M=60, k_lat=3,
+  BIND_W=12, GAP_2D=2*N_lock, PHI_CRIT=10 (turn 69). Source thread: Grounding Intrusive Thoughts, turns 67–71.
+  <a href="index.html">[!q]uiet Labs</a> &middot; Politely mad scientists. Manners as impeccable as our output. Signatures....AND MANNERS</div>
+</div>
+
+<script>
+"use strict";
+/* Pure sim core: no DOM access. Testable in node by extracting this script. */
+const M = 60, K_LAT_DEFAULT = 3, BIND_W = 12, PHI_CRIT = 10, N_CELLS = 12;
+function mulberry32(seed){ let a = seed >>> 0;
+  return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function wrapDelta(d){ d = d % M; if (d > M/2) d -= M; if (d < -M/2) d += M; return d; }
+function mod60(x){ x = x % M; return x < 0 ? x + M : x; }
+function makeState(seed){
+  const rnd = mulberry32(seed);
+  const cells = [];
+  for (let i = 0; i < N_CELLS; i++)
+    cells.push({ phi: Math.floor(rnd()*M), drift: 0, locked: false, broken: false });
+  return { seed, tick: 0, cells, T: 300, Tc: 10, k_lat: K_LAT_DEFAULT,
+    jitter: 0.5, driftExt: 0, wall: false, halted: false, haltReason: "",
+    coldStage: -1, broken: 0, extCoupled: 0, W: 0, defect: 0,
+    p: { p12: 1, p13: 0, p14: 0, p23: 0, p24: 0, p34: 1 }, res: 0, sumMod: 0, rnd };
+}
+/* One tick. Returns an array of event strings for the log. */
+function stepState(s){
+  const ev = [];
+  if (s.halted) return ev;
+  s.tick++;
+  const cold = s.T < s.Tc;
+  const snap = s.cells.map(c => c.phi); /* one consistent frame per tick: deltas must not mix old and new phis */
+  const gap = 2 * s.cells.filter(c => c.locked).length; /* GAP_2D = 2*N_lock */
+  let sum = 0;
+  for (let i = 0; i < N_CELLS; i++){
+    const c = s.cells[i];
+    const prev = (i + N_CELLS - 1) % N_CELLS, next = (i + 1) % N_CELLS;
+    const pull = (wrapDelta(snap[next] - snap[i]) + wrapDelta(snap[prev] - snap[i])) / 2;
+    const thermal = (s.rnd()*2 - 1) * s.jitter * (s.T / Math.max(s.Tc, 1));
+    const ext = s.wall ? 0 : s.driftExt;
+    s.extCoupled = s.wall ? 0 : s.driftExt;
+    const dphi = (s.k_lat * pull) / 10 + thermal + ext;
+    c.drift = dphi;
+    c.phi = mod60(c.phi + dphi);
+    /* Pair breaks when thermal noise beats the gap: the inside-leak seam. */
+    if (cold && Math.abs(thermal) > Math.max(gap, 1) * 0.35) { c.broken = true; }
+    else if (cold && Math.abs(dphi) < PHI_CRIT / 10) { c.broken = false; }
+    c.locked = cold && !c.broken && Math.abs(dphi) < PHI_CRIT / 10;
+    sum += wrapDelta(snap[next] - snap[i]);
+  }
+  s.broken = s.cells.filter(c => c.broken).length;
+  s.sumMod = ((Math.round(sum) % M) + M) % M;
+  s.W = Math.round(sum / M);
+  s.defect = 0;
+  /* Loom norm identity: sum phi^2 == sum (phi - mean)^2 + N*mean^2, by construction.
+     The defect measures closure, not physics: a nonzero defect means the audit itself broke. */
+  const mean = s.cells.reduce((a, c) => a + c.phi, 0) / N_CELLS;
+  const H2 = s.cells.reduce((a, c) => a + (c.phi / M) * (c.phi / M), 0);
+  const P2 = s.cells.reduce((a, c) => a + ((c.phi - mean) / M) * ((c.phi - mean) / M), 0)
+    + N_CELLS * (mean / M) * (mean / M);
+  s.H2 = H2; s.P2 = P2;
+  s.defect = Math.abs(H2 - P2) / Math.max(H2, 1e-9);
+  /* Plucker coordinates as a decomposable bivector: p_ij = u_i v_j - u_j v_i
+     from two phase vectors, so the quadric res == 0 holds identically while healthy.
+     Only an injected fault breaks it. */
+  const ua = [s.cells[0].phi, s.cells[1].phi, s.cells[2].phi, s.cells[3].phi].map(x => x / M * Math.PI * 2);
+  const va = [s.cells[6].phi, s.cells[7].phi, s.cells[8].phi, s.cells[9].phi].map(x => x / M * Math.PI * 2);
+  const U = [Math.cos(ua[0]), Math.sin(ua[1]), Math.cos(ua[2]), Math.sin(ua[3])];
+  const V = [Math.cos(va[0]), Math.sin(va[1]), Math.cos(va[2]), Math.sin(va[3])];
+  const pij = (i, j) => U[i] * V[j] - U[j] * V[i];
+  s.p.p12 = pij(0, 1); s.p.p13 = pij(0, 2); s.p.p14 = pij(0, 3);
+  s.p.p23 = pij(1, 2); s.p.p24 = pij(1, 3); s.p.p34 = pij(2, 3);
+  s.res = s.p.p12 * s.p.p34 - s.p.p13 * s.p.p24 + s.p.p14 * s.p.p23;
+  if (cold && s.cells.every(c => c.locked) && s.coldStage < 4){
+    s.coldStage = 4; ev.push(["ok","STAGE 5/5 DRAG STOPS — all 12 cells phase-locked, pairs hold."]);
+  }
+  return ev;
+}
+function injectFault(s, kind){
+  if (kind === "pluck"){
+    s.p.p12 = 0; s.res = -s.p.p13*s.p.p24 + s.p.p14*s.p.p23;
+    s.halted = true; s.haltReason = "Plucker fault: p12 = 0, res = " + s.res;
+    return ["bad","FAULT INJECTED — Plucker p12 forced to 0. res = " + s.res + ". HALT_RED, fail-closed."];
+  }
+  s.p.p13 = -s.p.p13; /* one sign only: flipping both would leave p13*p24 unchanged */
+  s.res = s.p.p12*s.p.p34 - s.p.p13*s.p.p24 + s.p.p14*s.p.p23;
+  s.halted = true; s.haltReason = "Sign-flip fault: res = " + s.res;
+  return ["bad","FAULT INJECTED — sign-flip on p13. res = " + s.res + ". HALT_RED, fail-closed."];
+}
+if (typeof module !== "undefined") module.exports = { M, PHI_CRIT, BIND_W, makeState, stepState, injectFault, wrapDelta, mod60 };
+
+/* DOM wiring below. */
+(function(){
+  if (typeof document === "undefined") return;
+  const $ = id => document.getElementById(id);
+  let s = makeState(71);
+  let running = false, timer = null;
+  const logEl = $("log"), led = $("led");
+  function log(cls, msg){
+    const t = String(s.tick).padStart(5, "0");
+    const div = document.createElement("div");
+    div.innerHTML = '<span class="t">[t+' + t + ']</span> <span class="' + cls + '">' + msg + "</span>";
+    logEl.appendChild(div); logEl.scrollTop = logEl.scrollHeight;
+    while (logEl.children.length > 400) logEl.removeChild(logEl.firstChild);
+  }
+  function draw(){
+    const cv = $("loom"), ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height, cx = W/2, cy = H/2 + 8, R = 150;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle = "#202d42"; ctx.beginPath(); ctx.arc(cx,cy,R+34,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+    for (let k = 0; k < 12; k++){
+      const a = (k/12)*Math.PI*2 - Math.PI/2;
+      ctx.fillText("wall " + (k+1), cx + Math.cos(a)*(R+52), cy + Math.sin(a)*(R+52) + 3);
+    }
+    /* Phase wheel: 60 ticks. */
+    for (let k = 0; k < M; k++){
+      const a = (k/M)*Math.PI*2 - Math.PI/2;
+      ctx.strokeStyle = k % 5 === 0 ? "#324666" : "#1c2740";
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a)*52, cy + Math.sin(a)*52);
+      ctx.lineTo(cx + Math.cos(a)*62, cy + Math.sin(a)*62); ctx.stroke();
+    }
+    ctx.fillStyle = "#94a3b8"; ctx.fillText("PHASE WHEEL mod 60", cx, cy + 4);
+    s.cells.forEach((c, i) => {
+      const a = (i/N_CELLS)*Math.PI*2 - Math.PI/2;
+      const x = cx + Math.cos(a)*R, y = cy + Math.sin(a)*R;
+      const pa = (c.phi/M)*Math.PI*2 - Math.PI/2;
+      const col = c.broken ? "#ff3b5c" : c.locked ? "#10b981" : "#ffb020";
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(pa)*15, y + Math.sin(pa)*15); ctx.stroke();
+      for (let w = 0; w < 3; w++){
+        const wa = a + (w - 1) * 0.35;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(wa)*17, y + Math.sin(wa)*17);
+        ctx.lineTo(x + Math.cos(wa)*22, y + Math.sin(wa)*22); ctx.stroke();
+      }
+      ctx.lineWidth = 1; ctx.font = "10px monospace"; ctx.textAlign = "center";
+      ctx.fillText("c" + (i+1) + " φ" + Math.round(c.phi), x, y + 30);
+    });
+    /* Winding arc. */
+    ctx.strokeStyle = "#00f0ff"; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.arc(cx, cy, 34, -Math.PI/2, -Math.PI/2 + (s.W % M)/M * Math.PI*2); ctx.stroke(); ctx.lineWidth = 1;
+  }
+  function render(){
+    const locked = s.cells.filter(c => c.locked).length;
+    $("mLocked").textContent = locked + " / 12";
+    $("mW").textContent = s.W;
+    const d = $("mDefect"); d.textContent = s.defect.toFixed(4);
+    d.className = "v " + (s.defect < 0.05 ? "ok" : s.defect < 0.5 ? "warn" : "bad");
+    const st = $("mState");
+    if (s.halted){ st.textContent = "HALT_RED"; st.className = "v bad"; $("mStateNote").textContent = s.haltReason; }
+    else if (s.T < s.Tc && locked === 12){ st.textContent = "PHASE-LOCKED"; st.className = "v ok"; $("mStateNote").textContent = "failover rail held, drag stopped"; }
+    else if (s.T < s.Tc){ st.textContent = "COLD FAILOVER"; st.className = "v ok"; $("mStateNote").textContent = "below Tc, locking " + locked + "/12"; }
+    else { st.textContent = "WARM JAM"; st.className = "v"; $("mStateNote").textContent = "T above Tc, lattice drag on"; }
+    led.className = "led" + (s.halted ? " halt" : locked === 12 && s.T < s.Tc ? " locked" : "");
+    $("haltBanner").classList.toggle("on", s.halted);
+    $("aH").textContent = (s.H2 || 0).toFixed(4);
+    $("aP").textContent = (s.P2 || 0).toFixed(4);
+    const aSum = $("aSum"); aSum.textContent = s.sumMod; aSum.className = "v " + (s.sumMod === 0 ? "ok" : "warn");
+    const aRes = $("aRes"); aRes.textContent = s.res.toExponential(2); aRes.className = "v " + (Math.abs(s.res) < 1e-9 ? "ok" : "bad");
+    const aP12 = $("aP12"); aP12.textContent = s.p.p12.toFixed(3); aP12.className = "v " + (s.p.p12 !== 0 ? "ok" : "bad");
+    $("aExt").textContent = s.extCoupled.toFixed(2);
+    $("aBroken").textContent = s.broken; $("aBroken").className = "v " + (s.broken === 0 ? "ok" : "bad");
+    $("aTick").textContent = s.tick;
+    document.querySelectorAll("#stages .stage").forEach(el => {
+      const n = +el.dataset.s;
+      el.classList.toggle("done", s.coldStage > n || (s.coldStage === 4 && n <= 4));
+      el.classList.toggle("active", s.coldStage === n);
+    });
+    draw();
+  }
+  function tick(){
+    const ev = stepState(s);
+    ev.forEach(e => log(e[0], e[1]));
+    render();
+  }
+  function setRunning(on){
+    running = on; $("btnRun").textContent = on ? "PAUSE" : "RUN";
+    if (on){ timer = setInterval(tick, 120); } else { clearInterval(timer); }
+  }
+  $("btnRun").onclick = () => { if (s.halted){ log("warn","Halted. RESET clears the fault."); return; } setRunning(!running); };
+  $("btnStep").onclick = () => { if (s.halted){ log("warn","Halted. RESET clears the fault."); return; } setRunning(false); tick(); };
+  $("btnReset").onclick = () => {
+    setRunning(false);
+    const seed = parseInt($("inSeed").value, 10) || 71;
+    s = makeState(seed);
+    s.T = parseFloat($("inT").value); s.Tc = parseFloat($("inTc").value);
+    s.k_lat = parseFloat($("inK").value); s.jitter = parseFloat($("inJit").value);
+    s.driftExt = parseFloat($("inDrift").value);
+    log("info","RESET — seed " + seed + ", M=60, 12 cells, PHI_CRIT=10. Warm jam at T=" + s.T + " K.");
+    render();
+  };
+  $("btnExport").onclick = () => {
+    const out = { bench:"gasm-superconducting-loom-bench", turn:71, kernel:{M, k_lat:s.k_lat, BIND_W, PHI_CRIT},
+      T:s.T, Tc:s.Tc, tick:s.tick, W:s.W, sumMod:s.sumMod, res:s.res, p:s.p,
+      cells:s.cells.map((c,i)=>({cell:i+1, phi:+c.phi.toFixed(2), drift:+c.drift.toFixed(3), locked:c.locked, broken:c.broken})) };
+    const blob = new Blob([JSON.stringify(out, null, 2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "loom-bench-t" + s.tick + ".json"; a.click();
+    log("info","Exported loom state at tick " + s.tick + ".");
+  };
+  function bindRange(id, vid, fmt, apply){
+    $(id).oninput = e => { const v = parseFloat(e.target.value); $(vid).textContent = fmt(v); apply(v); };
+  }
+  bindRange("inT","vT", v => v.toFixed(1) + " K", v => { s.T = v; if (v < s.Tc && s.coldStage < 0){ s.coldStage = 2; log("info","T below Tc — noise floor dropping. Cold required, stage 3/5."); } render(); });
+  bindRange("inTc","vTc", v => v.toFixed(1) + " K", v => { s.Tc = v; $("vTc2").textContent = v.toFixed(1) + " K"; render(); });
+  bindRange("inK","vK", v => String(v), v => { s.k_lat = v; render(); });
+  bindRange("inJit","vJit", v => v.toFixed(2), v => { s.jitter = v; render(); });
+  bindRange("inDrift","vDrift", v => v.toFixed(2), v => { s.driftExt = v; render(); });
+  $("btnCold").onclick = () => {
+    if (s.halted){ log("warn","Halted. RESET clears the fault."); return; }
+    s.coldStage = 0; log("info","COLD FAILOVER — stage 1/5 WARM JAM: resistance, lattice drag.");
+    const seq = [
+      [1, "stage 2/5 LATTICE WAKE: phonon exchange on, pairs forming."],
+      [2, "stage 3/5 COLD REQUIRED: T ramping below Tc, noise floor dropping."],
+      [3, "stage 4/5 FAILOVER: protected 0 rail engaged."],
+      [4, "stage 5/5 DRAG STOPS: phase-locked, pairs hold — if the wall holds the inside leak."],
+    ];
+    $("inT").value = Math.max(0.5, s.Tc - 2); s.T = parseFloat($("inT").value);
+    $("vT").textContent = s.T.toFixed(1) + " K";
+    let i = 0;
+    const iv = setInterval(() => {
+      if (i >= seq.length || s.halted){ clearInterval(iv); return; }
+      s.coldStage = seq[i][0]; log("ok", seq[i][1]); i++; render();
+    }, 700);
+    if (!running) setRunning(true);
+    render();
+  };
+  $("btnWall").onclick = e => {
+    s.wall = !s.wall;
+    e.target.textContent = "NOISE WALL: " + (s.wall ? "ON" : "OFF");
+    log(s.wall ? "ok" : "warn", s.wall
+      ? "FORCED ISOLATION NOISE WALL ON — structured boundary noise, dynamical decoupling / Zeno: external coupling cancelled. Thermal leak from inside still breaks pairs."
+      : "Noise wall OFF — external drift couples straight into the ring.");
+    render();
+  };
+  $("btnPluck").onclick = () => { if (s.halted) return; setRunning(false); const e = injectFault(s, "pluck"); log(e[0], e[1]); render(); };
+  $("btnFlip").onclick = () => { if (s.halted) return; setRunning(false); const e = injectFault(s, "flip"); log(e[0], e[1]); render(); };
+  log("info","Loom Bench staged — M=60, 12 3-wall cells, PHI_CRIT=10, seed 71. T=300 K, warm jam. RUN, or COLD FAILOVER to drop below Tc.");
+  log("info","Provenance: rebuilt from the 88-turn scan, turns 69/71. Not Gemini's chat code — the chat file was never sent.");
+  render();
+})();
+</script>
+</body>
+</html>
